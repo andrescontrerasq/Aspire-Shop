@@ -3,15 +3,17 @@ import { entorno } from "@/config/servidor";
 import { crearConexion } from "@/db/cliente";
 import { eventosRechazados } from "@/db/esquema";
 import { leerCuerpoLimitado } from "@/eventos/cuerpo";
+import { aplicarEvento } from "@/catalogo/aplicar";
 import { procesarEvento } from "@/eventos/procesar";
-import { recibirEvento } from "@/eventos/recibir";
+import { recibirEventos } from "@/eventos/recibir";
 
-// Receptor de eventos firmados del ERP (ADR 0003, spec 4.2 a 4.4). Solo lo llama el ERP.
+// Receptor de eventos firmados del ERP, en lotes (ADR 0003, spec 4.2 a 4.5). Solo lo llama el ERP.
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MAXIMO_BYTES = 1024 * 1024;
+// Un lote trae hasta 100 eventos y un `producto` con muchos SKUs pesa varios KB.
+const MAXIMO_BYTES = 4 * 1024 * 1024;
 
 let conexion: ReturnType<typeof crearConexion> | undefined;
 function baseDeDatos() {
@@ -28,12 +30,12 @@ export async function POST(request: Request) {
   );
 
   try {
-    const respuesta = await recibirEvento(
+    const respuesta = await recibirEventos(
       { cuerpo: cuerpo.texto, cabecera: request.headers.get("aspire-firma") },
       {
         secretos,
         ahora: () => new Date(),
-        procesar: (sobre) => procesarEvento(baseDeDatos(), sobre),
+        procesar: (evento) => procesarEvento(baseDeDatos(), evento, aplicarEvento),
         registrarRechazo: async (rechazo) => {
           await baseDeDatos().insert(eventosRechazados).values(rechazo);
         },

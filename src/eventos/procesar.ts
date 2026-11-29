@@ -1,9 +1,9 @@
 import { sql } from "drizzle-orm";
 import type { BaseDeDatos } from "@/db/cliente";
 import { eventosProcesados, versionesEntidad } from "@/db/esquema";
-import type { Sobre } from "./sobre";
+import type { Evento } from "../../contratos/esquemas";
 
-type Transaccion = Parameters<Parameters<BaseDeDatos["transaction"]>[0]>[0];
+export type Transaccion = Parameters<Parameters<BaseDeDatos["transaction"]>[0]>[0];
 
 export type EstadoEvento = "procesado" | "repetido" | "ignorado";
 
@@ -16,8 +16,8 @@ export type EstadoEvento = "procesado" | "repetido" | "ignorado";
  */
 export async function procesarEvento(
   db: BaseDeDatos,
-  sobre: Sobre,
-  aplicar: (tx: Transaccion, sobre: Sobre) => Promise<void> = async () => {},
+  sobre: Evento,
+  aplicar: (tx: Transaccion, sobre: Evento) => Promise<void> = async () => {},
 ): Promise<EstadoEvento> {
   const version = BigInt(sobre.version);
   return db.transaction(async (tx) => {

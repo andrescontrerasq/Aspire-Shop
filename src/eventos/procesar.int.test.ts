@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { crearConexion } from "@/db/cliente";
 import { procesarEvento } from "./procesar";
-import type { Sobre } from "./sobre";
+import type { Evento } from "../../contratos/esquemas";
 
 // Prueba de integración contra PostgreSQL real (ADR 0001). Requiere `pnpm db:up` y
 // `pnpm db:migrate` con DATABASE_URL apuntando a la base de pruebas.
@@ -18,17 +18,19 @@ afterAll(async () => {
   await cerrar();
 });
 
-function sobre(cambios: Partial<Sobre> = {}): Sobre {
-  return {
+function sobre(
+  cambios: { entidad_id?: string; version?: string; tipo?: "precio" | "disponibilidad" } = {},
+): Evento {
+  const base = {
     id: randomUUID(),
-    tipo: "precio",
-    entidad_id: randomUUID(),
-    version: "10",
+    entidad_id: cambios.entidad_id ?? randomUUID(),
+    version: cambios.version ?? "10",
     ocurrido_en: "2026-12-01T15:04:05.123Z",
-    esquema: 1,
-    datos: { precio: "59.90" },
-    ...cambios,
+    esquema: 1 as const,
   };
+  return cambios.tipo === "disponibilidad"
+    ? { ...base, tipo: "disponibilidad", datos: { nivel: "ultimas" } }
+    : { ...base, tipo: "precio", datos: { precio: "59.90", precio_anterior: null } };
 }
 
 describe("procesarEvento (regla 7: idempotencia por id y version)", () => {
