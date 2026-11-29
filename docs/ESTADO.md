@@ -10,13 +10,14 @@
 - Receptor de eventos del ERP (`POST /api/eventos`): firma HMAC con ventana de 5 minutos y dos secretos, idempotencia por `id` y por `version` de cada (tipo, entidad), rechazos 422 registrados solo con rutas y sin costos. El contenido de `datos` aún no se interpreta ni se aplica al catálogo. Probado contra la ruta real con la base en marcha.
 - Script `pnpm contrato:sincronizar` y `pnpm contrato:verificar` para copiar el contrato desde el ERP (PR #6).
 - Ficha de producto `/producto/[codigo]` con datos de ejemplo (`src/catalogo/`): color y talla por enlaces con parámetros validados, niveles de disponibilidad (nunca cantidades), «Precio por confirmar» y WhatsApp como marcador. Las tarjetas de la portada enlazan a ella. El proxy responde 400 a rutas con `%` mal formado (Next daba 500).
+- Listado por deporte `/deportes/[deporte]` con datos de ejemplo: filtros de talla, color y marca y orden (Destacados, A–Z) como enlaces con parámetros validados; un SKU agotado no cuenta al filtrar; panel plegable en móvil; la tarjeta abre la ficha con la talla y el color elegidos. Sin orden por precio hasta que el ERP envíe precios. Un deporte sin productos muestra el estado vacío.
 - Maqueta de la portada (PR #3): cabecera con menú plegable en móvil, hero, compra por deporte, lo más buscado, banner de WhatsApp y pie con Libro de Reclamaciones. Datos de ejemplo en `src/portada/ejemplo.ts`, sin precios («Precio por confirmar»), marcadores visibles en vez de fotos.
 
 ## Pendientes de la maqueta
 
 - Número de WhatsApp (el botón es un marcador).
 - Fotografía de campaña, de deportes y de productos.
-- Rutas enlazadas (deportes, búsqueda, cuenta, carrito, ayuda, privacidad, Libro de Reclamaciones): dan 404 hasta su etapa y van con `prefetch={false}`.
+- Rutas enlazadas que aún dan 404: `/deportes` (índice), `/productos`, `/mujer`, `/hombre`, `/ofertas`, búsqueda, cuenta, favoritos, carrito, ayuda, tiendas, privacidad y Libro de Reclamaciones. Los deportes ya tienen listado y van con `prefetch={false}` mientras el resto no exista.
 
 ## Siguiente
 
