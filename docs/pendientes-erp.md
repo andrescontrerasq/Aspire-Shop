@@ -34,6 +34,7 @@ Ya resueltos en la spec (secciones 9 y 10, decididos 2026-11-28), solo falta con
 - **Secreto de firma de eventos:** un secreto compartido (mínimo 32 caracteres) distinto del token de la API. La tienda lo lee de `EVENTOS_SECRETO_ACTUAL` y acepta `EVENTOS_SECRETO_ANTERIOR` durante la rotación. El ERP firma con `Aspire-Firma: t=<segundos>,v1=<hex>` (HMAC-SHA256 de `t + "." + cuerpo`).
 - **Dirección del receptor:** `POST <SITE_URL>/api/eventos`. Hasta publicar, solo local.
 - **Token de servicio** de la API (hash en el ERP, `Authorization: Bearer` en la tienda), con rotación de dos tokens.
+- **Límite de búsquedas por IP:** la tienda toma la IP del visitante de `x-forwarded-for`, contando desde la derecha (`PROXIES_CONFIABLES`, 1 con solo Caddy; 2 si hay un CDN delante de Caddy). Caddy debe **sobrescribir** esa cabecera con la IP real que ve (y el CDN, la suya) en vez de conservar la que manda el cliente; si no, el límite se puede esquivar. Revisarlo al desplegar. Los límites se ajustan con `BUSQUEDA_LIMITE_POR_MINUTO` y `BUSQUEDA_LIMITE_GLOBAL_POR_MINUTO`.
 - **Al publicar:** restringir en Caddy la entrada a `/api/eventos` a la IP del ERP, y la API del ERP a la red de la tienda.
 
 ## 4. Decisiones de Andrés que siguen abiertas

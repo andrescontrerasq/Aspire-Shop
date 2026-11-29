@@ -3,7 +3,16 @@ import { Cabecera } from "@/componentes/portada/Cabecera";
 import { PiePagina } from "@/componentes/portada/PiePagina";
 
 // Estructura común de las páginas de la tienda: salto al contenido, cabecera, contenido y pie.
-export function MarcoPagina({ children, aviso }: { children: ReactNode; aviso?: string }) {
+export function MarcoPagina({
+  children,
+  aviso,
+  consulta,
+}: {
+  children: ReactNode;
+  aviso?: string;
+  /** Lo que se buscó, para dejarlo escrito en el cuadro de búsqueda. */
+  consulta?: string;
+}) {
   return (
     <>
       <a
@@ -17,7 +26,7 @@ export function MarcoPagina({ children, aviso }: { children: ReactNode; aviso?: 
           {aviso}
         </p>
       ) : null}
-      <Cabecera />
+      <Cabecera consulta={consulta} />
       <main id="contenido">{children}</main>
       <PiePagina />
     </>

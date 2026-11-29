@@ -5,7 +5,11 @@ describe("construirRobots", () => {
   it("en producción permite indexar y publica el sitemap", () => {
     const robots = construirRobots({ siteUrl: "https://tienda.example.pe", indexable: true });
     expect(robots.rules).toEqual([
-      { userAgent: "*", allow: "/", disallow: ["/carrito", "/cuenta", "/checkout", "/api/"] },
+      {
+        userAgent: "*",
+        allow: "/",
+        disallow: ["/carrito", "/cuenta", "/checkout", "/buscar", "/api/"],
+      },
     ]);
     expect(robots.sitemap).toBe("https://tienda.example.pe/sitemap.xml");
   });
