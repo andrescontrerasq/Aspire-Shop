@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { hrefProducto } from "@/catalogo/producto";
+import { hrefProducto, type Seleccion } from "@/catalogo/producto";
 import type { ProductoDestacado } from "@/portada/ejemplo";
 import { textoPrecio } from "@/portada/precio";
 import { MarcadorFoto } from "./MarcadorFoto";
@@ -9,7 +9,14 @@ const ETIQUETAS = {
   oferta: { texto: "Oferta", clase: "bg-aspire-azul text-white" },
 } as const;
 
-export function TarjetaProducto({ producto }: { producto: ProductoDestacado }) {
+export function TarjetaProducto({
+  producto,
+  seleccion = {},
+}: {
+  producto: ProductoDestacado;
+  /** Color y talla con los que se abre la ficha (por ejemplo, los filtros del listado). */
+  seleccion?: Seleccion;
+}) {
   const etiqueta = producto.etiqueta ? ETIQUETAS[producto.etiqueta] : null;
   return (
     <article className="relative flex flex-col gap-1.5 text-aspire-noche">
@@ -29,7 +36,7 @@ export function TarjetaProducto({ producto }: { producto: ProductoDestacado }) {
       <h3 className="mt-2 text-base font-bold">
         <Link
           prefetch={false}
-          href={hrefProducto(producto.codigo, {})}
+          href={hrefProducto(producto.codigo, seleccion)}
           className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {producto.nombre}

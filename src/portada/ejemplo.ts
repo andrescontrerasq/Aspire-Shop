@@ -16,7 +16,7 @@ export type ProductoDestacado = {
   etiqueta: "nuevo" | "oferta" | null;
 };
 
-function aTarjeta(producto: ProductoCatalogo): ProductoDestacado {
+export function aTarjeta(producto: ProductoCatalogo): ProductoDestacado {
   return {
     codigo: producto.codigo,
     nombre: producto.nombre,
