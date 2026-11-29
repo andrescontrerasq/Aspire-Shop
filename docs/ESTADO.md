@@ -27,14 +27,9 @@
 
 - **CSP y páginas estáticas (2026-11-28):** nonce en todas las páginas y HTML dinámico con caché de datos; la CDN sirve los recursos estáticos. Probado con un experimento: SRI con páginas estáticas rompe la hidratación. Ver [ADR 0006](adr/0006-csp-con-nonce-y-html-dinamico.md).
 
-## Pendientes para la spec del ERP (no se editan desde aquí)
+## Pendientes en el ERP
 
-- **Género y ofertas:** el evento `producto` no trae género ni precio anterior u oferta. Sin eso, Mujer, Hombre, Ofertas y la etiqueta «Oferta» de las tarjetas no se pueden filtrar con datos reales.
-
-- **Formato del lote de eventos:** la sección 4.5 dice «hasta 100 por envío» a `POST /api/eventos`, pero solo define el sobre de un evento. El receptor acepta un sobre por solicitud. Sugerencia: arreglo de sobres, una sola firma sobre el cuerpo y una respuesta por evento.
-
-- **Cupones y descuentos:** quién los crea, topes y cómo los confirma el ERP al pagar.
-- **Costo de envío:** por distrito o provincia, gratis desde cierto monto, recojo en tienda.
+La lista completa para llevar a una sesión del ERP está en [`pendientes-erp.md`](pendientes-erp.md): entregas que la tienda espera (W1a, W1b, W1c, fotos, W3, W5), aclaraciones a la spec (lote de eventos, género, ofertas, producto nuevo, deporte, URL de la ficha), configuración compartida y decisiones abiertas.
 
 ## Diseño
 
@@ -44,7 +39,6 @@
 ## Decisiones de Andrés que bloquean
 
 - Pasarela de pago (antes de W6).
-- Framework de `apps/api` del ERP (antes de W1).
 - Dominio y correo transaccional (antes de W2).
 - Preguntas de puntos (antes de E7) y pedidos por mensaje (antes de la spec de E5b).
 
