@@ -62,11 +62,11 @@ test.describe("listado por deporte", () => {
     await expect(page.getByRole("status")).toHaveText("Disponible");
   });
 
-  test("un deporte sin productos muestra el estado vacío, no un 404", async ({ page }) => {
+  test("un deporte sin productos a la venta no existe: da 404, no una página vacía", async ({
+    page,
+  }) => {
     const respuesta = await page.goto("/deportes/voley");
-    expect(respuesta?.status()).toBe(200);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Vóley");
-    await expect(page.getByRole("status")).toHaveText("Sin resultados");
+    expect(respuesta?.status()).toBe(404);
   });
 
   test("un deporte que no existe da 404", async ({ page }) => {

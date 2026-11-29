@@ -23,7 +23,8 @@
     "db:up": "docker compose -f docker-compose.dev.yml up -d --wait",
     "db:down": "docker compose -f docker-compose.dev.yml down",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx src/db/migrar.ts"
+    "db:migrate": "tsx src/db/migrar.ts",
+    "db:sembrar": "tsx src/catalogo/sembrar-cli.ts"
   },
   "dependencies": {
     "decimal.js": "catalog:",

@@ -7,6 +7,8 @@ const url = `http://localhost:${puerto}`;
 
 export default defineConfig({
   testDir: "./e2e",
+  // Las páginas leen el catálogo de la base: se siembra el de ejemplo antes de las pruebas.
+  globalSetup: "./e2e/preparar-catalogo.ts",
   expect: { timeout: 10_000 },
   fullyParallel: true,
   workers: 2,
