@@ -13,7 +13,7 @@ import {
 import { catalogoActual } from "@/catalogo/actual";
 import { enlacesDelMenu } from "@/portada/menu";
 
-// El menú sale de los deportes del catálogo del ERP. Mujer, Hombre y Ofertas aún no tienen página y
+// El menú sale de los deportes del catálogo del ERP. Ofertas aún no tiene página y
 // la cuenta llega con la W4: sus enlaces van con prefetch={false} para no pedir páginas 404.
 // El menú móvil usa <details> para funcionar sin JavaScript y con teclado.
 

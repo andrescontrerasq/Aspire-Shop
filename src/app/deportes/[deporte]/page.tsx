@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { deporteDeSlug, productosDeDeporte } from "@/catalogo/catalogo";
 import { leerFiltros } from "@/catalogo/listado";
 import { catalogoActual } from "@/catalogo/actual";
-import { ListadoDeporte } from "@/componentes/catalogo/ListadoDeporte";
+import { ListadoProductos } from "@/componentes/catalogo/ListadoProductos";
 import { MarcoPagina } from "@/componentes/MarcoPagina";
 
 // Listado desde la copia local del catálogo que llega por eventos del ERP. El deporte y los
@@ -33,10 +33,12 @@ export default async function PaginaDeporte({ params, searchParams }: Props) {
   if (!deporte) notFound();
   return (
     <MarcoPagina>
-      <ListadoDeporte
-        deporte={deporte}
+      <ListadoProductos
+        titulo={deporte.nombre}
+        ruta={`/deportes/${deporte.slug}`}
         productos={productosDeDeporte(catalogo, deporte.slug)}
         filtros={leerFiltros(await searchParams)}
+        textoVacio="Pronto tendremos productos de este deporte."
       />
     </MarcoPagina>
   );

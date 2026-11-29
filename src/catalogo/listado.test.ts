@@ -137,7 +137,13 @@ describe("opcionesDeFiltro", () => {
   });
 
   it("sin productos no hay opciones", () => {
-    expect(opcionesDeFiltro([])).toEqual({ tallas: [], colores: [], marcas: [] });
+    expect(opcionesDeFiltro([])).toEqual({
+      tallas: [],
+      colores: [],
+      marcas: [],
+      publicos: [],
+      hayPrecios: false,
+    });
   });
 });
 

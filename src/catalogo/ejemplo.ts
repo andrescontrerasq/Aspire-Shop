@@ -72,7 +72,7 @@ export const PRODUCTOS_CATALOGO: readonly ProductoCatalogo[] = [
       "Polo de secado rápido para entrenar. Producto de ejemplo: la descripción real llega del ERP.",
     marca: "Marca de ejemplo",
     deportes: [DEPORTES_DE_EJEMPLO.training],
-    publico: "unisex",
+    publico: "hombre",
     etiqueta: null,
     skus: [
       ...skus("EJ-POL-002", "negro", ropa()),
@@ -90,7 +90,7 @@ export const PRODUCTOS_CATALOGO: readonly ProductoCatalogo[] = [
       "Short liviano con cintura elástica. Producto de ejemplo: la descripción real llega del ERP.",
     marca: "Marca de ejemplo",
     deportes: [DEPORTES_DE_EJEMPLO.running],
-    publico: "unisex",
+    publico: "mujer",
     etiqueta: "oferta",
     skus: [
       ...skus("EJ-SHO-003", "negro", ropa()),
