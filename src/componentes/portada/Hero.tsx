@@ -30,17 +30,17 @@ export function Hero() {
         <div className="flex flex-wrap gap-3">
           <Link
             prefetch={false}
-            href="/novedades"
+            href="/productos"
             className="inline-flex h-13 items-center rounded-full bg-aspire-verde px-7 font-bold text-aspire-noche hover:bg-verde-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             Comprar ahora
           </Link>
           <Link
             prefetch={false}
-            href="/coleccion"
+            href="/novedades"
             className="inline-flex h-13 items-center rounded-full border-2 border-white px-7 font-bold text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
-            Ver colección
+            Ver novedades
           </Link>
         </div>
       </div>
