@@ -1,6 +1,6 @@
 # 0002. Stack base de la tienda
 
-**Estado:** Propuesta (2026-11-28) · **Aplica a:** `Aspire-Shop`
+**Estado:** Aceptada (2026-11-28) · **Aplica a:** `Aspire-Shop`
 
 ## Contexto
 
@@ -34,7 +34,7 @@ Las versiones siguen el catálogo del ERP para no desalinear; el lockfile las fi
 - **`next/image`** para fotos de producto en tamaño y formato óptimos.
 - **Server Components por defecto**; JavaScript en el navegador solo para lo interactivo (talla, carrito, filtros).
 - Animaciones con CSS respetando `prefers-reduced-motion`.
-- **Presupuesto de rendimiento** (Core Web Vitals) vigilado en la CI.
+- **Presupuesto de rendimiento** (Core Web Vitals) vigilado en la CI. **Pendiente:** se configura con el catálogo (W2) y se mide a fondo en la W10.
 
 ### Escalabilidad
 

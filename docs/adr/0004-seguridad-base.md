@@ -1,6 +1,6 @@
 # 0004. Seguridad base: CSP, cookies, límites, secretos y logs
 
-**Estado:** Propuesta (2026-11-28) · **Aplica a:** `Aspire-Shop`
+**Estado:** Aceptada (2026-11-28) · **Aplica a:** `Aspire-Shop`
 
 ## Contexto
 

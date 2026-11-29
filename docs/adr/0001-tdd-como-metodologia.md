@@ -1,6 +1,6 @@
 # 0001. TDD como metodología obligatoria
 
-**Estado:** Propuesta (2026-11-28) · **Aplica a:** `Aspire-Shop`
+**Estado:** Aceptada (2026-11-28) · **Aplica a:** `Aspire-Shop`
 
 ## Contexto
 
@@ -13,7 +13,7 @@ La tienda maneja pagos, datos personales (Ley 29733) y una copia de precios y st
 - **Pirámide de pruebas:** muchas unitarias (Vitest) sobre lógica pura; integración (Vitest + base PostgreSQL real de pruebas) sobre repositorios, eventos y reglas; pocas e2e (Playwright) sobre los recorridos críticos.
 - **Pruebas obligatorias de contrato y seguridad:** paridad del contrato con el ERP, firma e idempotencia de eventos, que ningún dato recibido o enviado traiga costos o márgenes, y que nadie vea datos ajenos.
 - **Nunca se desactiva, salta ni borra una prueba para dar algo por terminado.** Si falla, se reporta.
-- **Puerta de terminado:** lint, typecheck y pruebas en verde. Cobertura mínima del 80 % en lógica de dominio; no es un fin en sí, no sustituye casos que importan.
+- **Puerta de terminado:** lint, typecheck y pruebas en verde. Cobertura mínima del 80 % en lógica de dominio; no es un fin en sí, no sustituye casos que importan. **Se mide desde la W2:** hoy no hay medición de cobertura; agregarla (`@vitest/coverage-v8`) es una dependencia nueva que se justifica en su PR.
 - Guía práctica: [`../guias/tdd.md`](../guias/tdd.md).
 
 ## Alternativas descartadas

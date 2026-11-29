@@ -5,10 +5,9 @@
 ## Hecho
 
 - Reglas del proyecto en `CLAUDE.md`; marca resumida en `docs/marca/marca.md`.
-- Bases de metodología: ADR 0001 a 0005 (Propuesta), guías de TDD, seguridad, flujo y contrato.
+- Bases de metodología: guías de TDD, seguridad, flujo y contrato. ADR 0001, 0002, 0004, 0005 y 0006 aceptadas (2026-11-28); la 0003 espera a que el ERP acepte la 0019.
 - Esqueleto: Next.js 16, TypeScript estricto, Tailwind con tokens de marca, fuentes propias, CSP con nonce y cabeceras de seguridad, entorno validado con Zod, módulo `dinero`, PostgreSQL + Drizzle con registro idempotente de eventos, contrato con prueba de paridad (vacío), robots y sitemap, Vitest, Playwright (escritorio y móvil) y CI.
-
-- Maqueta de la portada (rama `feat/portada-maqueta`): cabecera con menú plegable en móvil, hero, compra por deporte, lo más buscado, banner de WhatsApp y pie con Libro de Reclamaciones. Datos de ejemplo en `src/portada/ejemplo.ts`, sin precios («Precio por confirmar»), marcadores visibles en vez de fotos.
+- Maqueta de la portada (PR #3): cabecera con menú plegable en móvil, hero, compra por deporte, lo más buscado, banner de WhatsApp y pie con Libro de Reclamaciones. Datos de ejemplo en `src/portada/ejemplo.ts`, sin precios («Precio por confirmar»), marcadores visibles en vez de fotos.
 
 ## Pendientes de la maqueta
 
@@ -18,9 +17,8 @@
 
 ## Siguiente
 
-1. Que Andrés revise y acepte las ADR 0001 a 0005.
-2. En el ERP: spec `docs/modulos/tienda.md` y aceptar la ADR 0019 (puerta W0 → W1).
-3. W2 (catálogo): caché de datos con invalidación por eventos del ERP (ADR 0006).
+1. En el ERP: spec `docs/modulos/tienda.md` y aceptar la ADR 0019 (puerta W0 → W1). Después, aceptar aquí la ADR 0003.
+2. W2 (catálogo): caché de datos con invalidación por eventos del ERP (ADR 0006). Con ella: medir cobertura (ADR 0001) y presupuesto de rendimiento en la CI (ADR 0002).
 
 ## Decisiones técnicas tomadas
 
