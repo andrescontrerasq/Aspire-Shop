@@ -13,13 +13,14 @@
 - Listado por deporte `/deportes/[deporte]` con datos de ejemplo: filtros de talla, color y marca y orden (Destacados, A–Z) como enlaces con parámetros validados; un SKU agotado no cuenta al filtrar; panel plegable en móvil; la tarjeta abre la ficha con la talla y el color elegidos. Sin orden por precio hasta que el ERP envíe precios. Un deporte sin productos muestra el estado vacío.
 - Carrito (`/carrito`): cookie HttpOnly con solo SKU y cantidad (máximo 50 líneas y 10 por línea), acciones del servidor como formularios, botón «Agregar al carrito» en la ficha y contador en la cabecera. Total «por confirmar» mientras el ERP no envíe precios; un SKU agotado se muestra como «Ya no disponible» y no suma. El pago, el cupón, el envío y la confirmación con el ERP quedan para la W1c, la W5 y la W6.
 - Búsqueda (`/buscar`): sin tildes ni mayúsculas, por inicio de palabra, con sinónimos del uso común y orden por relevancia (nombre, código, marca, deporte, color, descripción); `q` validado y acotado; no se guarda ni se registra lo buscado; resultados con `noindex` y en `robots.txt`. Límite de 30 búsquedas por minuto por IP y 600 en total, con `429` y `Retry-After` (en `src/proxy.ts`). Hoy sobre el catálogo de ejemplo; en la W2 pasa a la base.
+- Páginas legales (borrador, **revisión manual**): `/privacidad` (Ley 29733) y `/libro-de-reclamaciones` con formulario (campos del formato de INDECOPI, consentimiento explícito, validación con Zod, tabla `reclamos` con número correlativo `R-AAAA-NNNNNN` y constancia sin datos personales ni indexación). Límite de 3 envíos por minuto por IP y 30 en total (`RECLAMOS_LIMITE_*`). Los datos de la empresa (`EMPRESA_RAZON_SOCIAL`, `EMPRESA_RUC`, `EMPRESA_DOMICILIO`, `EMPRESA_CORREO`) salen del entorno; si faltan, las páginas lo avisan. Falta: revisión legal del texto, correo con copia del reclamo (espera el correo transaccional) y plazo de respuesta exacto en la constancia.
 - Maqueta de la portada (PR #3): cabecera con menú plegable en móvil, hero, compra por deporte, lo más buscado, banner de WhatsApp y pie con Libro de Reclamaciones. Datos de ejemplo en `src/portada/ejemplo.ts`, sin precios («Precio por confirmar»), marcadores visibles en vez de fotos.
 
 ## Pendientes de la maqueta
 
 - Número de WhatsApp (el botón es un marcador).
 - Fotografía de campaña, de deportes y de productos.
-- Rutas enlazadas que aún dan 404: `/deportes` (índice), `/productos`, `/mujer`, `/hombre`, `/ofertas`, búsqueda, cuenta, favoritos, carrito, ayuda, tiendas, privacidad y Libro de Reclamaciones. Los deportes ya tienen listado y van con `prefetch={false}` mientras el resto no exista.
+- Rutas enlazadas que aún dan 404: `/deportes` (índice), `/productos`, `/mujer`, `/hombre`, `/ofertas`, cuenta, favoritos, ayuda y tiendas. Los deportes ya tienen listado y van con `prefetch={false}` mientras el resto no exista.
 
 ## Siguiente
 

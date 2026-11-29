@@ -8,7 +8,14 @@ describe("construirRobots", () => {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/carrito", "/cuenta", "/checkout", "/buscar", "/api/"],
+        disallow: [
+          "/carrito",
+          "/cuenta",
+          "/checkout",
+          "/buscar",
+          "/libro-de-reclamaciones/constancia",
+          "/api/",
+        ],
       },
     ]);
     expect(robots.sitemap).toBe("https://tienda.example.pe/sitemap.xml");
