@@ -1,41 +1,59 @@
 import { describe, expect, it, vi } from "vitest";
+import {
+  sobre as armarSobre,
+  datosPrecio,
+  UUID_B,
+  UUID_C,
+} from "../../contratos/esquemas/fixtures";
 import { firmar } from "./firma";
-import { recibirEvento } from "./recibir";
+import { recibirEventos } from "./recibir";
 
 const secreto = "s".repeat(40);
 const ahora = new Date("2026-12-01T15:00:00.000Z");
 const t = Math.floor(ahora.getTime() / 1000);
 
-const sobre = {
-  id: "2b1d9a4e-6c52-4f0e-9d5e-0a7f4c1f8a11",
-  tipo: "precio",
-  entidad_id: "7c9e6679-7425-40de-944b-e07fc1f90ae7",
-  version: "18342",
-  ocurrido_en: "2026-12-01T15:04:05.123Z",
-  esquema: 1,
-  datos: { precio: "59.90" },
-};
+const evento = armarSobre("precio", datosPrecio);
+const lote = (...eventos: unknown[]) => JSON.stringify({ eventos });
 
 function armar(estado: "procesado" | "repetido" | "ignorado" = "procesado") {
   const procesar = vi.fn(() => Promise.resolve(estado));
   const registrarRechazo = vi.fn(() => Promise.resolve());
   const dependencias = { secretos: [secreto], ahora: () => ahora, procesar, registrarRechazo };
   const enviar = (cuerpo: string, cabecera: string | null = firmar({ secreto, cuerpo, t })) =>
-    recibirEvento({ cuerpo, cabecera }, dependencias);
+    recibirEventos({ cuerpo, cabecera }, dependencias);
   return { procesar, registrarRechazo, enviar };
 }
 
-describe("recibirEvento", () => {
-  it("200 con el estado cuando todo es válido", async () => {
-    for (const estado of ["procesado", "repetido", "ignorado"] as const) {
-      const { enviar, procesar } = armar(estado);
-      expect(await enviar(JSON.stringify(sobre))).toEqual({ status: 200, body: { estado } });
-      expect(procesar).toHaveBeenCalledTimes(1);
+describe("recibirEventos", () => {
+  it("200 con un resultado por evento, en el mismo orden", async () => {
+    const { enviar, procesar } = armar("procesado");
+    const otro = { ...evento, id: UUID_B, version: "18343" };
+    const r = await enviar(lote(evento, otro));
+    expect(r).toEqual({
+      status: 200,
+      body: {
+        resultados: [
+          { id: evento.id, resultado: "aplicado" },
+          { id: UUID_B, resultado: "aplicado" },
+        ],
+      },
+    });
+    expect(procesar).toHaveBeenCalledTimes(2);
+  });
+
+  it("traduce repetido a duplicado e ignorado a ignorado", async () => {
+    for (const [estado, resultado] of [
+      ["repetido", "duplicado"],
+      ["ignorado", "ignorado"],
+    ] as const) {
+      const { enviar } = armar(estado);
+      const r = await enviar(lote(evento));
+      expect(r.body).toEqual({ resultados: [{ id: evento.id, resultado }] });
     }
   });
 
   it("401 uniforme, sin tocar la base, si la firma falta, es mala o está vencida", async () => {
-    const cuerpo = JSON.stringify(sobre);
+    const cuerpo = lote(evento);
     const casos = [
       null,
       "basura",
@@ -60,22 +78,24 @@ describe("recibirEvento", () => {
     expect(procesar).not.toHaveBeenCalled();
   });
 
-  it("422 y registro del rechazo (solo rutas) si no pasa el esquema", async () => {
+  it("422 y registro del rechazo (solo rutas) si un evento no pasa el esquema", async () => {
     const { enviar, procesar, registrarRechazo } = armar();
-    const r = await enviar(JSON.stringify({ ...sobre, version: "secreto-valor", tipo: "precio" }));
-    expect(r).toEqual({ status: 422, body: { error: "evento_invalido", rutas: ["version"] } });
+    const malo = { ...evento, id: UUID_C, version: "secreto-valor" };
+    const r = await enviar(lote(evento, malo));
+    expect(r.status).toBe(422);
+    expect(r.body).toEqual({ error: "evento_invalido", rutas: ["eventos.1.version"] });
     expect(procesar).not.toHaveBeenCalled();
     expect(registrarRechazo).toHaveBeenCalledWith({
-      eventoId: sobre.id,
+      eventoId: UUID_C,
       tipo: "precio",
-      rutas: ["version"],
+      rutas: ["eventos.1.version"],
     });
-    expect(JSON.stringify(registrarRechazo.mock.calls)).not.toContain("secreto-valor");
+    expect(JSON.stringify([r, registrarRechazo.mock.calls])).not.toContain("secreto-valor");
   });
 
   it("422 guarda id y tipo como nulos si ellos mismos son inválidos", async () => {
     const { enviar, registrarRechazo } = armar();
-    await enviar(JSON.stringify({ ...sobre, id: "<script>", tipo: "algo-raro" }));
+    await enviar(lote({ ...evento, id: "<script>", tipo: "algo-raro" }));
     expect(registrarRechazo).toHaveBeenCalledWith(
       expect.objectContaining({ eventoId: null, tipo: null }),
     );
@@ -83,18 +103,40 @@ describe("recibirEvento", () => {
 
   it("422 con costos en datos: se rechaza y no se procesa", async () => {
     const { enviar, procesar } = armar();
-    const r = await enviar(JSON.stringify({ ...sobre, datos: { costo: "10.00" } }));
+    const r = await enviar(lote({ ...evento, datos: { ...datosPrecio, costo: "10.00" } }));
     expect(r.status).toBe(422);
     expect(procesar).not.toHaveBeenCalled();
   });
 
+  it("422 si la versión no cabe en un bigint de PostgreSQL", async () => {
+    const { enviar, procesar } = armar();
+    const r = await enviar(lote({ ...evento, version: "9223372036854775808" }));
+    expect(r.status).toBe(422);
+    expect(r.body).toEqual({ error: "evento_invalido", rutas: ["eventos.0.version"] });
+    expect(procesar).not.toHaveBeenCalled();
+  });
+
+  it("422 si el lote está vacío, repite ids o no tiene la forma { eventos }", async () => {
+    for (const cuerpo of [lote(), lote(evento, evento), JSON.stringify(evento)]) {
+      const { enviar, procesar } = armar();
+      expect((await enviar(cuerpo)).status).toBe(422);
+      expect(procesar).not.toHaveBeenCalled();
+    }
+  });
+
   it("503 sin tocar nada si no hay secretos configurados", async () => {
     const procesar = vi.fn();
-    const r = await recibirEvento(
-      { cuerpo: JSON.stringify(sobre), cabecera: firmar({ secreto, cuerpo: "x", t }) },
+    const r = await recibirEventos(
+      { cuerpo: lote(evento), cabecera: firmar({ secreto, cuerpo: "x", t }) },
       { secretos: [], ahora: () => ahora, procesar, registrarRechazo: vi.fn() },
     );
     expect(r.status).toBe(503);
     expect(procesar).not.toHaveBeenCalled();
+  });
+
+  it("si procesar falla, el error sube (el ERP recibe 5xx y reintenta)", async () => {
+    const { enviar, procesar } = armar();
+    procesar.mockRejectedValueOnce(new Error("base caída"));
+    await expect(enviar(lote(evento))).rejects.toThrow("base caída");
   });
 });

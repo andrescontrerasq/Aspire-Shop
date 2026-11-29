@@ -2,6 +2,7 @@ import {
   bigint,
   boolean,
   check,
+  integer,
   numeric,
   pgTable,
   primaryKey,
@@ -77,3 +78,122 @@ export const reclamos = pgTable("reclamos", {
   estado: text("estado").notNull().default("recibido"),
   creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// Copia local del catálogo del ERP (ADR 0003, spec tienda.md sección 4). Se llena SOLO desde los
+// eventos firmados; la tienda nunca decide un dato del catálogo (regla de oro 2). Sin costos ni
+// cantidades (regla de oro 4): solo el nivel de disponibilidad.
+
+export const categorias = pgTable("categorias", {
+  id: uuid("id").primaryKey(),
+  nombre: text("nombre").notNull(),
+  padreId: uuid("padre_id"),
+  orden: integer("orden").notNull(),
+  activo: boolean("activo").notNull(),
+  actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const marcas = pgTable("marcas", {
+  id: uuid("id").primaryKey(),
+  nombre: text("nombre").notNull(),
+  activo: boolean("activo").notNull(),
+  actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// El deporte llega dentro del evento `producto` (id y nombre); no tiene evento propio.
+export const deportes = pgTable("deportes", {
+  id: uuid("id").primaryKey(),
+  nombre: text("nombre").notNull(),
+  actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const productos = pgTable(
+  "productos",
+  {
+    id: uuid("id").primaryKey(),
+    codigo: text("codigo").notNull().unique(),
+    nombre: text("nombre").notNull(),
+    descripcion: text("descripcion"),
+    subcategoriaId: uuid("subcategoria_id").notNull(),
+    marcaId: uuid("marca_id"),
+    grupoTallas: text("grupo_tallas"),
+    publicado: boolean("publicado").notNull(),
+    publico: text("publico").notNull(),
+    publicadoDesde: timestamp("publicado_desde", { withTimezone: true }),
+    actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabla) => [
+    check(
+      "productos_publico_valido",
+      sql`${tabla.publico} in ('hombre', 'mujer', 'nino', 'nina', 'unisex')`,
+    ),
+  ],
+);
+
+export const productoDeportes = pgTable(
+  "producto_deportes",
+  {
+    productoId: uuid("producto_id")
+      .notNull()
+      .references(() => productos.id, { onDelete: "cascade" }),
+    deporteId: uuid("deporte_id")
+      .notNull()
+      .references(() => deportes.id),
+  },
+  (tabla) => [primaryKey({ columns: [tabla.productoId, tabla.deporteId] })],
+);
+
+// Un SKU que sale de la lista del producto se marca inactivo, no se borra: un carrito puede
+// tenerlo todavía.
+export const skus = pgTable("skus", {
+  id: uuid("id").primaryKey(),
+  productoId: uuid("producto_id")
+    .notNull()
+    .references(() => productos.id, { onDelete: "cascade" }),
+  codigo: text("codigo").notNull().unique(),
+  tallaNombre: text("talla_nombre"),
+  tallaOrden: integer("talla_orden"),
+  colorId: uuid("color_id"),
+  colorNombre: text("color_nombre"),
+  colorHex: text("color_hex"),
+  activo: boolean("activo").notNull(),
+});
+
+export const fotosPrincipales = pgTable(
+  "fotos_principales",
+  {
+    productoId: uuid("producto_id")
+      .notNull()
+      .references(() => productos.id, { onDelete: "cascade" }),
+    colorId: uuid("color_id").notNull(),
+    fotoId: uuid("foto_id").notNull(),
+    hash: text("hash").notNull(),
+    ancho: integer("ancho").notNull(),
+    alto: integer("alto").notNull(),
+  },
+  (tabla) => [primaryKey({ columns: [tabla.productoId, tabla.colorId] })],
+);
+
+// Precio y disponibilidad van por SKU y SIN clave foránea: el evento puede llegar antes que el
+// `producto` (el orden de llegada no importa, spec 4.4) y se unen al leer.
+export const preciosSku = pgTable("precios_sku", {
+  skuId: uuid("sku_id").primaryKey(),
+  precio: numeric("precio", { precision: 14, scale: 2 }).notNull(),
+  // Solo si el ERP lo publicó y es mayor que el precio (precio tachado real, INDECOPI).
+  precioAnterior: numeric("precio_anterior", { precision: 14, scale: 2 }),
+  actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const disponibilidadSku = pgTable(
+  "disponibilidad_sku",
+  {
+    skuId: uuid("sku_id").primaryKey(),
+    nivel: text("nivel").notNull(),
+    actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabla) => [
+    check(
+      "disponibilidad_sku_nivel_valido",
+      sql`${tabla.nivel} in ('disponible', 'ultimas', 'agotado')`,
+    ),
+  ],
+);
