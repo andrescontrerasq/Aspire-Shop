@@ -38,7 +38,7 @@ Las versiones siguen el catálogo del ERP para no desalinear; el lockfile las fi
 
 ### Escalabilidad
 
-- Catálogo y fichas **estáticos, servidos por CDN** y regenerados por _cache tags_ cuando llega un evento del ERP. Siguen visibles con el ERP caído.
+- HTML renderizado por solicitud (necesario para la CSP con nonce, ver [0006](0006-csp-con-nonce-y-html-dinamico.md)) con **caché de datos** del catálogo invalidada por _cache tags_ cuando llega un evento del ERP. La **CDN sirve los recursos estáticos** (JS, CSS, fuentes, imágenes). El catálogo sigue visible con el ERP caído.
 - Carrito, cuentas y checkout en contenedores; se agregan réplicas o se mueve la web a otro servidor sin cambiar código (ERP-0019).
 - PostgreSQL con _pooling_; réplica de lectura si hace falta.
 - Búsqueda en PostgreSQL (`pg_trgm`) al inicio; Meilisearch con su propia ADR si el catálogo lo pide.

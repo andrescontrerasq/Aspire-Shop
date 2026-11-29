@@ -12,16 +12,11 @@
 
 1. Que Andrés revise y acepte las ADR 0001 a 0005.
 2. En el ERP: spec `docs/modulos/tienda.md` y aceptar la ADR 0019 (puerta W0 → W1).
-3. Decidir la CSP del catálogo (ver abajo) antes de la W2.
+3. W2 (catálogo): caché de datos con invalidación por eventos del ERP (ADR 0006).
 
-## Decisión técnica pendiente: CSP y páginas estáticas
+## Decisiones técnicas tomadas
 
-La CSP con nonce (ADR 0004) obliga a renderizar cada página por solicitud: el nonce cambia siempre. La ADR 0002 quiere el catálogo estático por CDN. Opciones para una ADR antes de la W2:
-
-- **CSP por hash de los scripts (SRI) en las páginas estáticas** y nonce en carrito, cuenta y checkout.
-- **Todo dinámico con caché de datos**: más simple, más carga de servidor.
-
-Hoy todo es dinámico (lo más seguro); la portada es liviana.
+- **CSP y páginas estáticas (2026-11-28):** nonce en todas las páginas y HTML dinámico con caché de datos; la CDN sirve los recursos estáticos. Probado con un experimento: SRI con páginas estáticas rompe la hidratación. Ver [ADR 0006](adr/0006-csp-con-nonce-y-html-dinamico.md).
 
 ## Pendientes para la spec del ERP (no se editan desde aquí)
 
