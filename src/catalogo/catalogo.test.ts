@@ -103,6 +103,19 @@ describe("armarCatalogo", () => {
     expect(p.skus[1]?.nivel).toBe("ultimas");
   });
 
+  it("los colores salen en orden alfabético, tras la talla", () => {
+    const base = datos().skus[0]!;
+    const colores = ["Rojo", "Azul", "Negro"].map((nombre, i) => ({
+      ...base,
+      id: `c${String(i)}`,
+      codigo: `Z-${nombre}`,
+      colorNombre: nombre,
+      tallaOrden: 1,
+    }));
+    const sku = armarCatalogo(datos({ skus: colores }), AHORA).productos[0]?.skus;
+    expect(sku?.map((s) => s.color.nombre)).toEqual(["Azul", "Negro", "Rojo"]);
+  });
+
   it("sin dato de disponibilidad un SKU cuenta como agotado, y sin precio queda sin precio", () => {
     const sku39 = armarCatalogo(datos(), AHORA).productos[0]?.skus[0];
     expect(sku39?.nivel).toBe("agotado");

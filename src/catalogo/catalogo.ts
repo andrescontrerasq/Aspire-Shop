@@ -128,7 +128,14 @@ export function armarCatalogo(datos: DatosCatalogo, ahora: Date = new Date()): C
           nivel: NIVELES.find((n) => n === nivel) ?? "agotado",
         };
       })
-      .sort((a, b) => a.talla.orden - b.talla.orden || a.codigo.localeCompare(b.codigo));
+      // El ERP no ordena los colores: por talla, luego por nombre de color (orden estable y
+      // predecible; el primer color es el que abre la ficha).
+      .sort(
+        (a, b) =>
+          a.talla.orden - b.talla.orden ||
+          a.color.nombre.localeCompare(b.color.nombre, "es") ||
+          a.codigo.localeCompare(b.codigo),
+      );
     if (skus.length === 0) continue;
 
     const deportes = (deportesDe.get(producto.id) ?? [])
