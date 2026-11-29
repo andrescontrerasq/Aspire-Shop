@@ -9,6 +9,14 @@ const secretoOpcional = z
   .optional()
   .or(z.literal("").transform(() => undefined));
 
+// Entero opcional con rango; vacío o ausente usa el valor por defecto.
+const entero = (defecto: number, minimo: number, maximo: number) =>
+  z
+    .string()
+    .optional()
+    .transform((valor) => (valor === undefined || valor === "" ? defecto : Number(valor)))
+    .pipe(z.number().int().min(minimo).max(maximo));
+
 const esquema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -25,6 +33,12 @@ const esquema = z
     // Si falta el actual, el receptor responde 503 y no procesa nada.
     EVENTOS_SECRETO_ACTUAL: secretoOpcional,
     EVENTOS_SECRETO_ANTERIOR: secretoOpcional,
+    // Cuántos proxies de confianza hay delante (Caddy = 1; con un CDN delante de Caddy = 2). La IP
+    // del visitante se toma de `x-forwarded-for` contando desde la derecha.
+    PROXIES_CONFIABLES: entero(1, 1, 5),
+    // Límite de búsquedas por minuto: por visitante y entre todos (ADR 0004).
+    BUSQUEDA_LIMITE_POR_MINUTO: entero(30, 1, 10_000),
+    BUSQUEDA_LIMITE_GLOBAL_POR_MINUTO: entero(600, 1, 1_000_000),
   })
   .superRefine((entorno, ctx) => {
     // Zod puede llegar aquí con SITE_URL inválida; new URL() lanzaría un error con el valor.

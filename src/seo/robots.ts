@@ -3,7 +3,8 @@ import type { MetadataRoute } from "next";
 // Fuera de producción se bloquea todo: un entorno de prueba indexado compite con la tienda real.
 // En producción se ocultan las páginas privadas o sin valor para buscadores.
 
-const PRIVADAS = ["/carrito", "/cuenta", "/checkout", "/api/"];
+// /buscar: los resultados de una búsqueda no son páginas para indexar.
+const PRIVADAS = ["/carrito", "/cuenta", "/checkout", "/buscar", "/api/"];
 
 export function construirRobots(opciones: {
   siteUrl: string;

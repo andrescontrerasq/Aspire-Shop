@@ -19,7 +19,7 @@ import { ENLACES_MENU } from "@/portada/ejemplo";
 const BOTON_ICONO =
   "inline-flex size-11 items-center justify-center rounded-full text-aspire-noche hover:bg-aspire-lavanda focus-visible:outline-2 focus-visible:outline-ring";
 
-export async function Cabecera() {
+export async function Cabecera({ consulta }: { consulta?: string }) {
   const unidades = cantidadTotal(leerCarrito((await cookies()).get(NOMBRE_COOKIE)?.value));
   return (
     <header className="relative border-b border-border bg-white">
@@ -91,6 +91,7 @@ export async function Cabecera() {
             type="search"
             name="q"
             maxLength={80}
+            defaultValue={consulta}
             placeholder="Busca zapatillas, polos, pelotas"
             className="w-full bg-transparent text-sm text-aspire-noche outline-none placeholder:text-noche-4"
           />

@@ -107,3 +107,35 @@ describe("secretos de los eventos del ERP", () => {
     ).toBeUndefined();
   });
 });
+
+describe("límites de la búsqueda y proxies de confianza", () => {
+  it("tienen valores por defecto", () => {
+    const entorno = leerEntorno(valido);
+    expect(entorno.PROXIES_CONFIABLES).toBe(1);
+    expect(entorno.BUSQUEDA_LIMITE_POR_MINUTO).toBe(30);
+    expect(entorno.BUSQUEDA_LIMITE_GLOBAL_POR_MINUTO).toBe(600);
+  });
+
+  it("aceptan enteros dentro del rango y tratan la variable vacía como ausente", () => {
+    const entorno = leerEntorno({
+      ...valido,
+      PROXIES_CONFIABLES: "2",
+      BUSQUEDA_LIMITE_POR_MINUTO: "60",
+      BUSQUEDA_LIMITE_GLOBAL_POR_MINUTO: "",
+    });
+    expect(entorno.PROXIES_CONFIABLES).toBe(2);
+    expect(entorno.BUSQUEDA_LIMITE_POR_MINUTO).toBe(60);
+    expect(entorno.BUSQUEDA_LIMITE_GLOBAL_POR_MINUTO).toBe(600);
+  });
+
+  it.each([
+    ["PROXIES_CONFIABLES", "0"],
+    ["PROXIES_CONFIABLES", "6"],
+    ["PROXIES_CONFIABLES", "uno"],
+    ["BUSQUEDA_LIMITE_POR_MINUTO", "0"],
+    ["BUSQUEDA_LIMITE_POR_MINUTO", "1.5"],
+    ["BUSQUEDA_LIMITE_GLOBAL_POR_MINUTO", "-3"],
+  ])("rechazan %s=%s y nombran la variable", (variable, valor) => {
+    expect(() => leerEntorno({ ...valido, [variable]: valor })).toThrow(new RegExp(variable));
+  });
+});
