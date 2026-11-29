@@ -1,11 +1,14 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
 // El límite de búsquedas se cuenta por IP. Cada prueba usa la suya (cabecera x-forwarded-for, que
 // en producción pone Caddy) para no gastarse el cupo entre sí.
 let contador = 0;
-function ipUnica(proyecto: string): string {
+function ipUnica(info: TestInfo): string {
   contador += 1;
-  const base = proyecto === "movil" ? 1 : 2;
+  // El proyecto y el trabajador van en la IP: cada trabajador lleva su propio contador y, sin esto,
+  // dos podían generar la misma IP en el mismo segundo y gastarse el cupo entre sí.
+  const proyecto = info.project.name === "movil" ? 1 : 2;
+  const base = proyecto * 10 + info.parallelIndex;
   return `10.${base}.${Math.floor(Date.now() / 1000) % 250}.${contador % 250}`;
 }
 
@@ -17,7 +20,7 @@ async function conIp(page: Page, ip: string) {
 
 test.describe("búsqueda", () => {
   test.beforeEach(async ({ page }, info) => {
-    await conIp(page, ipUnica(info.project.name));
+    await conIp(page, ipUnica(info));
   });
 
   test("buscar desde la cabecera lleva a los resultados y conserva el texto", async ({ page }) => {
@@ -81,7 +84,7 @@ test.describe("búsqueda", () => {
   });
 
   test("el texto buscado no se interpreta como HTML", async ({ page, request }, info) => {
-    const ip = ipUnica(info.project.name);
+    const ip = ipUnica(info);
     const sucio = "%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E";
     await page.goto(`/buscar?q=${sucio}`);
     await expect(page.locator("img[onerror]")).toHaveCount(0);
@@ -111,8 +114,8 @@ test.describe("límite de búsquedas (ADR 0004)", () => {
   test("pasado el límite responde 429 con Retry-After; otra IP no se ve afectada", async ({
     request,
   }, info) => {
-    const ip = ipUnica(info.project.name);
-    const otra = ipUnica(info.project.name);
+    const ip = ipUnica(info);
+    const otra = ipUnica(info);
     let ultimo = await request.get("/buscar?q=polo", { headers: { "x-forwarded-for": ip } });
     for (let i = 1; i < 30; i++) {
       ultimo = await request.get("/buscar?q=polo", { headers: { "x-forwarded-for": ip } });
@@ -129,7 +132,7 @@ test.describe("límite de búsquedas (ADR 0004)", () => {
   });
 
   test("falsificar el inicio de x-forwarded-for no evita el límite", async ({ request }, info) => {
-    const real = ipUnica(info.project.name);
+    const real = ipUnica(info);
     for (let i = 0; i < 30; i++) {
       await request.get("/buscar?q=polo", {
         headers: { "x-forwarded-for": `9.9.${i}.${i}, ${real}` },
@@ -142,7 +145,7 @@ test.describe("límite de búsquedas (ADR 0004)", () => {
   });
 
   test("la portada y las demás páginas no cuentan para el límite", async ({ request }, info) => {
-    const ip = ipUnica(info.project.name);
+    const ip = ipUnica(info);
     for (let i = 0; i < 40; i++) {
       const r = await request.get("/", { headers: { "x-forwarded-for": ip } });
       expect(r.status()).toBe(200);
