@@ -1,6 +1,6 @@
 # Pendientes en el ERP (para una sesión del ERP)
 
-**Actualizado:** 2026-11-29. Desde `Aspire-Shop` el ERP es solo de lectura: nada de esto se hace aquí. Es la lista para llevar a una sesión de `Aspire-ERP`. Fuente: spec `docs/modulos/tienda.md` (aprobada 2026-11-28), ADR 0019 y roadmap de la tienda.
+**Actualizado:** 2026-11-29 (campos del catálogo decididos). Desde `Aspire-Shop` el ERP es solo de lectura: nada de esto se hace aquí. Es la lista para llevar a una sesión de `Aspire-ERP`. Fuente: spec `docs/modulos/tienda.md` (aprobada 2026-11-28), ADR 0019 y roadmap de la tienda.
 
 ## 1. Entregas que la tienda espera (spec, sección 3)
 
@@ -20,10 +20,13 @@
 Los encontró el trabajo de la tienda; la spec los menciona sin cerrarlos.
 
 1. **Formato del lote de eventos.** La sección 4.5 dice «hasta 100 por envío» a `POST /api/eventos`, pero solo define el sobre de **un** evento. El receptor acepta un sobre por solicitud. Sugerencia: arreglo de sobres, una sola firma sobre el cuerpo y una respuesta por evento.
-2. **Género.** El menú tiene Mujer y Hombre; el evento `producto` no trae género. Falta el campo (o decidir que no se filtra por género).
-3. **Ofertas y precio anterior.** Hay «Ofertas» y una etiqueta «Oferta» en las tarjetas; el evento `precio` solo trae el precio vigente. Falta el precio anterior o una marca de oferta, y decidir si «Oferta» es un cupón, una liquidación o un precio rebajado.
-4. **Producto nuevo.** La etiqueta «Nuevo» necesita una fecha de alta o de publicación en el evento `producto`.
-5. **Deporte.** La tienda se navega por deporte (Running, Fútbol, Training, Vóley). La spec trae subcategoría, marca y grupo de tallas, pero no «deporte». Decidir si el deporte es una categoría del ERP o un dato nuevo.
+2. **Campos nuevos del evento `producto`** (decididos con Andrés el 2026-11-29; el ERP manda lo que **es** el producto, la tienda decide cómo se **ve**). Hoy el contrato (`packages/contratos`, W1a) no los trae:
+   - **`deportes`** (uno o varios, de una lista que mantiene `admin`). Reemplaza el punto del deporte: las categorías del ERP dicen **qué es** (Calzado → Zapatillas) y el deporte es un atributo aparte, porque un mismo polo sirve para Running y Training. Es el menú principal de la tienda.
+   - **`publico`**: `hombre`, `mujer`, `nino`, `nina` o `unisex`. El menú tiene Mujer y Hombre y es el primer filtro de una tienda deportiva; no se deduce de la categoría.
+   - **`publicado_desde`** (fecha y hora): la tienda calcula sola la etiqueta «Nuevo» (por ejemplo, 30 días) y desaparece sin que nadie la quite.
+3. **Precio anterior y ofertas** (decidido 2026-11-29: va en la primera versión). El evento `precio` solo trae el precio vigente. Falta `precio_anterior` (`Monto`, anulable) para mostrar «S/ 99.90 → S/ 79.90» y la etiqueta «Oferta». Debe ser un precio **realmente cobrado** antes (regla de INDECOPI): el ERP ya guarda el historial de precios, así que lo calcula él y lo publica solo si existió; si no, `null`. Decidir también si «Oferta» es un precio rebajado, una liquidación o un cupón (los cupones no viajan en eventos).
+4. **Etiqueta «Nuevo»:** queda cubierta por `publicado_desde` (punto 2).
+5. **Deporte:** queda cubierto por `deportes` (punto 2). Mientras no llegue, la tienda navega por el árbol de categorías del ERP.
 6. **Dirección de la ficha (URL).** La ficha usa el código del producto (`/producto/<código>`). La spec no define un `slug`. Decidir si basta el código o se agrega un nombre amigable para SEO.
 7. **Códigos de SKU.** Confirmar que el código del producto y del SKU son estables (no cambian al editar), porque van en la URL y en el carrito.
 
