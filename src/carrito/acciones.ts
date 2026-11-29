@@ -1,0 +1,59 @@
+"use server";
+
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { buscarSku } from "@/catalogo/ejemplo";
+import { MAX_POR_LINEA, agregar, cambiarCantidad, quitar, type Carrito } from "./carrito";
+import {
+  NOMBRE_COOKIE,
+  OPCIONES_COOKIE,
+  cabeEnCookie,
+  leerCarrito,
+  serializarCarrito,
+} from "./cookie";
+
+// Acciones del servidor del carrito. Son formularios: funcionan sin JavaScript y Next comprueba que
+// la solicitud viene del mismo origen. Toda entrada se valida (regla 6); lo inválido no cambia nada.
+
+const esquemaSku = z.object({ sku: z.string().min(1).max(80) });
+const esquemaCantidad = esquemaSku.extend({
+  cantidad: z.coerce.number().int().min(0).max(MAX_POR_LINEA),
+});
+
+async function carritoActual(): Promise<Carrito> {
+  return leerCarrito((await cookies()).get(NOMBRE_COOKIE)?.value);
+}
+
+async function guardar(carrito: Carrito): Promise<void> {
+  const jar = await cookies();
+  if (carrito.length === 0) jar.delete(NOMBRE_COOKIE);
+  else jar.set(NOMBRE_COOKIE, serializarCarrito(carrito), OPCIONES_COOKIE);
+}
+
+export async function agregarAlCarrito(formData: FormData): Promise<void> {
+  const entrada = esquemaSku.safeParse(Object.fromEntries(formData));
+  if (entrada.success) {
+    const encontrado = buscarSku(entrada.data.sku);
+    // Solo se agrega un SKU que existe y no está agotado.
+    if (encontrado && encontrado.sku.nivel !== "agotado") {
+      const nuevo = agregar(await carritoActual(), entrada.data.sku);
+      if (cabeEnCookie(nuevo)) await guardar(nuevo);
+    }
+  }
+  redirect("/carrito");
+}
+
+export async function cambiarCantidadDelCarrito(formData: FormData): Promise<void> {
+  const entrada = esquemaCantidad.safeParse(Object.fromEntries(formData));
+  if (entrada.success) {
+    await guardar(cambiarCantidad(await carritoActual(), entrada.data.sku, entrada.data.cantidad));
+  }
+  redirect("/carrito");
+}
+
+export async function quitarDelCarrito(formData: FormData): Promise<void> {
+  const entrada = esquemaSku.safeParse(Object.fromEntries(formData));
+  if (entrada.success) await guardar(quitar(await carritoActual(), entrada.data.sku));
+  redirect("/carrito");
+}

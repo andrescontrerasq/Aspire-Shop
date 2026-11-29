@@ -112,3 +112,12 @@ export const PRODUCTOS_CATALOGO: readonly ProductoCatalogo[] = [
 export function buscarProducto(codigo: string): ProductoCatalogo | undefined {
   return PRODUCTOS_CATALOGO.find((producto) => producto.codigo === codigo);
 }
+
+/** Búsqueda de un SKU por código en todo el catálogo, con su producto. */
+export function buscarSku(codigo: string): { producto: ProductoCatalogo; sku: Sku } | undefined {
+  for (const producto of PRODUCTOS_CATALOGO) {
+    const sku = producto.skus.find((candidato) => candidato.codigo === codigo);
+    if (sku) return { producto, sku };
+  }
+  return undefined;
+}

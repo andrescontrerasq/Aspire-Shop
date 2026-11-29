@@ -11,6 +11,7 @@
 - Script `pnpm contrato:sincronizar` y `pnpm contrato:verificar` para copiar el contrato desde el ERP (PR #6).
 - Ficha de producto `/producto/[codigo]` con datos de ejemplo (`src/catalogo/`): color y talla por enlaces con parámetros validados, niveles de disponibilidad (nunca cantidades), «Precio por confirmar» y WhatsApp como marcador. Las tarjetas de la portada enlazan a ella. El proxy responde 400 a rutas con `%` mal formado (Next daba 500).
 - Listado por deporte `/deportes/[deporte]` con datos de ejemplo: filtros de talla, color y marca y orden (Destacados, A–Z) como enlaces con parámetros validados; un SKU agotado no cuenta al filtrar; panel plegable en móvil; la tarjeta abre la ficha con la talla y el color elegidos. Sin orden por precio hasta que el ERP envíe precios. Un deporte sin productos muestra el estado vacío.
+- Carrito (`/carrito`): cookie HttpOnly con solo SKU y cantidad (máximo 50 líneas y 10 por línea), acciones del servidor como formularios, botón «Agregar al carrito» en la ficha y contador en la cabecera. Total «por confirmar» mientras el ERP no envíe precios; un SKU agotado se muestra como «Ya no disponible» y no suma. El pago, el cupón, el envío y la confirmación con el ERP quedan para la W1c, la W5 y la W6.
 - Maqueta de la portada (PR #3): cabecera con menú plegable en móvil, hero, compra por deporte, lo más buscado, banner de WhatsApp y pie con Libro de Reclamaciones. Datos de ejemplo en `src/portada/ejemplo.ts`, sin precios («Precio por confirmar»), marcadores visibles en vez de fotos.
 
 ## Pendientes de la maqueta

@@ -1,4 +1,7 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
+import { cantidadTotal } from "@/carrito/carrito";
+import { NOMBRE_COOKIE, leerCarrito } from "@/carrito/cookie";
 import { Logo } from "@/componentes/Logo";
 import {
   IconoBuscar,
@@ -16,7 +19,8 @@ import { ENLACES_MENU } from "@/portada/ejemplo";
 const BOTON_ICONO =
   "inline-flex size-11 items-center justify-center rounded-full text-aspire-noche hover:bg-aspire-lavanda focus-visible:outline-2 focus-visible:outline-ring";
 
-export function Cabecera() {
+export async function Cabecera() {
+  const unidades = cantidadTotal(leerCarrito((await cookies()).get(NOMBRE_COOKIE)?.value));
   return (
     <header className="relative border-b border-border bg-white">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-8 lg:h-19 lg:flex-nowrap lg:gap-8 lg:px-14 lg:py-0">
@@ -109,8 +113,24 @@ export function Cabecera() {
           >
             <IconoFavoritos />
           </Link>
-          <Link prefetch={false} href="/carrito" aria-label="Carrito" className={BOTON_ICONO}>
+          <Link
+            href="/carrito"
+            aria-label={
+              unidades > 0
+                ? `Carrito, ${unidades} ${unidades === 1 ? "producto" : "productos"}`
+                : "Carrito"
+            }
+            className={`${BOTON_ICONO} relative`}
+          >
             <IconoCarrito />
+            {unidades > 0 ? (
+              <span
+                aria-hidden="true"
+                className="absolute top-0.5 right-0 inline-flex min-w-5 items-center justify-center rounded-full bg-aspire-azul px-1 text-[11px] font-bold text-white"
+              >
+                {unidades}
+              </span>
+            ) : null}
           </Link>
         </div>
       </div>

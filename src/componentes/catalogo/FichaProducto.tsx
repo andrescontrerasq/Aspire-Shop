@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { agregarAlCarrito } from "@/carrito/acciones";
 import { NOMBRES_DEPORTE } from "@/catalogo/ejemplo";
 import {
   coloresDe,
@@ -175,6 +176,26 @@ export function FichaProducto({
               )}
             </p>
           </div>
+
+          {sku && sku.nivel !== "agotado" ? (
+            <form action={agregarAlCarrito}>
+              <input type="hidden" name="sku" value={sku.codigo} />
+              <button
+                type="submit"
+                className={`inline-flex h-13 w-full items-center justify-center rounded-full bg-aspire-indigo px-7 font-bold text-white hover:bg-aspire-azul ${ANILLO}`}
+              >
+                Agregar al carrito
+              </button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              disabled
+              className="inline-flex h-13 w-full cursor-not-allowed items-center justify-center rounded-full bg-aspire-indigo/40 px-7 font-bold text-white"
+            >
+              Agregar al carrito
+            </button>
+          )}
 
           {/* El número de WhatsApp aún no está definido: queda como marcador, sin enlace. */}
           <span className="inline-flex h-13 items-center justify-center rounded-full bg-aspire-azul px-7 text-center font-bold text-white">
