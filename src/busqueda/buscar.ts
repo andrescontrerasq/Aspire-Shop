@@ -1,9 +1,8 @@
-import { NOMBRES_DEPORTE, PRODUCTOS_CATALOGO } from "@/catalogo/ejemplo";
 import type { ProductoCatalogo } from "@/catalogo/tipos";
 import { alternativas, normalizarTexto, palabrasDe } from "./normalizar";
 
-// Búsqueda sobre el catálogo de ejemplo. En la W2 pasa a una consulta sobre la copia local en la
-// base (texto completo en español); la firma de `buscarProductos` no cambia.
+// Búsqueda en memoria sobre el catálogo que ya se leyó de la copia local. Si el catálogo crece,
+// pasa a una consulta de texto completo en español en la base; la firma no cambia.
 
 // Cuánto vale encontrar la palabra en cada campo: el nombre manda.
 const PESO = { nombre: 4, codigo: 3, marca: 2, deporte: 2, color: 2, descripcion: 1 } as const;
@@ -15,8 +14,8 @@ function camposDe(producto: ProductoCatalogo): Campos {
   return [
     [PESO.nombre, normalizarTexto(producto.nombre).split(" ")],
     [PESO.codigo, normalizarTexto(producto.codigo).split(" ")],
-    [PESO.marca, normalizarTexto(producto.marca).split(" ")],
-    [PESO.deporte, normalizarTexto(NOMBRES_DEPORTE[producto.deporte]).split(" ")],
+    [PESO.marca, normalizarTexto(producto.marca ?? "").split(" ")],
+    [PESO.deporte, producto.deportes.flatMap((d) => normalizarTexto(d.nombre).split(" "))],
     [PESO.color, colores],
     [PESO.descripcion, normalizarTexto(producto.descripcion).split(" ")],
   ];
@@ -38,7 +37,7 @@ function mejorPeso(campos: Campos, opciones: readonly string[]): number {
  */
 export function buscarProductos(
   consulta: string,
-  productos: readonly ProductoCatalogo[] = PRODUCTOS_CATALOGO,
+  productos: readonly ProductoCatalogo[],
 ): ProductoCatalogo[] {
   const palabras = palabrasDe(consulta).map(alternativas);
   if (palabras.length === 0) return [];

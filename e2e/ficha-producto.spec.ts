@@ -14,17 +14,18 @@ test.describe("ficha de producto", () => {
   test("elegir un color lo marca y cambia la foto", async ({ page }) => {
     await page.goto(FICHA);
     const colores = page.getByRole("group", { name: "Color" });
-    await expect(colores.getByRole("link", { name: "Negro" })).toHaveAttribute(
-      "aria-current",
-      "true",
-    );
-    await colores.getByRole("link", { name: "Azul", exact: true }).click();
-    await expect(page).toHaveURL(/color=Azul/);
+    // Los colores salen en orden alfabético: el primero (Azul) abre la ficha.
     await expect(colores.getByRole("link", { name: "Azul", exact: true })).toHaveAttribute(
       "aria-current",
       "true",
     );
-    await expect(page.getByText("Foto de producto · Azul")).toBeVisible();
+    await colores.getByRole("link", { name: "Negro", exact: true }).click();
+    await expect(page).toHaveURL(/color=Negro/);
+    await expect(colores.getByRole("link", { name: "Negro", exact: true })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    await expect(page.getByText("Foto de producto · Negro")).toBeVisible();
   });
 
   test("sin talla pide elegir una; con talla muestra su disponibilidad", async ({ page }) => {

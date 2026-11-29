@@ -1,7 +1,6 @@
 import { z } from "zod";
-import { PRODUCTOS_CATALOGO, NOMBRES_DEPORTE } from "./ejemplo";
 import { tallasDe } from "./producto";
-import type { Color, DeporteId, ProductoCatalogo } from "./tipos";
+import type { Color, DeporteSlug, ProductoCatalogo } from "./tipos";
 
 // Listado por deporte con filtros en la URL (regla 6: se validan). Sin precios no se ofrece
 // ordenar por precio: solo lo que los datos permiten.
@@ -12,14 +11,6 @@ export const ORDEN_POR_DEFECTO: Orden = "destacados";
 
 export type Filtros = { talla?: string; color?: string; marca?: string; orden?: Orden };
 export type ClaveFiltro = "talla" | "color" | "marca";
-
-export function esDeporte(valor: string): valor is DeporteId {
-  return Object.hasOwn(NOMBRES_DEPORTE, valor);
-}
-
-export function productosDeDeporte(deporte: DeporteId): ProductoCatalogo[] {
-  return PRODUCTOS_CATALOGO.filter((producto) => producto.deporte === deporte);
-}
 
 const parametro = z.string().min(1).max(40).optional().catch(undefined);
 const esquemaFiltros = z.object({
@@ -76,7 +67,7 @@ export function opcionesDeFiltro(productos: readonly ProductoCatalogo[]): Opcion
   const colores = new Map<string, Color>();
   const marcas = new Set<string>();
   for (const producto of productos) {
-    marcas.add(producto.marca);
+    if (producto.marca !== null) marcas.add(producto.marca);
     for (const sku of producto.skus) {
       if (!colores.has(sku.color.nombre)) colores.set(sku.color.nombre, sku.color);
     }
@@ -94,7 +85,7 @@ export function conFiltro(filtros: Filtros, clave: ClaveFiltro, valor: string): 
   return actual === valor ? resto : { ...resto, [clave]: valor };
 }
 
-export function hrefListado(deporte: DeporteId, filtros: Filtros): string {
+export function hrefListado(deporte: DeporteSlug, filtros: Filtros): string {
   const consulta = new URLSearchParams();
   if (filtros.talla) consulta.set("talla", filtros.talla);
   if (filtros.color) consulta.set("color", filtros.color);

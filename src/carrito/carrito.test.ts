@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { PRODUCTOS_CATALOGO, buscarSku } from "@/catalogo/ejemplo";
+import { buscarSku as buscarEn, type Catalogo } from "@/catalogo/catalogo";
+import { DEPORTES_DE_EJEMPLO, PRODUCTOS_CATALOGO } from "@/catalogo/ejemplo";
 import type { ProductoCatalogo, Sku } from "@/catalogo/tipos";
 import { Dinero } from "@/dinero/dinero";
 import {
@@ -104,6 +105,12 @@ describe("quitar / cantidadTotal", () => {
   });
 });
 
+const catalogo: Catalogo = {
+  productos: PRODUCTOS_CATALOGO,
+  deportes: Object.values(DEPORTES_DE_EJEMPLO),
+};
+const buscarSku = (codigo: string) => buscarEn(catalogo, codigo);
+
 describe("buscarSku (catálogo de ejemplo)", () => {
   it("encuentra el SKU con su producto y devuelve undefined si no existe", () => {
     const r = buscarSku(ZAP_40);
@@ -125,6 +132,7 @@ describe("resolver", () => {
     talla: { nombre: "M", orden: 1 },
     color: { nombre: "Rojo", hex: "#d6372d" },
     precio: precio === null ? null : Dinero.desde(precio),
+    precioAnterior: null,
     nivel,
   });
   const producto = (skus: Sku[]): ProductoCatalogo => ({
@@ -132,7 +140,8 @@ describe("resolver", () => {
     nombre: "Polo",
     descripcion: "d",
     marca: "m",
-    deporte: "training",
+    deportes: [],
+    publico: "unisex",
     etiqueta: null,
     skus,
   });
@@ -201,10 +210,10 @@ describe("resolver", () => {
   });
 
   it("con el catálogo real de ejemplo (sin precios) el total queda por confirmar", () => {
-    const r = resolver([{ sku: ZAP_40, cantidad: 2 }]);
+    const r = resolver([{ sku: ZAP_40, cantidad: 2 }], buscarSku);
     expect(r.lineas).toHaveLength(1);
     expect(r.lineas[0]?.disponible).toBe(true);
     expect(r.total).toBeNull();
-    expect(resolver([{ sku: ZAP_38, cantidad: 1 }]).lineas[0]?.disponible).toBe(false);
+    expect(resolver([{ sku: ZAP_38, cantidad: 1 }], buscarSku).lineas[0]?.disponible).toBe(false);
   });
 });

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { agregarAlCarrito } from "@/carrito/acciones";
-import { NOMBRES_DEPORTE } from "@/catalogo/ejemplo";
 import {
   coloresDe,
   hrefProducto,
@@ -36,7 +35,7 @@ export function FichaProducto({
   const { color, talla, sku } = resolverSeleccion(producto, seleccion);
   const colores = coloresDe(producto);
   const tallas = tallasDe(producto, color.nombre);
-  const deporte = NOMBRES_DEPORTE[producto.deporte];
+  const deporte = producto.deportes[0];
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 lg:px-14 lg:py-10">
@@ -47,16 +46,20 @@ export function FichaProducto({
               Inicio
             </Link>
           </li>
-          <li aria-hidden="true">/</li>
-          <li>
-            <Link
-              prefetch={false}
-              href={`/deportes/${producto.deporte}`}
-              className="underline-offset-4 hover:underline"
-            >
-              {deporte}
-            </Link>
-          </li>
+          {deporte ? (
+            <>
+              <li aria-hidden="true">/</li>
+              <li>
+                <Link
+                  prefetch={false}
+                  href={`/deportes/${deporte.slug}`}
+                  className="underline-offset-4 hover:underline"
+                >
+                  {deporte.nombre}
+                </Link>
+              </li>
+            </>
+          ) : null}
           <li aria-hidden="true">/</li>
           <li aria-current="page" className="font-medium text-aspire-noche">
             {producto.nombre}
@@ -74,7 +77,7 @@ export function FichaProducto({
         <div className="flex flex-col gap-6 text-aspire-noche">
           <header className="flex flex-col gap-2">
             <p className="text-sm text-noche-4">
-              {producto.marca} · Código {producto.codigo}
+              {producto.marca ? `${producto.marca} · ` : ""}Código {producto.codigo}
             </p>
             <h1 className="font-display text-3xl font-bold text-aspire-azul sm:text-4xl">
               {producto.nombre}
@@ -87,6 +90,15 @@ export function FichaProducto({
               }
             >
               {textoPrecio(sku?.precio ?? precioDesde(producto))}
+              {sku?.precio && sku.precioAnterior ? (
+                <>
+                  {" "}
+                  <span className="sr-only">Antes</span>
+                  <s className="text-base font-medium text-noche-4">
+                    {sku.precioAnterior.formatearSoles()}
+                  </s>
+                </>
+              ) : null}
             </p>
           </header>
 

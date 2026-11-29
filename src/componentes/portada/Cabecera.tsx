@@ -10,10 +10,11 @@ import {
   IconoFavoritos,
   IconoMenu,
 } from "@/componentes/iconos";
-import { ENLACES_MENU } from "@/portada/ejemplo";
+import { catalogoActual } from "@/catalogo/actual";
+import { enlacesDelMenu } from "@/portada/menu";
 
-// Las rutas de destino (deportes, búsqueda, cuenta, carrito) aún no existen: llegan con la W2 y la W4.
-// Mientras no existan, sus enlaces van con prefetch={false} para no pedir páginas 404 en segundo plano.
+// El menú sale de los deportes del catálogo del ERP. Mujer, Hombre y Ofertas aún no tienen página y
+// la cuenta llega con la W4: sus enlaces van con prefetch={false} para no pedir páginas 404.
 // El menú móvil usa <details> para funcionar sin JavaScript y con teclado.
 
 const BOTON_ICONO =
@@ -21,6 +22,7 @@ const BOTON_ICONO =
 
 export async function Cabecera({ consulta }: { consulta?: string }) {
   const unidades = cantidadTotal(leerCarrito((await cookies()).get(NOMBRE_COOKIE)?.value));
+  const enlacesMenu = enlacesDelMenu(await catalogoActual());
   return (
     <header className="relative border-b border-border bg-white">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-8 lg:h-19 lg:flex-nowrap lg:gap-8 lg:px-14 lg:py-0">
@@ -36,7 +38,7 @@ export async function Cabecera({ consulta }: { consulta?: string }) {
             className="absolute inset-x-0 top-full z-20 border-b border-border bg-white px-4 py-4 shadow-lg"
           >
             <ul className="flex flex-col">
-              {ENLACES_MENU.map((enlace) => (
+              {enlacesMenu.map((enlace) => (
                 <li key={enlace.ruta}>
                   <Link
                     prefetch={false}
@@ -57,7 +59,7 @@ export async function Cabecera({ consulta }: { consulta?: string }) {
 
         <nav aria-label="Principal" className="hidden md:block">
           <ul className="flex gap-5 text-[15px] font-bold lg:gap-7">
-            {ENLACES_MENU.map((enlace) => (
+            {enlacesMenu.map((enlace) => (
               <li key={enlace.ruta}>
                 <Link
                   prefetch={false}

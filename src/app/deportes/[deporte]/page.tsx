@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { NOMBRES_DEPORTE } from "@/catalogo/ejemplo";
-import { esDeporte, leerFiltros, productosDeDeporte } from "@/catalogo/listado";
+import { deporteDeSlug, productosDeDeporte } from "@/catalogo/catalogo";
+import { leerFiltros } from "@/catalogo/listado";
+import { catalogoActual } from "@/catalogo/actual";
 import { ListadoDeporte } from "@/componentes/catalogo/ListadoDeporte";
 import { MarcoPagina } from "@/componentes/MarcoPagina";
 
-// Listado con datos de ejemplo (src/catalogo/ejemplo.ts). En la W2 sale de la copia local que llega
-// por eventos del ERP. El deporte y los filtros de la URL se validan (regla 6).
+// Listado desde la copia local del catálogo que llega por eventos del ERP. El deporte y los
+// filtros de la URL se validan (regla 6): un deporte que no existe es un 404.
 
 type Props = {
   params: Promise<{ deporte: string }>;
@@ -14,24 +15,27 @@ type Props = {
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { deporte } = await params;
-  if (!esDeporte(deporte)) return { title: "Deporte no encontrado" };
+  const { deporte: slug } = await params;
+  const deporte = deporteDeSlug(await catalogoActual(), slug);
+  if (!deporte) return { title: "Deporte no encontrado" };
   return {
-    title: NOMBRES_DEPORTE[deporte],
-    description: `Productos de ${NOMBRES_DEPORTE[deporte].toLowerCase()}: zapatillas, ropa y equipos.`,
+    title: deporte.nombre,
+    description: `Productos de ${deporte.nombre.toLowerCase()}: zapatillas, ropa y equipos.`,
     // Los filtros no crean páginas distintas para buscadores.
-    alternates: { canonical: `/deportes/${deporte}` },
+    alternates: { canonical: `/deportes/${deporte.slug}` },
   };
 }
 
 export default async function PaginaDeporte({ params, searchParams }: Props) {
-  const { deporte } = await params;
-  if (!esDeporte(deporte)) notFound();
+  const { deporte: slug } = await params;
+  const catalogo = await catalogoActual();
+  const deporte = deporteDeSlug(catalogo, slug);
+  if (!deporte) notFound();
   return (
     <MarcoPagina>
       <ListadoDeporte
         deporte={deporte}
-        productos={productosDeDeporte(deporte)}
+        productos={productosDeDeporte(catalogo, deporte.slug)}
         filtros={leerFiltros(await searchParams)}
       />
     </MarcoPagina>

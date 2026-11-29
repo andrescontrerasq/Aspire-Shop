@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { NOMBRES_DEPORTE } from "@/catalogo/ejemplo";
-import type { DeporteId, ProductoCatalogo } from "@/catalogo/tipos";
+import { aTarjeta } from "@/catalogo/tarjeta";
+import type { Deporte, ProductoCatalogo } from "@/catalogo/tipos";
 import { TarjetaProducto } from "@/componentes/portada/TarjetaProducto";
 import type { Consulta } from "@/busqueda/normalizar";
-import { aTarjeta } from "@/portada/ejemplo";
 
 // Resultados de la búsqueda. El texto buscado solo se muestra como texto (React lo escapa) y no
 // se guarda ni se registra: puede contener datos personales.
@@ -20,9 +19,11 @@ function estado(consulta: Consulta, cantidad: number): string {
 export function ResultadosBusqueda({
   consulta,
   resultados,
+  deportes,
 }: {
   consulta: Consulta;
   resultados: readonly ProductoCatalogo[];
+  deportes: readonly Deporte[];
 }) {
   const titulo = consulta.estado === "ok" ? `Resultados para «${consulta.texto}»` : "Buscar";
 
@@ -47,14 +48,14 @@ export function ResultadosBusqueda({
         <div className="flex flex-col items-start gap-4 rounded-xl bg-aspire-lavanda p-6 text-aspire-noche">
           <p>Revisa la ortografía, prueba con menos palabras o elige un deporte:</p>
           <ul className="flex flex-wrap gap-2">
-            {(Object.keys(NOMBRES_DEPORTE) as DeporteId[]).map((id) => (
-              <li key={id}>
+            {deportes.map((deporte) => (
+              <li key={deporte.slug}>
                 <Link
                   prefetch={false}
-                  href={`/deportes/${id}`}
+                  href={`/deportes/${deporte.slug}`}
                   className={`inline-flex h-11 items-center rounded-full border border-noche-4 bg-white px-4 text-sm font-bold hover:bg-aspire-lavanda ${ANILLO}`}
                 >
-                  {NOMBRES_DEPORTE[id]}
+                  {deporte.nombre}
                 </Link>
               </li>
             ))}

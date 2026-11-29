@@ -1,14 +1,15 @@
-import type { DeporteId, NivelDisponibilidad, ProductoCatalogo, Sku } from "./tipos";
+import type { Deporte, NivelDisponibilidad, ProductoCatalogo, Sku } from "./tipos";
 
-// DATOS DE EJEMPLO. No vienen del ERP ni son el catálogo real: en la W2 se reemplazan por la copia
-// local que llega por eventos. Sin precios (los pone el ERP) ni marcas reales.
+// DATOS DE EJEMPLO. No vienen del ERP ni son el catálogo real. Sirven de datos de prueba de las
+// pruebas unitarias y, con `pnpm db:sembrar`, para llenar una base local o la de las pruebas e2e
+// pasando por los mismos aplicadores que los eventos reales. Sin precios (los pone el ERP).
 
-export const NOMBRES_DEPORTE: Record<DeporteId, string> = {
-  running: "Running",
-  futbol: "Fútbol",
-  training: "Training",
-  voley: "Vóley",
-};
+export const DEPORTES_DE_EJEMPLO = {
+  running: { slug: "running", nombre: "Running" },
+  futbol: { slug: "futbol", nombre: "Fútbol" },
+  training: { slug: "training", nombre: "Training" },
+  voley: { slug: "voley", nombre: "Vóley" },
+} as const satisfies Record<string, Deporte>;
 
 const COLORES = {
   negro: { nombre: "Negro", hex: "#16171d" },
@@ -27,6 +28,7 @@ function skus(prefijo: string, color: keyof typeof COLORES, filas: readonly Fila
     talla: { nombre: talla, orden },
     color: COLORES[color],
     precio: null,
+    precioAnterior: null,
     nivel,
   }));
 }
@@ -49,7 +51,8 @@ export const PRODUCTOS_CATALOGO: readonly ProductoCatalogo[] = [
     descripcion:
       "Zapatilla ligera para asfalto, con amortiguación suave y suela de buen agarre. Producto de ejemplo: la descripción real llega del ERP.",
     marca: "Marca de ejemplo",
-    deporte: "running",
+    deportes: [DEPORTES_DE_EJEMPLO.running],
+    publico: "unisex",
     etiqueta: "nuevo",
     skus: [
       ...skus(
@@ -68,7 +71,8 @@ export const PRODUCTOS_CATALOGO: readonly ProductoCatalogo[] = [
     descripcion:
       "Polo de secado rápido para entrenar. Producto de ejemplo: la descripción real llega del ERP.",
     marca: "Marca de ejemplo",
-    deporte: "training",
+    deportes: [DEPORTES_DE_EJEMPLO.training],
+    publico: "unisex",
     etiqueta: null,
     skus: [
       ...skus("EJ-POL-002", "negro", ropa()),
@@ -85,7 +89,8 @@ export const PRODUCTOS_CATALOGO: readonly ProductoCatalogo[] = [
     descripcion:
       "Short liviano con cintura elástica. Producto de ejemplo: la descripción real llega del ERP.",
     marca: "Marca de ejemplo",
-    deporte: "running",
+    deportes: [DEPORTES_DE_EJEMPLO.running],
+    publico: "unisex",
     etiqueta: "oferta",
     skus: [
       ...skus("EJ-SHO-003", "negro", ropa()),
@@ -99,7 +104,8 @@ export const PRODUCTOS_CATALOGO: readonly ProductoCatalogo[] = [
     descripcion:
       "Pelota cosida a máquina para césped y losa. Producto de ejemplo: la descripción real llega del ERP.",
     marca: "Marca de ejemplo",
-    deporte: "futbol",
+    deportes: [DEPORTES_DE_EJEMPLO.futbol],
+    publico: "unisex",
     etiqueta: null,
     skus: [
       ...skus("EJ-PEL-004", "blanco", tallas(["4", "5"], [])),
@@ -107,17 +113,3 @@ export const PRODUCTOS_CATALOGO: readonly ProductoCatalogo[] = [
     ],
   },
 ];
-
-/** Búsqueda por código exacto. Un recorrido de la lista: un código raro nunca toca el prototipo. */
-export function buscarProducto(codigo: string): ProductoCatalogo | undefined {
-  return PRODUCTOS_CATALOGO.find((producto) => producto.codigo === codigo);
-}
-
-/** Búsqueda de un SKU por código en todo el catálogo, con su producto. */
-export function buscarSku(codigo: string): { producto: ProductoCatalogo; sku: Sku } | undefined {
-  for (const producto of PRODUCTOS_CATALOGO) {
-    const sku = producto.skus.find((candidato) => candidato.codigo === codigo);
-    if (sku) return { producto, sku };
-  }
-  return undefined;
-}

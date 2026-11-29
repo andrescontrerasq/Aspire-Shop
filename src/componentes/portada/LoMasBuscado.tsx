@@ -1,4 +1,4 @@
-import type { ProductoDestacado } from "@/portada/ejemplo";
+import type { ProductoDestacado } from "@/catalogo/tarjeta";
 import { Seccion } from "./Seccion";
 import { TarjetaProducto } from "./TarjetaProducto";
 
