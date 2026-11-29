@@ -12,5 +12,8 @@ test-results/
 !.env.example
 
 *.log
+
+# Manual de marca original (416 MB): solo en local
+docs/marca/marca.pdf
 .DS_Store
 Thumbs.db

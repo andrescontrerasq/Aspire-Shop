@@ -8,6 +8,8 @@ Tienda virtual de una empresa familiar de artículos deportivos en Lima, Perú. 
 - `../Aspire-ERP/docs/modulos/tienda.md` — la spec (si aún no existe, dilo; no inventes su contenido).
 - `../Aspire-ERP/docs/marca/marca.md` — marca, colores y tono.
 
+**Desde esta carpeta, `Aspire-ERP` es solo de lectura.** No se crea, edita ni borra nada allá (ni docs, ni código, ni contratos). Lo que haya que cambiar en el ERP se anota como pendiente aquí y se hace en una sesión del ERP.
+
 Si una carpeta de `Aspire-ERP` no está disponible en la sesión, pide acceso a ella; no adivines.
 
 ## Reglas de oro
