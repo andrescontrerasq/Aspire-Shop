@@ -1,3 +1,6 @@
+import { NOMBRES_DEPORTE, PRODUCTOS_CATALOGO } from "@/catalogo/ejemplo";
+import { coloresDe, precioDesde, textoColores } from "@/catalogo/producto";
+import type { ProductoCatalogo } from "@/catalogo/tipos";
 import type { Dinero } from "@/dinero/dinero";
 
 // DATOS DE EJEMPLO para la maqueta de la portada. No vienen del ERP ni son el catálogo real:
@@ -6,11 +9,22 @@ import type { Dinero } from "@/dinero/dinero";
 export type Deporte = { nombre: string; ruta: string; fondo: string };
 
 export type ProductoDestacado = {
+  codigo: string;
   nombre: string;
   detalle: string;
   precio: Dinero | null;
   etiqueta: "nuevo" | "oferta" | null;
 };
+
+function aTarjeta(producto: ProductoCatalogo): ProductoDestacado {
+  return {
+    codigo: producto.codigo,
+    nombre: producto.nombre,
+    detalle: `${NOMBRES_DEPORTE[producto.deporte]} · ${textoColores(coloresDe(producto).length)}`,
+    precio: precioDesde(producto),
+    etiqueta: producto.etiqueta,
+  };
+}
 
 export const ENLACES_MENU = [
   { nombre: "Running", ruta: "/deportes/running" },
@@ -28,19 +42,5 @@ export const DEPORTES_EJEMPLO: readonly Deporte[] = [
   { nombre: "Vóley", ruta: "/deportes/voley", fondo: "bg-aspire-noche" },
 ];
 
-export const PRODUCTOS_EJEMPLO: readonly ProductoDestacado[] = [
-  {
-    nombre: "Zapatilla de running",
-    detalle: "Running · 4 colores",
-    precio: null,
-    etiqueta: "nuevo",
-  },
-  { nombre: "Polo dry fit", detalle: "Training · 6 colores", precio: null, etiqueta: null },
-  {
-    nombre: "Short de entrenamiento",
-    detalle: "Running · 3 colores",
-    precio: null,
-    etiqueta: "oferta",
-  },
-  { nombre: "Pelota de fútbol", detalle: "Fútbol · talla 5", precio: null, etiqueta: null },
-];
+// Las tarjetas salen del catálogo de ejemplo: una sola fuente para la portada y la ficha.
+export const PRODUCTOS_EJEMPLO: readonly ProductoDestacado[] = PRODUCTOS_CATALOGO.map(aTarjeta);

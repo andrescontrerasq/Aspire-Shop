@@ -9,6 +9,7 @@
 - Esqueleto: Next.js 16, TypeScript estricto, Tailwind con tokens de marca, fuentes propias, CSP con nonce y cabeceras de seguridad, entorno validado con Zod, módulo `dinero`, PostgreSQL + Drizzle con registro idempotente de eventos, contrato con prueba de paridad (vacío), robots y sitemap, Vitest, Playwright (escritorio y móvil) y CI.
 - Receptor de eventos del ERP (`POST /api/eventos`): firma HMAC con ventana de 5 minutos y dos secretos, idempotencia por `id` y por `version` de cada (tipo, entidad), rechazos 422 registrados solo con rutas y sin costos. El contenido de `datos` aún no se interpreta ni se aplica al catálogo. Probado contra la ruta real con la base en marcha.
 - Script `pnpm contrato:sincronizar` y `pnpm contrato:verificar` para copiar el contrato desde el ERP (PR #6).
+- Ficha de producto `/producto/[codigo]` con datos de ejemplo (`src/catalogo/`): color y talla por enlaces con parámetros validados, niveles de disponibilidad (nunca cantidades), «Precio por confirmar» y WhatsApp como marcador. Las tarjetas de la portada enlazan a ella. El proxy responde 400 a rutas con `%` mal formado (Next daba 500).
 - Maqueta de la portada (PR #3): cabecera con menú plegable en móvil, hero, compra por deporte, lo más buscado, banner de WhatsApp y pie con Libro de Reclamaciones. Datos de ejemplo en `src/portada/ejemplo.ts`, sin precios («Precio por confirmar»), marcadores visibles en vez de fotos.
 
 ## Pendientes de la maqueta
@@ -27,6 +28,8 @@
 - **CSP y páginas estáticas (2026-11-28):** nonce en todas las páginas y HTML dinámico con caché de datos; la CDN sirve los recursos estáticos. Probado con un experimento: SRI con páginas estáticas rompe la hidratación. Ver [ADR 0006](adr/0006-csp-con-nonce-y-html-dinamico.md).
 
 ## Pendientes para la spec del ERP (no se editan desde aquí)
+
+- **Género y ofertas:** el evento `producto` no trae género ni precio anterior u oferta. Sin eso, Mujer, Hombre, Ofertas y la etiqueta «Oferta» de las tarjetas no se pueden filtrar con datos reales.
 
 - **Formato del lote de eventos:** la sección 4.5 dice «hasta 100 por envío» a `POST /api/eventos`, pero solo define el sobre de un evento. El receptor acepta un sobre por solicitud. Sugerencia: arreglo de sobres, una sola firma sobre el cuerpo y una respuesta por evento.
 
