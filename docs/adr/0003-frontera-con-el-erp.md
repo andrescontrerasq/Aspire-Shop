@@ -1,7 +1,7 @@
 # 0003. Frontera con el ERP: eventos firmados, API y paridad del contrato
 
-**Estado:** Propuesta (2026-11-28) · **Aplica a:** `Aspire-Shop`
-**Depende de:** ERP-0019 «Tienda virtual independiente», hoy en estado **Propuesta**. Esta ADR no pasa a Aceptada antes que ella. Si la 0019 cambia, esta se revisa.
+**Estado:** Aceptada (2026-11-28) · **Aplica a:** `Aspire-Shop`
+**Depende de:** ERP-0019 «Tienda virtual independiente», **Aceptada** el 2026-11-28 junto con la spec `docs/modulos/tienda.md` (puerta W0 → W1). Si la 0019 cambia, esta se revisa.
 
 ## Contexto
 
@@ -27,4 +27,4 @@ Las de ERP-0019 (monorepo con base compartida, API general, plataforma hecha, re
 ## Consecuencias
 
 - Pruebas obligatorias: firma inválida rechazada, evento repetido y fuera de orden ignorado, contrato en paridad, ausencia de campos de costo.
-- Lo no definido aún (formato exacto de eventos y pedidos) espera a la spec `docs/modulos/tienda.md` del ERP, que **no existe todavía**. Ver [`../guias/contrato-con-el-erp.md`](../guias/contrato-con-el-erp.md).
+- El formato de eventos (secciones 4.2 a 4.4), la API (sección 5) y la seguridad de la frontera (sección 11) están en la spec `docs/modulos/tienda.md` del ERP. Los esquemas de cada tipo de evento y de pedido llegan con la W1a (`packages/contratos`). Ver [`../guias/contrato-con-el-erp.md`](../guias/contrato-con-el-erp.md).

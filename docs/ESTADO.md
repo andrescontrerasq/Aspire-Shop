@@ -1,11 +1,11 @@
 # Estado
 
-**Actualizado:** 2026-11-28 · **Etapa:** W0 (diseño) con el esqueleto técnico listo en local.
+**Actualizado:** 2026-11-28 · **Etapa:** W0 cerrada en el ERP; esqueleto técnico listo en local. Falta la W1 del ERP (contratos, `outbox`, `apps/api`) para el catálogo real.
 
 ## Hecho
 
 - Reglas del proyecto en `CLAUDE.md`; marca resumida en `docs/marca/marca.md`.
-- Bases de metodología: guías de TDD, seguridad, flujo y contrato. ADR 0001, 0002, 0004, 0005 y 0006 aceptadas (2026-11-28); la 0003 espera a que el ERP acepte la 0019.
+- Bases de metodología: guías de TDD, seguridad, flujo y contrato. ADR 0001, 0002, 0004, 0005 y 0006 aceptadas (2026-11-28); la 0003 también (2026-11-28), tras aceptar el ERP la 0019 y la spec `tienda.md` (puerta W0 → W1 cumplida).
 - Esqueleto: Next.js 16, TypeScript estricto, Tailwind con tokens de marca, fuentes propias, CSP con nonce y cabeceras de seguridad, entorno validado con Zod, módulo `dinero`, PostgreSQL + Drizzle con registro idempotente de eventos, contrato con prueba de paridad (vacío), robots y sitemap, Vitest, Playwright (escritorio y móvil) y CI.
 - Maqueta de la portada (PR #3): cabecera con menú plegable en móvil, hero, compra por deporte, lo más buscado, banner de WhatsApp y pie con Libro de Reclamaciones. Datos de ejemplo en `src/portada/ejemplo.ts`, sin precios («Precio por confirmar»), marcadores visibles en vez de fotos.
 
@@ -17,8 +17,8 @@
 
 ## Siguiente
 
-1. En el ERP: spec `docs/modulos/tienda.md` y aceptar la ADR 0019 (puerta W0 → W1). Después, aceptar aquí la ADR 0003.
-2. W2 (catálogo): caché de datos con invalidación por eventos del ERP (ADR 0006). Con ella: medir cobertura (ADR 0001) y presupuesto de rendimiento en la CI (ADR 0002).
+1. Receptor de eventos del ERP (`POST /api/eventos`): firma, ventana de 5 minutos, idempotencia por `id` y `version` (spec, secciones 4.2 a 4.4). El contenido de cada tipo espera a `packages/contratos` (W1a, en el ERP).
+2. W2 (catálogo, cuando el ERP entregue la W1): caché de datos con invalidación por eventos del ERP (ADR 0006). Con ella: medir cobertura (ADR 0001) y presupuesto de rendimiento en la CI (ADR 0002).
 
 ## Decisiones técnicas tomadas
 
