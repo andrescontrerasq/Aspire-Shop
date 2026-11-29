@@ -9,7 +9,7 @@ const FONDOS = ["bg-azul-1", "bg-azul-2", "bg-aspire-indigo", "bg-aspire-noche"]
 /** Máximo de deportes en el menú principal; el resto se ve en «Compra por deporte». */
 const MAX_DEPORTES_EN_MENU = 4;
 
-// Aún no existen estas rutas (llegan con las etapas de público y ofertas): sin prefetch.
+// «Ofertas» aún no existe como ruta (llega con la etapa de ofertas).
 const ENLACES_FIJOS = [
   { nombre: "Mujer", ruta: "/mujer" },
   { nombre: "Hombre", ruta: "/hombre" },
