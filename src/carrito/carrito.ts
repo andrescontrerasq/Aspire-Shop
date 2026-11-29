@@ -1,4 +1,3 @@
-import { buscarSku as buscarSkuDeEjemplo } from "@/catalogo/ejemplo";
 import type { ProductoCatalogo, Sku } from "@/catalogo/tipos";
 import { Dinero } from "@/dinero/dinero";
 
@@ -63,10 +62,7 @@ export type CarritoResuelto = {
 type BuscarSku = (codigo: string) => { producto: ProductoCatalogo; sku: Sku } | undefined;
 
 /** Cruza el carrito con el catálogo: descarta los SKU que ya no existen y calcula los subtotales. */
-export function resolver(
-  carrito: Carrito,
-  buscar: BuscarSku = buscarSkuDeEjemplo,
-): CarritoResuelto {
+export function resolver(carrito: Carrito, buscar: BuscarSku): CarritoResuelto {
   const lineas: LineaResuelta[] = [];
   for (const { sku: codigo, cantidad } of carrito) {
     const encontrado = buscar(codigo);

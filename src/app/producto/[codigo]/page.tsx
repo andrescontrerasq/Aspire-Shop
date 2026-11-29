@@ -1,21 +1,22 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { buscarProducto } from "@/catalogo/ejemplo";
+import { buscarProducto } from "@/catalogo/catalogo";
 import { leerSeleccion } from "@/catalogo/producto";
+import { catalogoActual } from "@/catalogo/actual";
 import { FichaProducto } from "@/componentes/catalogo/FichaProducto";
 import { MarcoPagina } from "@/componentes/MarcoPagina";
 
-// Ficha con datos de ejemplo (src/catalogo/ejemplo.ts). En la W2 el producto sale de la copia local
-// que llega por eventos del ERP. Los parámetros de la URL se validan (regla 6).
+// Ficha desde la copia local del catálogo que llega por eventos del ERP. Los parámetros de la URL
+// se validan (regla 6).
 
 type Props = {
   params: Promise<{ codigo: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-function productoDe(codigoCrudo: string) {
+async function productoDe(codigoCrudo: string) {
   try {
-    return buscarProducto(decodeURIComponent(codigoCrudo));
+    return buscarProducto(await catalogoActual(), decodeURIComponent(codigoCrudo));
   } catch {
     // Un % mal formado en la URL no es un error del servidor: es un código que no existe.
     return undefined;
@@ -23,7 +24,7 @@ function productoDe(codigoCrudo: string) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const producto = productoDe((await params).codigo);
+  const producto = await productoDe((await params).codigo);
   if (!producto) return { title: "Producto no encontrado" };
   return {
     title: producto.nombre,
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function PaginaProducto({ params, searchParams }: Props) {
-  const producto = productoDe((await params).codigo);
+  const producto = await productoDe((await params).codigo);
   if (!producto) notFound();
   return (
     <MarcoPagina>

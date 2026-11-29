@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Dinero } from "@/dinero/dinero";
-import { PRODUCTOS_CATALOGO, buscarProducto } from "./ejemplo";
+import { buscarProducto, type Catalogo } from "./catalogo";
+import { DEPORTES_DE_EJEMPLO, PRODUCTOS_CATALOGO } from "./ejemplo";
 import {
   coloresDe,
   hrefProducto,
@@ -23,6 +24,7 @@ const sku = (
   talla: { nombre: talla, orden },
   color: { nombre: color, hex: "#000000" },
   precio: null,
+  precioAnterior: null,
   nivel,
 });
 
@@ -31,7 +33,8 @@ const producto: ProductoCatalogo = {
   nombre: "Polo",
   descripcion: "d",
   marca: "m",
-  deporte: "training",
+  deportes: [],
+  publico: "unisex",
   etiqueta: null,
   skus: [
     sku("L", 3, "Rojo"),
@@ -167,12 +170,17 @@ describe("hrefProducto", () => {
   });
 });
 
+const catalogo: Catalogo = {
+  productos: PRODUCTOS_CATALOGO,
+  deportes: Object.values(DEPORTES_DE_EJEMPLO),
+};
+
 describe("catálogo de ejemplo", () => {
   it("encuentra por código exacto y devuelve undefined si no existe", () => {
     const primero = PRODUCTOS_CATALOGO[0]!;
-    expect(buscarProducto(primero.codigo)).toBe(primero);
-    expect(buscarProducto("NO-EXISTE")).toBeUndefined();
-    expect(buscarProducto("__proto__")).toBeUndefined();
+    expect(buscarProducto(catalogo, primero.codigo)).toBe(primero);
+    expect(buscarProducto(catalogo, "NO-EXISTE")).toBeUndefined();
+    expect(buscarProducto(catalogo, "__proto__")).toBeUndefined();
   });
 
   it("los códigos y las combinaciones talla–color no se repiten", () => {

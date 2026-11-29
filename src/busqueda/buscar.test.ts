@@ -3,7 +3,7 @@ import { PRODUCTOS_CATALOGO } from "@/catalogo/ejemplo";
 import type { ProductoCatalogo } from "@/catalogo/tipos";
 import { buscarProductos } from "./buscar";
 
-const nombres = (consulta: string, productos?: readonly ProductoCatalogo[]) =>
+const nombres = (consulta: string, productos: readonly ProductoCatalogo[] = PRODUCTOS_CATALOGO) =>
   buscarProductos(consulta, productos).map((p) => p.nombre);
 
 describe("buscarProductos (catálogo de ejemplo)", () => {

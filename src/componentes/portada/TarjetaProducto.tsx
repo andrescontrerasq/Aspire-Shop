@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { hrefProducto, type Seleccion } from "@/catalogo/producto";
-import type { ProductoDestacado } from "@/portada/ejemplo";
+import type { ProductoDestacado } from "@/catalogo/tarjeta";
 import { textoPrecio } from "@/portada/precio";
 import { MarcadorFoto } from "./MarcadorFoto";
 
@@ -45,6 +45,15 @@ export function TarjetaProducto({
       <p className="text-sm text-noche-4">{producto.detalle}</p>
       <p className={producto.precio ? "text-lg font-bold" : "text-sm font-medium text-noche-4"}>
         {textoPrecio(producto.precio)}
+        {producto.precio && producto.precioAnterior ? (
+          <>
+            {" "}
+            <span className="sr-only">Antes</span>
+            <s className="text-sm font-medium text-noche-4">
+              {producto.precioAnterior.formatearSoles()}
+            </s>
+          </>
+        ) : null}
       </p>
     </article>
   );

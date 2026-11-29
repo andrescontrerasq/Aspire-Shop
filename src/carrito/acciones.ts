@@ -3,7 +3,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { buscarSku } from "@/catalogo/ejemplo";
+import { buscarSku } from "@/catalogo/catalogo";
+import { catalogoActual } from "@/catalogo/actual";
 import { MAX_POR_LINEA, agregar, cambiarCantidad, quitar, type Carrito } from "./carrito";
 import {
   NOMBRE_COOKIE,
@@ -34,7 +35,7 @@ async function guardar(carrito: Carrito): Promise<void> {
 export async function agregarAlCarrito(formData: FormData): Promise<void> {
   const entrada = esquemaSku.safeParse(Object.fromEntries(formData));
   if (entrada.success) {
-    const encontrado = buscarSku(entrada.data.sku);
+    const encontrado = buscarSku(await catalogoActual(), entrada.data.sku);
     // Solo se agrega un SKU que existe y no está agotado.
     if (encontrado && encontrado.sku.nivel !== "agotado") {
       const nuevo = agregar(await carritoActual(), entrada.data.sku);

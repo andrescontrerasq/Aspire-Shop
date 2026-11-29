@@ -1,8 +1,8 @@
 import Link from "next/link";
-import type { Deporte } from "@/portada/ejemplo";
+import type { DeportePortada } from "@/portada/menu";
 import { Seccion } from "./Seccion";
 
-export function CompraPorDeporte({ deportes }: { deportes: readonly Deporte[] }) {
+export function CompraPorDeporte({ deportes }: { deportes: readonly DeportePortada[] }) {
   return (
     <Seccion
       id="compra-por-deporte"

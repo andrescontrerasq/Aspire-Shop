@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { NOMBRES_DEPORTE } from "@/catalogo/ejemplo";
 import {
   ORDEN_POR_DEFECTO,
   conFiltro,
@@ -10,9 +9,9 @@ import {
   type ClaveFiltro,
   type Filtros,
 } from "@/catalogo/listado";
-import type { DeporteId, ProductoCatalogo } from "@/catalogo/tipos";
+import { aTarjeta } from "@/catalogo/tarjeta";
+import type { Deporte, DeporteSlug, ProductoCatalogo } from "@/catalogo/tipos";
 import { TarjetaProducto } from "@/componentes/portada/TarjetaProducto";
-import { aTarjeta } from "@/portada/ejemplo";
 
 // Listado por deporte. Los filtros son enlaces con parámetros de la URL: funcionan sin JavaScript,
 // se pueden compartir y el HTML sale del servidor. Elegir una opción la aplica; volver a elegirla
@@ -65,7 +64,7 @@ function PanelFiltros({
   productos,
   filtros,
 }: {
-  deporte: DeporteId;
+  deporte: DeporteSlug;
   productos: readonly ProductoCatalogo[];
   filtros: Filtros;
 }) {
@@ -152,7 +151,7 @@ export function ListadoDeporte({
   productos,
   filtros,
 }: {
-  deporte: DeporteId;
+  deporte: Deporte;
   productos: readonly ProductoCatalogo[];
   filtros: Filtros;
 }) {
@@ -176,13 +175,13 @@ export function ListadoDeporte({
           </li>
           <li aria-hidden="true">/</li>
           <li aria-current="page" className="font-medium text-aspire-noche">
-            {NOMBRES_DEPORTE[deporte]}
+            {deporte.nombre}
           </li>
         </ol>
       </nav>
 
       <h1 className="mb-2 font-display text-4xl font-bold text-aspire-azul sm:text-5xl">
-        {NOMBRES_DEPORTE[deporte]}
+        {deporte.nombre}
       </h1>
       <p role="status" className="mb-6 text-base text-noche-4">
         {cantidad}
@@ -195,11 +194,11 @@ export function ListadoDeporte({
               Filtros{activos > 0 ? ` (${activos})` : ""}
             </summary>
             <div className="mt-4">
-              <PanelFiltros deporte={deporte} productos={productos} filtros={filtros} />
+              <PanelFiltros deporte={deporte.slug} productos={productos} filtros={filtros} />
             </div>
           </details>
           <div className="hidden lg:block">
-            <PanelFiltros deporte={deporte} productos={productos} filtros={filtros} />
+            <PanelFiltros deporte={deporte.slug} productos={productos} filtros={filtros} />
           </div>
         </aside>
 
@@ -230,7 +229,7 @@ export function ListadoDeporte({
                   replace
                   scroll={false}
                   prefetch={false}
-                  href={hrefListado(deporte, filtros.orden ? { orden: filtros.orden } : {})}
+                  href={hrefListado(deporte.slug, filtros.orden ? { orden: filtros.orden } : {})}
                   className={`text-sm font-bold text-aspire-indigo underline underline-offset-4 ${ANILLO}`}
                 >
                   Quitar filtros

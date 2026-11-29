@@ -1,32 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { PRODUCTOS_CATALOGO } from "./ejemplo";
+import { deporteDeSlug, productosDeDeporte, type Catalogo } from "./catalogo";
+import { DEPORTES_DE_EJEMPLO, PRODUCTOS_CATALOGO } from "./ejemplo";
 import {
   conFiltro,
-  esDeporte,
   filtrarProductos,
   hrefListado,
   leerFiltros,
   opcionesDeFiltro,
   ordenarProductos,
-  productosDeDeporte,
 } from "./listado";
 
 const nombres = (productos: readonly { nombre: string }[]) => productos.map((p) => p.nombre);
-const running = productosDeDeporte("running");
+const catalogo: Catalogo = {
+  productos: PRODUCTOS_CATALOGO,
+  deportes: Object.values(DEPORTES_DE_EJEMPLO),
+};
+const running = productosDeDeporte(catalogo, "running");
 
-describe("esDeporte / productosDeDeporte", () => {
-  it("reconoce solo los deportes conocidos", () => {
-    expect(esDeporte("running")).toBe(true);
-    expect(esDeporte("voley")).toBe(true);
-    expect(esDeporte("natacion")).toBe(false);
-    expect(esDeporte("__proto__")).toBe(false);
-    expect(esDeporte("constructor")).toBe(false);
+describe("deporteDeSlug / productosDeDeporte", () => {
+  it("reconoce solo los deportes del catálogo", () => {
+    expect(deporteDeSlug(catalogo, "running")?.nombre).toBe("Running");
+    expect(deporteDeSlug(catalogo, "voley")?.nombre).toBe("Vóley");
+    expect(deporteDeSlug(catalogo, "natacion")).toBeUndefined();
+    expect(deporteDeSlug(catalogo, "__proto__")).toBeUndefined();
+    expect(deporteDeSlug(catalogo, "constructor")).toBeUndefined();
   });
 
   it("trae solo los productos de ese deporte; un deporte sin productos da lista vacía", () => {
     expect(nombres(running)).toEqual(["Zapatilla de running", "Short de entrenamiento"]);
-    expect(productosDeDeporte("voley")).toEqual([]);
-    expect(productosDeDeporte("futbol")).toHaveLength(1);
+    expect(productosDeDeporte(catalogo, "voley")).toEqual([]);
+    expect(productosDeDeporte(catalogo, "futbol")).toHaveLength(1);
   });
 });
 
@@ -168,7 +171,7 @@ describe("hrefListado", () => {
 
 describe("el catálogo de ejemplo cubre el listado", () => {
   it("hay productos en tres deportes y uno vacío para probar el estado sin resultados", () => {
-    const con = new Set(PRODUCTOS_CATALOGO.map((p) => p.deporte));
+    const con = new Set(PRODUCTOS_CATALOGO.flatMap((p) => p.deportes.map((d) => d.slug)));
     expect(con).toEqual(new Set(["running", "training", "futbol"]));
   });
 });

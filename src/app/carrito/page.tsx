@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { resolver } from "@/carrito/carrito";
+import { buscarSku } from "@/catalogo/catalogo";
+import { catalogoActual } from "@/catalogo/actual";
 import { NOMBRE_COOKIE, leerCarrito } from "@/carrito/cookie";
 import { CarritoVista } from "@/componentes/carrito/CarritoVista";
 import { MarcoPagina } from "@/componentes/MarcoPagina";
@@ -12,7 +14,10 @@ export const metadata: Metadata = {
 };
 
 export default async function PaginaCarrito() {
-  const carrito = resolver(leerCarrito((await cookies()).get(NOMBRE_COOKIE)?.value));
+  const catalogo = await catalogoActual();
+  const carrito = resolver(leerCarrito((await cookies()).get(NOMBRE_COOKIE)?.value), (codigo) =>
+    buscarSku(catalogo, codigo),
+  );
   return (
     <MarcoPagina>
       <CarritoVista carrito={carrito} />
