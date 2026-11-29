@@ -8,6 +8,14 @@
 - Bases de metodología: ADR 0001 a 0005 (Propuesta), guías de TDD, seguridad, flujo y contrato.
 - Esqueleto: Next.js 16, TypeScript estricto, Tailwind con tokens de marca, fuentes propias, CSP con nonce y cabeceras de seguridad, entorno validado con Zod, módulo `dinero`, PostgreSQL + Drizzle con registro idempotente de eventos, contrato con prueba de paridad (vacío), robots y sitemap, Vitest, Playwright (escritorio y móvil) y CI.
 
+- Maqueta de la portada (rama `feat/portada-maqueta`): cabecera con menú plegable en móvil, hero, compra por deporte, lo más buscado, banner de WhatsApp y pie con Libro de Reclamaciones. Datos de ejemplo en `src/portada/ejemplo.ts`, sin precios («Precio por confirmar»), marcadores visibles en vez de fotos.
+
+## Pendientes de la maqueta
+
+- Número de WhatsApp (el botón es un marcador).
+- Fotografía de campaña, de deportes y de productos.
+- Rutas enlazadas (deportes, búsqueda, cuenta, carrito, ayuda, privacidad, Libro de Reclamaciones): dan 404 hasta su etapa y van con `prefetch={false}`.
+
 ## Siguiente
 
 1. Que Andrés revise y acepte las ADR 0001 a 0005.

@@ -1,0 +1,35 @@
+import type { ProductoDestacado } from "@/portada/ejemplo";
+import { textoPrecio } from "@/portada/precio";
+import { MarcadorFoto } from "./MarcadorFoto";
+
+const ETIQUETAS = {
+  nuevo: { texto: "Nuevo", clase: "bg-aspire-verde text-aspire-noche" },
+  oferta: { texto: "Oferta", clase: "bg-aspire-azul text-white" },
+} as const;
+
+// Sin enlace por ahora: la ficha de producto llega con el catálogo (W2).
+export function TarjetaProducto({ producto }: { producto: ProductoDestacado }) {
+  const etiqueta = producto.etiqueta ? ETIQUETAS[producto.etiqueta] : null;
+  return (
+    <article className="flex flex-col gap-1.5 text-aspire-noche">
+      <div className="relative">
+        <MarcadorFoto
+          texto="Foto de producto"
+          className="aspect-square rounded-xl bg-aspire-lavanda text-noche-4"
+        />
+        {etiqueta ? (
+          <span
+            className={`absolute top-3.5 left-3.5 rounded-full px-3 py-1 text-xs font-bold ${etiqueta.clase}`}
+          >
+            {etiqueta.texto}
+          </span>
+        ) : null}
+      </div>
+      <h3 className="mt-2 text-base font-bold">{producto.nombre}</h3>
+      <p className="text-sm text-noche-4">{producto.detalle}</p>
+      <p className={producto.precio ? "text-lg font-bold" : "text-sm font-medium text-noche-4"}>
+        {textoPrecio(producto.precio)}
+      </p>
+    </article>
+  );
+}

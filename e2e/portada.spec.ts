@@ -6,7 +6,7 @@ test.describe("portada", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "es-PE");
     await expect(page).toHaveTitle(/Aspire/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Desafía");
-    await expect(page.getByRole("img", { name: "Aspire" })).toBeVisible();
+    await expect(page.getByRole("banner").getByRole("img", { name: "Aspire" })).toBeVisible();
   });
 
   test("envía las cabeceras de seguridad con CSP por nonce", async ({ request }) => {

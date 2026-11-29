@@ -1,0 +1,119 @@
+import Link from "next/link";
+import { Logo } from "@/componentes/Logo";
+import {
+  IconoBuscar,
+  IconoCarrito,
+  IconoCuenta,
+  IconoFavoritos,
+  IconoMenu,
+} from "@/componentes/iconos";
+import { ENLACES_MENU } from "@/portada/ejemplo";
+
+// Las rutas de destino (deportes, búsqueda, cuenta, carrito) aún no existen: llegan con la W2 y la W4.
+// Mientras no existan, sus enlaces van con prefetch={false} para no pedir páginas 404 en segundo plano.
+// El menú móvil usa <details> para funcionar sin JavaScript y con teclado.
+
+const BOTON_ICONO =
+  "inline-flex size-11 items-center justify-center rounded-full text-aspire-noche hover:bg-aspire-lavanda focus-visible:outline-2 focus-visible:outline-ring";
+
+export function Cabecera() {
+  return (
+    <header className="relative border-b border-border bg-white">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-8 lg:h-19 lg:flex-nowrap lg:gap-8 lg:px-14 lg:py-0">
+        <details className="group md:hidden">
+          <summary
+            className={`${BOTON_ICONO} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+          >
+            <IconoMenu />
+            <span className="sr-only">Menú</span>
+          </summary>
+          <nav
+            aria-label="Menú"
+            className="absolute inset-x-0 top-full z-20 border-b border-border bg-white px-4 py-4 shadow-lg"
+          >
+            <ul className="flex flex-col">
+              {ENLACES_MENU.map((enlace) => (
+                <li key={enlace.ruta}>
+                  <Link
+                    prefetch={false}
+                    href={enlace.ruta}
+                    className="block py-3 text-base font-bold text-aspire-noche hover:text-aspire-indigo"
+                  >
+                    {enlace.nombre}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </details>
+
+        <Link href="/" aria-label="Aspire, inicio" className="shrink-0">
+          <Logo color="azul" ancho={140} />
+        </Link>
+
+        <nav aria-label="Principal" className="hidden md:block">
+          <ul className="flex gap-5 text-[15px] font-bold lg:gap-7">
+            {ENLACES_MENU.map((enlace) => (
+              <li key={enlace.ruta}>
+                <Link
+                  prefetch={false}
+                  href={enlace.ruta}
+                  className={
+                    enlace.nombre === "Ofertas"
+                      ? "text-aspire-indigo hover:text-aspire-azul"
+                      : "text-aspire-noche hover:text-aspire-indigo"
+                  }
+                >
+                  {enlace.nombre}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="flex-1" />
+
+        <form
+          role="search"
+          action="/buscar"
+          className="order-last flex h-11 w-full items-center gap-2 rounded-full bg-aspire-lavanda px-4 text-noche-4 focus-within:outline-2 focus-within:outline-ring lg:order-none lg:w-auto lg:min-w-56"
+        >
+          <IconoBuscar />
+          <label htmlFor="buscar" className="sr-only">
+            Buscar
+          </label>
+          <input
+            id="buscar"
+            type="search"
+            name="q"
+            maxLength={80}
+            placeholder="Busca zapatillas, polos, pelotas"
+            className="w-full bg-transparent text-sm text-aspire-noche outline-none placeholder:text-noche-4"
+          />
+        </form>
+
+        <div className="flex gap-1">
+          <Link
+            prefetch={false}
+            href="/cuenta"
+            aria-label="Mi cuenta"
+            className={`${BOTON_ICONO} hidden sm:inline-flex`}
+          >
+            <IconoCuenta />
+          </Link>
+          <Link
+            prefetch={false}
+            href="/favoritos"
+            aria-label="Favoritos"
+            className={`${BOTON_ICONO} hidden sm:inline-flex`}
+          >
+            <IconoFavoritos />
+          </Link>
+          <Link prefetch={false} href="/carrito" aria-label="Carrito" className={BOTON_ICONO}>
+            <IconoCarrito />
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
