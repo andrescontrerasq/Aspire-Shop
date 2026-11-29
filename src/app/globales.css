@@ -1,0 +1,26 @@
+@import "tailwindcss";
+@import "../estilos/tokens-marca.css";
+
+/* Ajustes propios de la tienda. Los tokens de marca vienen de tokens-marca.css (copia del ERP). */
+
+@layer components {
+  /* El logo se pinta con máscara para usar solo colores permitidos por el manual. */
+  .logo-marca {
+    -webkit-mask: url("/marca/logo-blanco.png") no-repeat left center / contain;
+    mask: url("/marca/logo-blanco.png") no-repeat left center / contain;
+  }
+  /* Trama con el isotipo (manual de marca, «Elementos gráficos»): siempre sutil. */
+  .trama-isotipo {
+    -webkit-mask: url("/marca/isotipo-blanco.png") repeat 0 0 / 72px 72px;
+    mask: url("/marca/isotipo-blanco.png") repeat 0 0 / 72px 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

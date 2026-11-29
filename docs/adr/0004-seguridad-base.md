@@ -3,9 +3,11 @@
 **Estado:** Propuesta (2026-11-28) · **Aplica a:** `Aspire-Shop`
 
 ## Contexto
+
 La tienda es pública, guarda datos personales (Ley 29733) y cobra. La seguridad se diseña desde el inicio, no se agrega al final. Esta ADR fija el mínimo que todo código debe cumplir.
 
 ## Decisión
+
 - **Cabeceras:** CSP con nonce por solicitud, HSTS, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` restrictiva y `X-Content-Type-Options: nosniff`.
 - **Cookies** `HttpOnly`, `Secure`, `SameSite` (Lax o Strict según el flujo). Sesiones en servidor, con expiración y rotación al iniciar sesión.
 - **Rate limiting** en login, registro, checkout, búsqueda y verificación de códigos, con respuestas que no revelan si una cuenta existe.
@@ -20,9 +22,11 @@ La tienda es pública, guarda datos personales (Ley 29733) y cobra. La seguridad
 - Checklist práctica: [`../guias/seguridad.md`](../guias/seguridad.md).
 
 ## Alternativas descartadas
+
 - **Delegar la seguridad al CDN o WAF.** Ayuda, pero no sustituye lo anterior.
 - **JWT en `localStorage`.** Expuesto a XSS; se prefieren cookies `HttpOnly`.
 
 ## Consecuencias
+
 - Algunas decisiones (proveedor de sesión, correo transaccional, pasarela) quedan para ADR propias al llegar a W4 y W6.
 - Hay que probar las cabeceras en e2e y el límite de intentos en integración.

@@ -4,6 +4,8 @@ out/
 dist/
 .turbo/
 coverage/
+next-env.d.ts
+*.tsbuildinfo
 playwright-report/
 test-results/
 

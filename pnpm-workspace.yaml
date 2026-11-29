@@ -1,0 +1,33 @@
+packages:
+  - "."
+
+# Solo estos paquetes pueden ejecutar scripts de instalación.
+allowBuilds:
+  esbuild: true
+
+# Versiones alineadas con el catálogo del ERP (ADR 0002). Se copian, no se comparten.
+catalog:
+  "@eslint/js": ^9.39.5
+  "@playwright/test": ^1.65.0
+  "@tailwindcss/postcss": ^4.3.5
+  "@types/node": ^26.6.6
+  "@types/react": ^19.3.0
+  "@types/react-dom": ^19.3.0
+  decimal.js: ^10.6.0
+  drizzle-kit: ^0.31.11
+  drizzle-orm: ^0.45.4
+  # Los plugins de eslint-config-next aún no soportan ESLint 10.
+  eslint: ^9.39.5
+  eslint-config-next: ^16.4.6
+  next: ^16.4.6
+  postgres: ^4.1.1
+  prettier: ^3.10.1
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  tailwindcss: ^4.3.5
+  tsx: ^4.23.15
+  # typescript-eslint aún no soporta TypeScript 7.
+  typescript: ~6.0.3
+  typescript-eslint: ^8.72.2
+  vitest: ^5.1.0
+  zod: ^4.6.7
