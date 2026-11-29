@@ -22,7 +22,11 @@ const esquema = z
     const url = new URL(entorno.SITE_URL);
     const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
     if (entorno.NODE_ENV === "production" && url.protocol !== "https:" && !local) {
-      ctx.addIssue({ code: "custom", path: ["SITE_URL"], message: "debe usar https en producción" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["SITE_URL"],
+        message: "debe usar https en producción",
+      });
     }
   });
 

@@ -11,15 +11,20 @@ export default function Portada() {
       >
         Ir al contenido
       </a>
-      <header className="flex h-19 items-center border-b border-border px-4 sm:px-14">
-        <Link href="/" aria-label="Aspire, inicio">
-          <Logo color="azul" ancho={150} />
-        </Link>
+      <header className="border-b border-border">
+        <div className="mx-auto flex h-19 max-w-6xl items-center px-4 sm:px-14">
+          <Link href="/" aria-label="Aspire, inicio">
+            <Logo color="azul" ancho={150} />
+          </Link>
+        </div>
       </header>
 
       <main id="contenido">
         <section className="relative isolate overflow-hidden bg-aspire-azul">
-          <div aria-hidden="true" className="trama-isotipo absolute inset-0 -z-10 bg-azul-2 opacity-35" />
+          <div
+            aria-hidden="true"
+            className="trama-isotipo absolute inset-0 -z-10 bg-azul-2 opacity-35"
+          />
           <div className="mx-auto flex min-h-[560px] max-w-6xl flex-col justify-center gap-6 px-4 py-24 sm:px-14">
             <span className="self-start rounded-full bg-aspire-verde px-3.5 py-1.5 text-sm font-bold text-aspire-noche">
               Muy pronto
