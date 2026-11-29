@@ -4,10 +4,13 @@
 **Depende de:** ERP-0019 «Tienda virtual independiente», hoy en estado **Propuesta**. Esta ADR no pasa a Aceptada antes que ella. Si la 0019 cambia, esta se revisa.
 
 ## Contexto
+
 La tienda recibe tráfico anónimo, cuentas y pagos; el ERP maneja costos, caja y el POS. Un fallo de la web no debe tocar al ERP. El ERP es la fuente de verdad de productos, precios, stock, clientes y puntos.
 
 ## Decisión
+
 Resume, desde el lado de la tienda, lo propuesto en ERP-0019:
+
 - **Base propia.** La tienda nunca accede a la base del ERP ni importa su código.
 - **ERP → tienda, eventos firmados.** Se verifica la firma antes de procesar y se procesa de forma **idempotente** por `id` y `version` (se ignoran repetidos y fuera de orden). La tienda guarda una copia de lectura del catálogo.
 - **Tienda → ERP, API.** Disponibilidad al pagar, pedidos con clave de idempotencia, puntos y compras del cliente. Credencial de servicio solo por variable de entorno, rotable.
@@ -18,8 +21,10 @@ Resume, desde el lado de la tienda, lo propuesto en ERP-0019:
 - **Tolerancia a fallos:** con el ERP apagado la web sigue mostrando el catálogo; el checkout falla con un mensaje claro, sin cobrar.
 
 ## Alternativas descartadas
+
 Las de ERP-0019 (monorepo con base compartida, API general, plataforma hecha, repo paraguas).
 
 ## Consecuencias
+
 - Pruebas obligatorias: firma inválida rechazada, evento repetido y fuera de orden ignorado, contrato en paridad, ausencia de campos de costo.
 - Lo no definido aún (formato exacto de eventos y pedidos) espera a la spec `docs/modulos/tienda.md` del ERP, que **no existe todavía**. Ver [`../guias/contrato-con-el-erp.md`](../guias/contrato-con-el-erp.md).

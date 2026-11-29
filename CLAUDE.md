@@ -3,6 +3,7 @@
 Tienda virtual de una empresa familiar de artículos deportivos en Lima, Perú. Interfaz en español (Perú), moneda PEN (S/), zona horaria America/Lima.
 
 **Es independiente del ERP** (repo `Aspire-ERP`, carpeta hermana). Las decisiones, la spec y el roadmap viven allá:
+
 - `../Aspire-ERP/docs/roadmap-tienda.md` — etapas y puertas de control. **Léelo al iniciar.**
 - `../Aspire-ERP/docs/adr/0019-tienda-virtual-independiente.md` — la arquitectura.
 - `../Aspire-ERP/docs/modulos/tienda.md` — la spec (si aún no existe, dilo; no inventes su contenido).
@@ -13,6 +14,7 @@ Tienda virtual de una empresa familiar de artículos deportivos en Lima, Perú. 
 Si una carpeta de `Aspire-ERP` no está disponible en la sesión, pide acceso a ella; no adivines.
 
 ## Reglas de oro
+
 1. **Nunca accede a la base del ERP ni importa su código.** La tienda tiene su propia base de datos. Con el ERP solo habla por su API y por eventos firmados.
 2. **El ERP manda:** la tienda nunca decide un precio ni un stock. Los muestra desde su copia y el ERP los confirma y reserva al comprar.
 3. **Los esquemas del contrato** (eventos y pedidos) vienen de `packages/contratos` del ERP. Se copian aquí y una prueba falla si difieren. No se editan a mano.
@@ -23,6 +25,7 @@ Si una carpeta de `Aspire-ERP` no está disponible en la sesión, pide acceso a 
 8. **Nunca se edita una migración ya aplicada.** Siempre una nueva.
 
 ## Seguridad
+
 - Secretos solo en variables de entorno; `.env*` en `.gitignore`; `.env.example` sin valores reales. No leas ni modifiques `.env` reales.
 - Nunca almacenar datos de tarjeta: usar los campos alojados de la pasarela.
 - Datos personales según la Ley 29733: solo lo necesario, con consentimiento explícito.
@@ -31,6 +34,7 @@ Si una carpeta de `Aspire-ERP` no está disponible en la sesión, pide acceso a 
 - Todo cambio que toque pagos, cuentas de clientes, datos personales o la comunicación con el ERP se señala para **revisión manual** en el PR.
 
 ## Forma de trabajar
+
 - Tarea no trivial: primero un plan, y espera aprobación. Si una instrucción contradice estas reglas o la spec, avisa antes de proceder.
 - Una funcionalidad por rama (`feat/<tema>-<descripcion>`). Commits pequeños, Conventional Commits en español.
 - Antes de dar algo por terminado: lint, typecheck y pruebas en verde. Si algo falla, repórtalo; no lo ocultes ni desactives la prueba.
@@ -40,7 +44,9 @@ Si una carpeta de `Aspire-ERP` no está disponible en la sesión, pide acceso a 
 - No se publica ni se cobra dinero real hasta que el ERP esté en el VPS y estable (puerta «E3 → publicar» del roadmap).
 
 ## Stack (por confirmar al crear el esqueleto; no cambiar sin aprobación)
+
 Next.js (App Router) + React, TypeScript estricto, PostgreSQL + Drizzle, Zod, Tailwind CSS, Vitest, Playwright, Sentry. Los tokens de marca se copian de `tokens.css` del ERP (no se importa código del ERP). Gestor de paquetes: pnpm.
 
 ## Fase actual
+
 Pendiente de la **W0** (spec y ADR 0019 en el ERP). Esta carpeta aún no tiene código: el esqueleto llega con la W2 de `roadmap-tienda.md`.
