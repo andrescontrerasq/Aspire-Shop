@@ -9,11 +9,11 @@ Una ADR por decisión técnica que no se deduce del código y que costaría reha
 
 | N.°                                           | Decisión                                                          | Estado    |
 | --------------------------------------------- | ----------------------------------------------------------------- | --------- |
-| [0001](0001-tdd-como-metodologia.md)          | TDD como metodología obligatoria                                  | Propuesta |
-| [0002](0002-stack-base.md)                    | Stack base de la tienda                                           | Propuesta |
+| [0001](0001-tdd-como-metodologia.md)          | TDD como metodología obligatoria                                  | Aceptada  |
+| [0002](0002-stack-base.md)                    | Stack base de la tienda                                           | Aceptada  |
 | [0003](0003-frontera-con-el-erp.md)           | Frontera con el ERP: eventos firmados, API y paridad del contrato | Propuesta |
-| [0004](0004-seguridad-base.md)                | Seguridad base: CSP, cookies, límites, secretos y logs            | Propuesta |
-| [0005](0005-dinero-y-validacion.md)           | Dinero decimal y validación con Zod en toda entrada externa       | Propuesta |
-| [0006](0006-csp-con-nonce-y-html-dinamico.md) | CSP con nonce y HTML dinámico con caché de datos                  | Propuesta |
+| [0004](0004-seguridad-base.md)                | Seguridad base: CSP, cookies, límites, secretos y logs            | Aceptada  |
+| [0005](0005-dinero-y-validacion.md)           | Dinero decimal y validación con Zod en toda entrada externa       | Aceptada  |
+| [0006](0006-csp-con-nonce-y-html-dinamico.md) | CSP con nonce y HTML dinámico con caché de datos                  | Aceptada  |
 
 Referencias del ERP (la 0019 sigue en estado **Propuesta**; ver `0003`): `../Aspire-ERP/docs/adr/0019-tienda-virtual-independiente.md`.

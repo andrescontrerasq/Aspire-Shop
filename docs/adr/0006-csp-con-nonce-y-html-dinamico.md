@@ -1,6 +1,6 @@
 # 0006. CSP con nonce y HTML dinámico con caché de datos
 
-**Estado:** Propuesta (2026-11-28) · **Aplica a:** `Aspire-Shop` · **Ajusta:** 0002 (escalabilidad)
+**Estado:** Aceptada (2026-11-28) · **Aplica a:** `Aspire-Shop` · **Ajusta:** 0002 (escalabilidad)
 
 ## Contexto
 
