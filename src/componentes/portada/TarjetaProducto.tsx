@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { hrefProducto } from "@/catalogo/producto";
 import type { ProductoDestacado } from "@/portada/ejemplo";
 import { textoPrecio } from "@/portada/precio";
 import { MarcadorFoto } from "./MarcadorFoto";
@@ -7,11 +9,10 @@ const ETIQUETAS = {
   oferta: { texto: "Oferta", clase: "bg-aspire-azul text-white" },
 } as const;
 
-// Sin enlace por ahora: la ficha de producto llega con el catálogo (W2).
 export function TarjetaProducto({ producto }: { producto: ProductoDestacado }) {
   const etiqueta = producto.etiqueta ? ETIQUETAS[producto.etiqueta] : null;
   return (
-    <article className="flex flex-col gap-1.5 text-aspire-noche">
+    <article className="relative flex flex-col gap-1.5 text-aspire-noche">
       <div className="relative">
         <MarcadorFoto
           texto="Foto de producto"
@@ -25,7 +26,15 @@ export function TarjetaProducto({ producto }: { producto: ProductoDestacado }) {
           </span>
         ) : null}
       </div>
-      <h3 className="mt-2 text-base font-bold">{producto.nombre}</h3>
+      <h3 className="mt-2 text-base font-bold">
+        <Link
+          prefetch={false}
+          href={hrefProducto(producto.codigo, {})}
+          className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {producto.nombre}
+        </Link>
+      </h3>
       <p className="text-sm text-noche-4">{producto.detalle}</p>
       <p className={producto.precio ? "text-lg font-bold" : "text-sm font-medium text-noche-4"}>
         {textoPrecio(producto.precio)}
