@@ -3,6 +3,12 @@ import { z } from "zod";
 // Variables de entorno validadas al arrancar (ADR 0004). Los mensajes de error nombran la
 // variable pero nunca su valor: puede ser un secreto.
 
+const secretoOpcional = z
+  .string()
+  .min(32, "debe tener al menos 32 caracteres")
+  .optional()
+  .or(z.literal("").transform(() => undefined));
+
 const esquema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -15,6 +21,10 @@ const esquema = z
       .enum(["true", "false"])
       .default("false")
       .transform((valor) => valor === "true"),
+    // Secretos que firman los eventos del ERP (spec 4.3). Dos a la vez para poder rotarlos.
+    // Si falta el actual, el receptor responde 503 y no procesa nada.
+    EVENTOS_SECRETO_ACTUAL: secretoOpcional,
+    EVENTOS_SECRETO_ANTERIOR: secretoOpcional,
   })
   .superRefine((entorno, ctx) => {
     // Zod puede llegar aquí con SITE_URL inválida; new URL() lanzaría un error con el valor.

@@ -72,3 +72,38 @@ describe("leerEntorno", () => {
     expect(mensaje).not.toContain("no-es-url");
   });
 });
+
+describe("secretos de los eventos del ERP", () => {
+  it("son opcionales (el receptor responde 503 si falta el actual)", () => {
+    const entorno = leerEntorno(valido);
+    expect(entorno.EVENTOS_SECRETO_ACTUAL).toBeUndefined();
+    expect(entorno.EVENTOS_SECRETO_ANTERIOR).toBeUndefined();
+  });
+
+  it("aceptan secretos de 32 caracteres o más", () => {
+    const entorno = leerEntorno({
+      ...valido,
+      EVENTOS_SECRETO_ACTUAL: "a".repeat(32),
+      EVENTOS_SECRETO_ANTERIOR: "b".repeat(48),
+    });
+    expect(entorno.EVENTOS_SECRETO_ACTUAL).toBe("a".repeat(32));
+  });
+
+  it("rechazan un secreto corto y nombran la variable sin mostrar su valor", () => {
+    const corto = "corto-123";
+    expect(() => leerEntorno({ ...valido, EVENTOS_SECRETO_ACTUAL: corto })).toThrow(
+      /EVENTOS_SECRETO_ACTUAL/,
+    );
+    try {
+      leerEntorno({ ...valido, EVENTOS_SECRETO_ANTERIOR: corto });
+    } catch (error) {
+      expect(String(error)).not.toContain(corto);
+    }
+  });
+
+  it("tratan una variable vacía como ausente", () => {
+    expect(
+      leerEntorno({ ...valido, EVENTOS_SECRETO_ANTERIOR: "" }).EVENTOS_SECRETO_ANTERIOR,
+    ).toBeUndefined();
+  });
+});

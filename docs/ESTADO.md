@@ -7,6 +7,8 @@
 - Reglas del proyecto en `CLAUDE.md`; marca resumida en `docs/marca/marca.md`.
 - Bases de metodología: guías de TDD, seguridad, flujo y contrato. ADR 0001, 0002, 0004, 0005 y 0006 aceptadas (2026-11-28); la 0003 también (2026-11-28), tras aceptar el ERP la 0019 y la spec `tienda.md` (puerta W0 → W1 cumplida).
 - Esqueleto: Next.js 16, TypeScript estricto, Tailwind con tokens de marca, fuentes propias, CSP con nonce y cabeceras de seguridad, entorno validado con Zod, módulo `dinero`, PostgreSQL + Drizzle con registro idempotente de eventos, contrato con prueba de paridad (vacío), robots y sitemap, Vitest, Playwright (escritorio y móvil) y CI.
+- Receptor de eventos del ERP (`POST /api/eventos`): firma HMAC con ventana de 5 minutos y dos secretos, idempotencia por `id` y por `version` de cada (tipo, entidad), rechazos 422 registrados solo con rutas y sin costos. El contenido de `datos` aún no se interpreta ni se aplica al catálogo. Probado contra la ruta real con la base en marcha.
+- Script `pnpm contrato:sincronizar` y `pnpm contrato:verificar` para copiar el contrato desde el ERP (PR #6).
 - Maqueta de la portada (PR #3): cabecera con menú plegable en móvil, hero, compra por deporte, lo más buscado, banner de WhatsApp y pie con Libro de Reclamaciones. Datos de ejemplo en `src/portada/ejemplo.ts`, sin precios («Precio por confirmar»), marcadores visibles en vez de fotos.
 
 ## Pendientes de la maqueta
@@ -17,7 +19,7 @@
 
 ## Siguiente
 
-1. Receptor de eventos del ERP (`POST /api/eventos`): firma, ventana de 5 minutos, idempotencia por `id` y `version` (spec, secciones 4.2 a 4.4). El contenido de cada tipo espera a `packages/contratos` (W1a, en el ERP).
+1. Configurar `EVENTOS_SECRETO_ACTUAL` (sin él el receptor responde 503). El contenido de cada tipo de evento espera a `packages/contratos` (W1a, en el ERP).
 2. W2 (catálogo, cuando el ERP entregue la W1): caché de datos con invalidación por eventos del ERP (ADR 0006). Con ella: medir cobertura (ADR 0001) y presupuesto de rendimiento en la CI (ADR 0002).
 
 ## Decisiones técnicas tomadas
@@ -25,6 +27,8 @@
 - **CSP y páginas estáticas (2026-11-28):** nonce en todas las páginas y HTML dinámico con caché de datos; la CDN sirve los recursos estáticos. Probado con un experimento: SRI con páginas estáticas rompe la hidratación. Ver [ADR 0006](adr/0006-csp-con-nonce-y-html-dinamico.md).
 
 ## Pendientes para la spec del ERP (no se editan desde aquí)
+
+- **Formato del lote de eventos:** la sección 4.5 dice «hasta 100 por envío» a `POST /api/eventos`, pero solo define el sobre de un evento. El receptor acepta un sobre por solicitud. Sugerencia: arreglo de sobres, una sola firma sobre el cuerpo y una respuesta por evento.
 
 - **Cupones y descuentos:** quién los crea, topes y cómo los confirma el ERP al pagar.
 - **Costo de envío:** por distrito o provincia, gratis desde cierto monto, recojo en tienda.
