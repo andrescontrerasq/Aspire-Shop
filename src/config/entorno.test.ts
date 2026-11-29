@@ -139,3 +139,33 @@ describe("límites de la búsqueda y proxies de confianza", () => {
     expect(() => leerEntorno({ ...valido, [variable]: valor })).toThrow(new RegExp(variable));
   });
 });
+
+describe("leerEntorno: datos de la empresa", () => {
+  it("son opcionales", () => {
+    expect(leerEntorno(valido).EMPRESA_RUC).toBeUndefined();
+  });
+
+  it("acepta un RUC válido y un correo válido", () => {
+    const e = leerEntorno({
+      ...valido,
+      EMPRESA_RUC: "20100070970",
+      EMPRESA_CORREO: "contacto@ejemplo.pe",
+    });
+    expect(e.EMPRESA_RUC).toBe("20100070970");
+    expect(e.EMPRESA_CORREO).toBe("contacto@ejemplo.pe");
+  });
+
+  it("rechaza un RUC con verificador incorrecto y nombra la variable", () => {
+    expect(() => leerEntorno({ ...valido, EMPRESA_RUC: "20100070971" })).toThrow(/EMPRESA_RUC/);
+  });
+
+  it("rechaza un correo inválido y nombra la variable", () => {
+    expect(() => leerEntorno({ ...valido, EMPRESA_CORREO: "no-es-correo" })).toThrow(
+      /EMPRESA_CORREO/,
+    );
+  });
+
+  it("un valor vacío cuenta como ausente", () => {
+    expect(leerEntorno({ ...valido, EMPRESA_RUC: "" }).EMPRESA_RUC).toBeUndefined();
+  });
+});

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { esRucValido } from "../legal/ruc";
 
 // Variables de entorno validadas al arrancar (ADR 0004). Los mensajes de error nombran la
 // variable pero nunca su valor: puede ser un secreto.
@@ -16,6 +17,14 @@ const entero = (defecto: number, minimo: number, maximo: number) =>
     .optional()
     .transform((valor) => (valor === undefined || valor === "" ? defecto : Number(valor)))
     .pipe(z.number().int().min(minimo).max(maximo));
+
+// Texto opcional: vacío o ausente es undefined.
+const textoOpcional = (esquemaTexto: z.ZodType<string, string>) =>
+  z
+    .string()
+    .optional()
+    .transform((valor) => (valor === undefined || valor.trim() === "" ? undefined : valor.trim()))
+    .pipe(esquemaTexto.optional());
 
 const esquema = z
   .object({
@@ -39,6 +48,15 @@ const esquema = z
     // Límite de búsquedas por minuto: por visitante y entre todos (ADR 0004).
     BUSQUEDA_LIMITE_POR_MINUTO: entero(30, 1, 10_000),
     BUSQUEDA_LIMITE_GLOBAL_POR_MINUTO: entero(600, 1, 1_000_000),
+    // Límite de envíos del Libro de Reclamaciones por minuto: por visitante y en total.
+    RECLAMOS_LIMITE_POR_MINUTO: entero(3, 1, 1_000),
+    RECLAMOS_LIMITE_GLOBAL_POR_MINUTO: entero(30, 1, 100_000),
+    // Datos de la empresa para las páginas legales. Los da la empresa; si faltan, las páginas lo
+    // avisan y no se publica.
+    EMPRESA_RAZON_SOCIAL: textoOpcional(z.string().max(200)),
+    EMPRESA_RUC: textoOpcional(z.string().refine(esRucValido, "RUC inválido")),
+    EMPRESA_DOMICILIO: textoOpcional(z.string().max(300)),
+    EMPRESA_CORREO: textoOpcional(z.email()),
   })
   .superRefine((entorno, ctx) => {
     // Zod puede llegar aquí con SITE_URL inválida; new URL() lanzaría un error con el valor.
