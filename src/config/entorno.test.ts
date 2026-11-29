@@ -36,6 +36,15 @@ describe("leerEntorno", () => {
     );
   });
 
+  it("en producción permite http solo para localhost (build local y e2e)", () => {
+    expect(leerEntorno({ ...valido, SITE_URL: "http://localhost:3100" }).SITE_URL).toBe(
+      "http://localhost:3100",
+    );
+    expect(() => leerEntorno({ ...valido, SITE_URL: "http://localhost.evil.pe" })).toThrow(
+      /SITE_URL/,
+    );
+  });
+
   it("permite http en SITE_URL en desarrollo", () => {
     const entorno = leerEntorno({
       ...valido,
@@ -43,6 +52,12 @@ describe("leerEntorno", () => {
       SITE_URL: "http://localhost:3000",
     });
     expect(entorno.SITE_URL).toBe("http://localhost:3000");
+  });
+
+  it("no es indexable salvo que SITE_INDEXABLE sea true", () => {
+    expect(leerEntorno(valido).SITE_INDEXABLE).toBe(false);
+    expect(leerEntorno({ ...valido, SITE_INDEXABLE: "true" }).SITE_INDEXABLE).toBe(true);
+    expect(() => leerEntorno({ ...valido, SITE_INDEXABLE: "si" })).toThrow(/SITE_INDEXABLE/);
   });
 
   it("nunca incluye valores en el mensaje de error (pueden ser secretos)", () => {

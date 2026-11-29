@@ -10,9 +10,18 @@ const esquema = z
       .string()
       .refine((valor) => /^postgres(ql)?:\/\//.test(valor), "debe ser una URL de PostgreSQL"),
     SITE_URL: z.url(),
+    // Solo la tienda publicada se indexa; staging y local nunca (aunque corran en producción).
+    SITE_INDEXABLE: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((valor) => valor === "true"),
   })
   .superRefine((entorno, ctx) => {
-    if (entorno.NODE_ENV === "production" && !entorno.SITE_URL.startsWith("https://")) {
+    // Zod puede llegar aquí con SITE_URL inválida; new URL() lanzaría un error con el valor.
+    if (!URL.canParse(entorno.SITE_URL)) return;
+    const url = new URL(entorno.SITE_URL);
+    const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
+    if (entorno.NODE_ENV === "production" && url.protocol !== "https:" && !local) {
       ctx.addIssue({ code: "custom", path: ["SITE_URL"], message: "debe usar https en producción" });
     }
   });
