@@ -1,0 +1,26 @@
+# PostgreSQL propio de la tienda, solo para desarrollo y pruebas (nunca la base del ERP).
+# Uso: pnpm db:up (lee las variables de .env si existe, o del entorno).
+name: aspire-shop-dev
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tienda}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: ${POSTGRES_DB:-tienda}
+      TZ: UTC
+    ports:
+      # Solo accesible desde esta PC, nunca desde la red. 5433 para no chocar con el ERP (5432).
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres-datos:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-datos:

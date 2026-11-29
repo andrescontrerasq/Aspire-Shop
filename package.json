@@ -18,8 +18,8 @@
     "test:e2e": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:up": "docker compose -f docker-compose.dev.yml --env-file .env up -d --wait",
-    "db:down": "docker compose -f docker-compose.dev.yml --env-file .env down",
+    "db:up": "docker compose -f docker-compose.dev.yml up -d --wait",
+    "db:down": "docker compose -f docker-compose.dev.yml down",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrar.ts"
   },
