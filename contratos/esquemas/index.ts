@@ -1,0 +1,44 @@
+import {
+  errorApi,
+  paginaInstantanea,
+  respuestaCancelacion,
+  respuestaDisponibilidad,
+  respuestaPedidoCreado,
+} from "./api";
+import { solicitudEventos } from "./lote";
+import {
+  esquemaEvento,
+  eventoCategoria,
+  eventoDisponibilidad,
+  eventoMarca,
+  eventoPrecio,
+  eventoProducto,
+  eventoTarifaEnvio,
+} from "./eventos";
+
+export * from "./comunes";
+export * from "./eventos";
+export * from "./api";
+
+/**
+ * Todo lo que el ERP manda a la tienda (eventos y respuestas de la API). Su prueba
+ * recorre este registro y falla si algún esquema tiene una clave de costo,
+ * margen, proveedor o stock (sección 7). **Un esquema de salida nuevo se agrega aquí.**
+ */
+export const esquemasDeSalida = {
+  evento: esquemaEvento,
+  eventoCategoria,
+  eventoMarca,
+  eventoProducto,
+  eventoPrecio,
+  eventoDisponibilidad,
+  eventoTarifaEnvio,
+  respuestaDisponibilidad,
+  respuestaPedidoCreado,
+  errorApi,
+  respuestaCancelacion,
+  paginaInstantanea,
+  solicitudEventos,
+};
+export * from "./firma";
+export * from "./lote";
