@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Logo } from "@/componentes/Logo";
 
-// Las páginas enlazadas aún no existen. El Libro de Reclamaciones es obligatorio en Perú
-// (Código de Protección y Defensa del Consumidor) antes de publicar.
+// Algunas páginas enlazadas aún no existen (ayuda y tiendas). Privacidad y el Libro de
+// Reclamaciones (obligatorio en Perú) ya están.
 const COLUMNAS = [
   {
     titulo: "Ayuda",
@@ -16,8 +16,8 @@ const COLUMNAS = [
     titulo: "Aspire",
     enlaces: [
       { texto: "Nuestras tiendas", ruta: "/tiendas" },
-      { texto: "Política de privacidad", ruta: "/privacidad" },
-      { texto: "Libro de Reclamaciones", ruta: "/libro-de-reclamaciones" },
+      { texto: "Política de privacidad", ruta: "/privacidad", prefetch: true },
+      { texto: "Libro de Reclamaciones", ruta: "/libro-de-reclamaciones", prefetch: true },
     ],
   },
 ] as const;
@@ -40,7 +40,7 @@ export function PiePagina() {
                 {columna.enlaces.map((enlace) => (
                   <li key={enlace.ruta}>
                     <Link
-                      prefetch={false}
+                      prefetch={"prefetch" in enlace ? enlace.prefetch : false}
                       href={enlace.ruta}
                       className="hover:text-white hover:underline"
                     >

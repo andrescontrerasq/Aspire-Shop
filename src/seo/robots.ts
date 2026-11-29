@@ -4,7 +4,14 @@ import type { MetadataRoute } from "next";
 // En producción se ocultan las páginas privadas o sin valor para buscadores.
 
 // /buscar: los resultados de una búsqueda no son páginas para indexar.
-const PRIVADAS = ["/carrito", "/cuenta", "/checkout", "/buscar", "/api/"];
+const PRIVADAS = [
+  "/carrito",
+  "/cuenta",
+  "/checkout",
+  "/buscar",
+  "/libro-de-reclamaciones/constancia",
+  "/api/",
+];
 
 export function construirRobots(opciones: {
   siteUrl: string;
