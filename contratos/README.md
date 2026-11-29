@@ -10,6 +10,12 @@ Copia de los esquemas Zod de `Aspire-ERP/packages/contratos` (CLAUDE.md, regla 3
 
 ## Actualizar
 
-1. Copiar los archivos de `Aspire-ERP/packages/contratos/src/` a `esquemas/` (sin cambiarlos).
-2. Registrar en `origen.json` la fecha, el commit del ERP y el sha256 de cada archivo.
-3. Correr `pnpm test`.
+```powershell
+pnpm contrato:sincronizar   # copia el contrato del ERP (origin/main) y registra origen.json
+pnpm contrato:verificar     # falla si lo copiado difiere de lo que hoy tiene el ERP
+pnpm test
+```
+
+- Lee el ERP con `git` (solo lectura, desde un commit, no desde su carpeta de trabajo). No hace `fetch`: si `origin/main` del ERP está viejo, se actualiza desde una sesión del ERP.
+- Busca `Aspire-ERP` como carpeta hermana; se cambia con `--erp <carpeta>` y `--ref <referencia>`.
+- Mientras `packages/contratos` no exista en el ERP (W1a), falla con un mensaje claro.

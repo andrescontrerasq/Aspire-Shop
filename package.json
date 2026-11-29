@@ -16,6 +16,8 @@
     "test": "vitest run --project unitarias",
     "test:integracion": "vitest run --project integracion",
     "test:e2e": "playwright test",
+    "contrato:sincronizar": "tsx contratos/sincronizar-cli.ts",
+    "contrato:verificar": "tsx contratos/sincronizar-cli.ts --verificar",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:up": "docker compose -f docker-compose.dev.yml up -d --wait",
