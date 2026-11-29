@@ -31,6 +31,9 @@ export default defineConfig({
       SITE_URL: url,
       SITE_INDEXABLE: "false",
       DATABASE_URL: process.env.DATABASE_URL ?? "postgres://tienda:sin-uso@localhost:5433/tienda",
+      // Las pruebas envían varios reclamos desde la misma IP (escritorio y móvil): sin esto el
+      // límite de 3 por minuto devolvería 429.
+      RECLAMOS_LIMITE_POR_MINUTO: "100",
     },
     url,
     reuseExistingServer: false,
