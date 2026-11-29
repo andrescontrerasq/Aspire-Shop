@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Montserrat, Ubuntu } from "next/font/google";
-import { headers } from "next/headers";
+import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { entorno } from "@/config/servidor";
 import "./globales.css";
@@ -33,8 +33,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#000970" };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  // Leer la solicitud hace la página dinámica: Next aplica el nonce de la CSP a sus scripts.
-  await headers();
+  // ADR 0006: todo el HTML se renderiza por solicitud para que Next aplique el nonce de la CSP
+  // a sus scripts. Nunca quitar: una página estática sale sin nonce y no hidrata (e2e/nonce).
+  await connection();
   return (
     <html lang="es-PE" className={`${montserrat.variable} ${ubuntu.variable}`}>
       <body>{children}</body>
