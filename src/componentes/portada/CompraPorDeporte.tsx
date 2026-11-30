@@ -9,7 +9,7 @@ export function TarjetaDeporte({ deporte }: { deporte: DeportePortada }) {
       href={deporte.ruta}
       className={`relative flex h-44 items-end overflow-hidden rounded-xl p-5 sm:h-72 sm:p-6 ${deporte.fondo} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
     >
-      <span aria-hidden="true" className="absolute top-4 left-5 text-xs text-indigo-4 sm:left-6">
+      <span aria-hidden="true" className="absolute top-4 left-5 text-xs text-white sm:left-6">
         [Foto {deporte.nombre.toLowerCase()}]
       </span>
       <span className="font-display text-2xl font-bold text-white italic sm:text-3xl">

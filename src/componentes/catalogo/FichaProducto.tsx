@@ -110,7 +110,7 @@ export function FichaProducto({
             <p id="titulo-color" className="text-sm font-bold">
               Color: <span className="font-medium">{color.nombre}</span>
             </p>
-            <ul aria-label="Color" role="group" className="flex flex-wrap gap-3">
+            <ul className="flex flex-wrap gap-3">
               {colores.map((opcion) => {
                 const elegido = opcion.nombre === color.nombre;
                 return (
@@ -139,11 +139,11 @@ export function FichaProducto({
             </ul>
           </div>
 
-          <div className="flex flex-col gap-3">
+          <div role="group" aria-labelledby="titulo-talla" className="flex flex-col gap-3">
             <p id="titulo-talla" className="text-sm font-bold">
               Talla
             </p>
-            <ul aria-label="Talla" role="group" className="flex flex-wrap gap-2">
+            <ul className="flex flex-wrap gap-2">
               {tallas.map((opcion) => {
                 const elegida = opcion.nombre === talla;
                 const base =

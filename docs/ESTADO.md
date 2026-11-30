@@ -54,3 +54,4 @@ No se publica ni se cobra dinero real hasta «E3 → publicar» (ver roadmap del
 
 - Favicon, icono de Apple e imagen para compartir (`src/app/icon.tsx`, `apple-icon.tsx`, `opengraph-image.tsx`): isotipo y logo blancos oficiales sobre el azul de marca, sin texto añadido. Provisionales hasta tener el logo en SVG.
 - La ficha muestra «También te puede gustar» (hasta 4): mismo deporte primero, mismo público (lo unisex vale para todos), sin repetir el producto. Sin galería ni guía de tallas aún.
+- Accesibilidad: contraste, listas sin `role` que rompa su semántica, encabezados sin saltos y prueba e2e que lo vigila (`e2e/accesibilidad.spec.ts`).

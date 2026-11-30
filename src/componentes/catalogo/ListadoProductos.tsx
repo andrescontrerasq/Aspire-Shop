@@ -65,11 +65,11 @@ function Chip({
 
 function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-sm font-bold text-aspire-noche">{titulo}</p>
-      <ul aria-label={titulo} role="group" className="flex flex-wrap gap-2">
-        {children}
-      </ul>
+    <div role="group" aria-label={titulo} className="flex flex-col gap-2">
+      <p aria-hidden="true" className="text-sm font-bold text-aspire-noche">
+        {titulo}
+      </p>
+      <ul className="flex flex-wrap gap-2">{children}</ul>
     </div>
   );
 }
@@ -328,6 +328,7 @@ export function ListadoProductos({
         </aside>
 
         <section aria-label="Productos">
+          <h2 className="sr-only">Productos</h2>
           {visibles.length > 0 ? (
             <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-6 xl:grid-cols-3">
               {visibles.map((producto) => (
