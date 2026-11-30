@@ -9,7 +9,9 @@ import {
   type Seleccion,
 } from "@/catalogo/producto";
 import type { NivelDisponibilidad, ProductoCatalogo } from "@/catalogo/tipos";
+import { aTarjeta } from "@/catalogo/tarjeta";
 import { MarcadorFoto } from "@/componentes/portada/MarcadorFoto";
+import { TarjetaProducto } from "@/componentes/portada/TarjetaProducto";
 import { precioDesde } from "@/catalogo/producto";
 import { textoPrecio } from "@/portada/precio";
 
@@ -28,9 +30,11 @@ const CLASE_NIVEL: Record<NivelDisponibilidad, string> = {
 export function FichaProducto({
   producto,
   seleccion,
+  relacionados = [],
 }: {
   producto: ProductoCatalogo;
   seleccion: Seleccion;
+  relacionados?: readonly ProductoCatalogo[];
 }) {
   const { color, talla, sku } = resolverSeleccion(producto, seleccion);
   const colores = coloresDe(producto);
@@ -222,6 +226,27 @@ export function FichaProducto({
           </section>
         </div>
       </div>
+
+      {relacionados.length > 0 ? (
+        <section
+          aria-labelledby="titulo-relacionados"
+          className="mt-14 border-t border-noche-4/20 pt-10"
+        >
+          <h2
+            id="titulo-relacionados"
+            className="mb-6 font-display text-2xl font-bold text-aspire-azul"
+          >
+            También te puede gustar
+          </h2>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-6 lg:grid-cols-4">
+            {relacionados.map((otro) => (
+              <li key={otro.codigo}>
+                <TarjetaProducto producto={aTarjeta(otro)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -7,7 +7,7 @@ test.describe("ficha de producto", () => {
     await page.goto(FICHA);
     await expect(page).toHaveTitle(/Zapatilla de running \| Aspire/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zapatilla de running");
-    await expect(page.getByText("Precio por confirmar")).toBeVisible();
+    await expect(page.getByRole("main").getByText("Precio por confirmar").first()).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Ubicación" })).toContainText("Running");
   });
 

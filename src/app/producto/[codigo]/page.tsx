@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { buscarProducto } from "@/catalogo/catalogo";
 import { leerSeleccion } from "@/catalogo/producto";
 import { catalogoActual } from "@/catalogo/actual";
+import { relacionados } from "@/catalogo/secciones";
 import { FichaProducto } from "@/componentes/catalogo/FichaProducto";
 import { MarcoPagina } from "@/componentes/MarcoPagina";
 
@@ -36,9 +37,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PaginaProducto({ params, searchParams }: Props) {
   const producto = await productoDe((await params).codigo);
   if (!producto) notFound();
+  const { productos } = await catalogoActual();
   return (
     <MarcoPagina>
-      <FichaProducto producto={producto} seleccion={leerSeleccion(await searchParams)} />
+      <FichaProducto
+        producto={producto}
+        seleccion={leerSeleccion(await searchParams)}
+        relacionados={relacionados(productos, producto)}
+      />
     </MarcoPagina>
   );
 }
