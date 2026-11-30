@@ -37,13 +37,16 @@ export function ResultadosBusqueda({
       </p>
 
       {resultados.length > 0 ? (
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-6 lg:grid-cols-4">
-          {resultados.map((producto) => (
-            <li key={producto.codigo}>
-              <TarjetaProducto producto={aTarjeta(producto)} />
-            </li>
-          ))}
-        </ul>
+        <>
+          <h2 className="sr-only">Resultados</h2>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-6 lg:grid-cols-4">
+            {resultados.map((producto) => (
+              <li key={producto.codigo}>
+                <TarjetaProducto producto={aTarjeta(producto)} />
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
         <div className="flex flex-col items-start gap-4 rounded-xl bg-aspire-lavanda p-6 text-aspire-noche">
           <p>Revisa la ortografía, prueba con menos palabras o elige un deporte:</p>
