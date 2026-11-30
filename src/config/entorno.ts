@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RED_SOCIAL, normalizarCelular, urlDeRed } from "../contacto/contacto";
 import { esRucValido } from "../legal/ruc";
 
 // Variables de entorno validadas al arrancar (ADR 0004). Los mensajes de error nombran la
@@ -57,6 +58,24 @@ const esquema = z
     EMPRESA_RUC: textoOpcional(z.string().refine(esRucValido, "RUC inválido")),
     EMPRESA_DOMICILIO: textoOpcional(z.string().max(300)),
     EMPRESA_CORREO: textoOpcional(z.email()),
+    // Contacto público: WhatsApp (celular peruano) y redes (https, del dominio de cada red). Opcionales:
+    // sin ellos los botones quedan como marcadores y el pie no los muestra.
+    WHATSAPP_NUMERO: textoOpcional(
+      z.string().refine((v) => normalizarCelular(v) !== null, "celular peruano inválido"),
+    ),
+    INSTAGRAM_URL: textoOpcional(
+      z
+        .string()
+        .refine((v) => urlDeRed(v, RED_SOCIAL.INSTAGRAM_URL.dominio) !== null, "URL inválida"),
+    ),
+    FACEBOOK_URL: textoOpcional(
+      z
+        .string()
+        .refine((v) => urlDeRed(v, RED_SOCIAL.FACEBOOK_URL.dominio) !== null, "URL inválida"),
+    ),
+    TIKTOK_URL: textoOpcional(
+      z.string().refine((v) => urlDeRed(v, RED_SOCIAL.TIKTOK_URL.dominio) !== null, "URL inválida"),
+    ),
   })
   .superRefine((entorno, ctx) => {
     // Zod puede llegar aquí con SITE_URL inválida; new URL() lanzaría un error con el valor.

@@ -10,6 +10,8 @@ import {
 } from "@/catalogo/producto";
 import type { NivelDisponibilidad, ProductoCatalogo } from "@/catalogo/tipos";
 import { aTarjeta } from "@/catalogo/tarjeta";
+import { entorno } from "@/config/servidor";
+import { contactoDeLaTienda, enlaceWhatsApp } from "@/contacto/contacto";
 import { MarcadorFoto } from "@/componentes/portada/MarcadorFoto";
 import { TarjetaProducto } from "@/componentes/portada/TarjetaProducto";
 import { precioDesde } from "@/catalogo/producto";
@@ -40,6 +42,7 @@ export function FichaProducto({
   const colores = coloresDe(producto);
   const tallas = tallasDe(producto, color.nombre);
   const deporte = producto.deportes[0];
+  const { whatsapp } = contactoDeLaTienda(entorno);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 lg:px-14 lg:py-10">
@@ -213,10 +216,25 @@ export function FichaProducto({
             </button>
           )}
 
-          {/* El número de WhatsApp aún no está definido: queda como marcador, sin enlace. */}
-          <span className="inline-flex h-13 items-center justify-center rounded-full bg-aspire-azul px-7 text-center font-bold text-white">
-            Consultar por WhatsApp [número por definir]
-          </span>
+          {whatsapp ? (
+            <a
+              href={enlaceWhatsApp(
+                whatsapp,
+                `Hola, quiero consultar por ${producto.nombre} (código ${producto.codigo}).`,
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`inline-flex h-13 items-center justify-center rounded-full bg-aspire-azul px-7 text-center font-bold text-white hover:bg-azul-2 ${ANILLO}`}
+            >
+              Consultar por WhatsApp
+              <span className="sr-only"> (se abre en una pestaña nueva)</span>
+            </a>
+          ) : (
+            /* Sin WHATSAPP_NUMERO el botón queda como marcador, sin enlace. */
+            <span className="inline-flex h-13 items-center justify-center rounded-full bg-aspire-azul px-7 text-center font-bold text-white">
+              Consultar por WhatsApp [número por definir]
+            </span>
+          )}
 
           <section aria-labelledby="titulo-descripcion" className="flex flex-col gap-2">
             <h2 id="titulo-descripcion" className="text-lg font-bold text-aspire-azul">
