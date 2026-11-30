@@ -18,17 +18,17 @@ import { enlacesDelMenu } from "@/portada/menu";
 // El menú móvil usa <details> para funcionar sin JavaScript y con teclado.
 
 const BOTON_ICONO =
-  "inline-flex size-11 items-center justify-center rounded-full text-aspire-noche hover:bg-aspire-lavanda focus-visible:outline-2 focus-visible:outline-ring";
+  "size-11 items-center justify-center rounded-full text-aspire-noche hover:bg-aspire-lavanda focus-visible:outline-2 focus-visible:outline-ring";
 
 export async function Cabecera({ consulta }: { consulta?: string }) {
   const unidades = cantidadTotal(leerCarrito((await cookies()).get(NOMBRE_COOKIE)?.value));
   const enlacesMenu = enlacesDelMenu(await catalogoActual());
   return (
     <header className="relative border-b border-border bg-white">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-8 lg:h-19 lg:flex-nowrap lg:gap-8 lg:px-14 lg:py-0">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-8 xl:h-19 xl:flex-nowrap xl:gap-8 xl:px-14 xl:py-0 lg:px-14">
         <details className="group md:hidden">
           <summary
-            className={`${BOTON_ICONO} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+            className={`${BOTON_ICONO} inline-flex cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
           >
             <IconoMenu />
             <span className="sr-only">Menú</span>
@@ -58,7 +58,7 @@ export async function Cabecera({ consulta }: { consulta?: string }) {
         </Link>
 
         <nav aria-label="Principal" className="hidden md:block">
-          <ul className="flex gap-5 text-[15px] font-bold lg:gap-7">
+          <ul className="flex gap-5 text-[15px] font-bold xl:gap-7">
             {enlacesMenu.map((enlace) => (
               <li key={enlace.ruta}>
                 <Link
@@ -82,7 +82,7 @@ export async function Cabecera({ consulta }: { consulta?: string }) {
         <form
           role="search"
           action="/buscar"
-          className="order-last flex h-11 w-full items-center gap-2 rounded-full bg-aspire-lavanda px-4 text-noche-4 focus-within:outline-2 focus-within:outline-ring lg:order-none lg:w-auto lg:min-w-56"
+          className="order-last flex h-11 w-full items-center gap-2 rounded-full bg-aspire-lavanda px-4 text-noche-4 focus-within:outline-2 focus-within:outline-ring xl:order-none xl:w-auto xl:min-w-56"
         >
           <IconoBuscar />
           <label htmlFor="buscar" className="sr-only">
@@ -123,7 +123,7 @@ export async function Cabecera({ consulta }: { consulta?: string }) {
                 ? `Carrito, ${unidades} ${unidades === 1 ? "producto" : "productos"}`
                 : "Carrito"
             }
-            className={`${BOTON_ICONO} relative`}
+            className={`${BOTON_ICONO} relative inline-flex`}
           >
             <IconoCarrito />
             {unidades > 0 ? (
