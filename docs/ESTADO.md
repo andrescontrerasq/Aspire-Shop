@@ -51,3 +51,4 @@ La lista completa para llevar a una sesión del ERP está en [`pendientes-erp.md
 ## Puertas
 
 No se publica ni se cobra dinero real hasta «E3 → publicar» (ver roadmap del ERP).
+- Favicon, icono de Apple e imagen para compartir (`src/app/icon.tsx`, `apple-icon.tsx`, `opengraph-image.tsx`): isotipo y logo blancos oficiales sobre el azul de marca, sin texto añadido. Provisionales hasta tener el logo en SVG.
