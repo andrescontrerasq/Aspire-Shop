@@ -26,6 +26,10 @@ test.describe("listados de la tienda", () => {
     expect(respuesta?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ofertas");
     await expect(page.getByText("Por ahora no hay ofertas")).toBeVisible();
+    // Salida del estado vacío: de aquí se llega al catálogo completo.
+    await page.getByRole("main").getByRole("link", { name: "Ver todos los productos" }).click();
+    await expect(page).toHaveURL(/\/productos$/);
+    await expect(page.getByRole("status")).toHaveText("4 productos");
   });
 
   test("/deportes lista los deportes con productos y enlaza a cada uno", async ({ page }) => {

@@ -348,6 +348,14 @@ export function ListadoProductos({
                 {productos.length === 0 ? textoVacio : "Prueba con otra combinación de filtros."}
               </p>
               {activos > 0 ? <QuitarFiltros href={quitarFiltros(ruta, filtros)} /> : null}
+              {ruta !== "/productos" ? (
+                <Link
+                  href="/productos"
+                  className={`text-sm font-bold text-aspire-azul underline underline-offset-4 ${ANILLO}`}
+                >
+                  Ver todos los productos
+                </Link>
+              ) : null}
             </div>
           )}
         </section>
