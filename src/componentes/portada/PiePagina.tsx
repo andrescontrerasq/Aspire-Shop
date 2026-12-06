@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { Logo } from "@/componentes/Logo";
+import { entorno } from "@/config/servidor";
+import { contactoDeLaTienda, enlaceWhatsApp } from "@/contacto/contacto";
+import { datosDeLaEmpresa } from "@/legal/empresa";
 
 // Algunas páginas enlazadas aún no existen (ayuda y tiendas). Privacidad y el Libro de
 // Reclamaciones (obligatorio en Perú) ya están.
@@ -23,6 +26,9 @@ const COLUMNAS = [
 ] as const;
 
 export function PiePagina() {
+  const empresa = datosDeLaEmpresa(entorno);
+  const { whatsapp, redes } = contactoDeLaTienda(entorno);
+  const hayContacto = whatsapp !== null || redes.length > 0;
   return (
     <footer className="bg-aspire-noche text-aspire-lavanda">
       <div className="mx-auto max-w-7xl px-4 pt-14 pb-8 sm:px-8 lg:px-14">
@@ -51,8 +57,52 @@ export function PiePagina() {
               </ul>
             </nav>
           ))}
+          {hayContacto ? (
+            <nav aria-label="Contacto" className="flex-[1_1_160px]">
+              <h2 className="mb-3 font-display text-base font-bold text-white">Contacto</h2>
+              <ul className="flex flex-col gap-2.5 text-sm">
+                {whatsapp ? (
+                  <li>
+                    <a
+                      href={enlaceWhatsApp(whatsapp, "Hola, quiero hacer una consulta.")}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-white hover:underline"
+                    >
+                      WhatsApp<span className="sr-only"> (se abre en una pestaña nueva)</span>
+                    </a>
+                  </li>
+                ) : null}
+                {redes.map((red) => (
+                  <li key={red.nombre}>
+                    <a
+                      href={red.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-white hover:underline"
+                    >
+                      {red.nombre}
+                      <span className="sr-only"> (se abre en una pestaña nueva)</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
         </div>
-        <p className="mt-10 border-t border-noche-3 pt-5 text-[13px] text-indigo-4">
+        {empresa.completos ? (
+          <address className="mt-10 border-t border-noche-3 pt-5 text-[13px] text-indigo-4 not-italic">
+            {empresa.razonSocial} · RUC {empresa.ruc}
+            <br />
+            {empresa.domicilio} ·{" "}
+            <a href={`mailto:${empresa.correo}`} className="hover:text-white hover:underline">
+              {empresa.correo}
+            </a>
+          </address>
+        ) : null}
+        <p
+          className={`${empresa.completos ? "mt-4" : "mt-10 border-t border-noche-3 pt-5"} text-[13px] text-indigo-4`}
+        >
           © Aspire · Precios en soles (S/) con IGV
         </p>
       </div>

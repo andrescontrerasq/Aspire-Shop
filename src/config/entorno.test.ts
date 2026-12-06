@@ -169,3 +169,39 @@ describe("leerEntorno: datos de la empresa", () => {
     expect(leerEntorno({ ...valido, EMPRESA_RUC: "" }).EMPRESA_RUC).toBeUndefined();
   });
 });
+
+describe("leerEntorno: contacto público", () => {
+  it("son opcionales", () => {
+    const e = leerEntorno(valido);
+    expect(e.WHATSAPP_NUMERO).toBeUndefined();
+    expect(e.INSTAGRAM_URL).toBeUndefined();
+  });
+
+  it("acepta un celular y perfiles https de cada red", () => {
+    const e = leerEntorno({
+      ...valido,
+      WHATSAPP_NUMERO: "999 888 777",
+      INSTAGRAM_URL: "https://www.instagram.com/aspire",
+      FACEBOOK_URL: "https://facebook.com/aspire",
+      TIKTOK_URL: "https://www.tiktok.com/@aspire",
+    });
+    expect(e.WHATSAPP_NUMERO).toBe("999 888 777");
+    expect(e.TIKTOK_URL).toBe("https://www.tiktok.com/@aspire");
+  });
+
+  it.each([
+    ["WHATSAPP_NUMERO", "12345"],
+    ["INSTAGRAM_URL", "http://instagram.com/aspire"],
+    ["FACEBOOK_URL", "https://otra-red.com/aspire"],
+    ["TIKTOK_URL", "javascript:alert(1)"],
+  ])("rechaza %s=%s y nombra la variable sin mostrar el valor", (variable, valor) => {
+    let mensaje = "";
+    try {
+      leerEntorno({ ...valido, [variable]: valor });
+    } catch (e) {
+      mensaje = (e as Error).message;
+    }
+    expect(mensaje).toMatch(new RegExp(variable));
+    expect(mensaje).not.toContain(valor);
+  });
+});
