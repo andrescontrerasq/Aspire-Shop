@@ -77,3 +77,10 @@ Verificadas con Better Auth 1.7.30 y pruebas de integración; no cambian la deci
 - **IP del visitante:** Better Auth toma la primera IP de `x-forwarded-for`, que el visitante puede falsear. La ruta de Next calculará la IP con `ipDelVisitante` (proxies de confianza, contando desde la derecha) y la pasará en la cabecera interna `x-ip-cliente`, que sobrescribe lo que mande el visitante (entrega 3b).
 - **Límite por correo:** propio, en la tabla `limites_auth`, con un hash del correo (la tabla no guarda correos). El límite por IP es el de la biblioteca, en la misma tabla.
 - **Verificación de correo:** el enlace es un token firmado con vencimiento de 1 hora. Reusarlo no abre sesión ni cambia nada. El enlace de **recuperación** sí es de un solo uso.
+
+## Precisiones al implementar (2026-12-10, entrega 3b)
+
+- **Ruta pública mínima:** `/api/auth/*` solo responde a `GET /verify-email` y `GET /reset-password/<token>` (los enlaces del correo). Registrar, ingresar, salir y recuperar van por acciones del servidor; todo lo demás de la biblioteca da 404.
+- **Consentimiento atómico:** un gancho de creación de usuario guarda la aceptación de la privacidad y la casilla de contacto en el mismo momento; sin ese contexto no se crea la cuenta, y si no se puede guardar se borra la cuenta recién creada. Con la verificación obligatoria, la biblioteca responde 200 con un usuario sintético en esos casos (no revela nada).
+- **Límite por IP en las acciones:** como el de la biblioteca solo rige en su ruta HTTP, las acciones aplican el suyo en `limites_auth` (clave `ip:<acción>:<ip>`).
+- **Tope absoluto de 30 días:** se comprueba en `obtenerSesion()` y revoca la sesión en el servidor.

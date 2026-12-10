@@ -36,6 +36,13 @@ export default defineConfig({
       // Las pruebas envían varios reclamos desde la misma IP (escritorio y móvil): sin esto el
       // límite de 3 por minuto devolvería 429.
       RECLAMOS_LIMITE_POR_MINUTO: "100",
+      // Cuentas (ADR 0007). `next start` corre en producción, donde el simulador de correo no se
+      // acepta: se usa Resend con valores falsos (ninguna prueba envía correo; los datos son de
+      // prueba y solo valen para este servidor).
+      AUTH_SECRETO: "e2e-secreto-de-prueba-solo-para-este-servidor-0000",
+      CORREO_PROVEEDOR: "resend",
+      RESEND_API_KEY: "re_clave_falsa_de_e2e",
+      CORREO_REMITENTE: "Aspire <no-responder@example.com>",
     },
     url,
     reuseExistingServer: false,

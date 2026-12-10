@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { crearSimulador } from "@/correo/enviador";
 import { crearConexion } from "@/db/cliente";
 import { CABECERA_IP, crearAuth } from "./auth";
+import { consentimientoVigente, contextoDeRegistro } from "./consentimientos";
 import type { ConfigCuentas } from "./configuracion";
 
 // Integración contra PostgreSQL real (ADR 0001): `pnpm db:up` y `pnpm db:migrate` antes. Se llama al
@@ -65,14 +66,17 @@ async function registrar(
   ctx: ReturnType<typeof montar>,
   correo = "ana@example.com",
   contrasena = CONTRASENA,
+  aceptaContacto = false,
 ) {
-  const r = await post(ctx.auth, "/sign-up/email", {
-    name: "Ana Pérez",
-    email: correo,
-    password: contrasena,
-    callbackURL: "/cuenta",
-  });
-  return r;
+  // Como lo hace la acción de registro: el consentimiento viaja en el contexto de la solicitud.
+  return contextoDeRegistro.run({ aceptaContacto }, () =>
+    post(ctx.auth, "/sign-up/email", {
+      name: "Ana Pérez",
+      email: correo,
+      password: contrasena,
+      callbackURL: "/cuenta",
+    }),
+  );
 }
 
 async function verificarCorreo(ctx: ReturnType<typeof montar>, indice = 0) {
@@ -83,7 +87,9 @@ async function verificarCorreo(ctx: ReturnType<typeof montar>, indice = 0) {
 }
 
 beforeEach(async () => {
-  await db.execute(sql`truncate table clientes_web, verificaciones, limites_auth cascade`);
+  await db.execute(
+    sql`truncate table clientes_web, verificaciones, limites_auth, consentimientos cascade`,
+  );
 });
 afterAll(async () => {
   await cerrar();
@@ -354,5 +360,76 @@ describe("límites de intentos", () => {
     const filas = await db.execute<{ clave: string }>(sql`select clave from limites_auth`);
     expect(filas.length).toBeGreaterThan(0);
     expect(filas.every((f) => !f.clave.includes("secreto@example.com"))).toBe(true);
+  });
+});
+
+describe("consentimientos al registrarse", () => {
+  async function idDe(correo: string) {
+    const filas = await db.execute<{ id: string }>(
+      sql`select id from clientes_web where correo = ${correo}`,
+    );
+    return filas[0]!.id;
+  }
+  const contar = async (consulta: ReturnType<typeof sql>) =>
+    Number((await db.execute<{ n: number }>(consulta))[0]!.n);
+
+  it("guarda la privacidad aceptada y el contacto comercial en falso por defecto", async () => {
+    const ctx = montar();
+    await registrar(ctx);
+    const id = await idDe("ana@example.com");
+    expect(await consentimientoVigente(db, id, "privacidad")).toBe(true);
+    expect(await consentimientoVigente(db, id, "contacto_comercial")).toBe(false);
+    const filas = await db.execute<{ version_texto: string }>(
+      sql`select version_texto from consentimientos where cliente_id = ${id}`,
+    );
+    expect(filas).toHaveLength(2);
+    expect(filas[0]!.version_texto).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("guarda el contacto comercial cuando se marcó", async () => {
+    const ctx = montar();
+    await registrar(ctx, "ana@example.com", CONTRASENA, true);
+    const id = await idDe("ana@example.com");
+    expect(await consentimientoVigente(db, id, "contacto_comercial")).toBe(true);
+  });
+
+  it("la revocación es una fila nueva y la vigente es la más reciente", async () => {
+    const ctx = montar();
+    await registrar(ctx, "ana@example.com", CONTRASENA, true);
+    const id = await idDe("ana@example.com");
+    await db.execute(
+      sql`insert into consentimientos (cliente_id, finalidad, otorgado, version_texto, creado_en)
+        values (${id}, 'contacto_comercial', false, '2026-12-09', now() + interval '1 minute')`,
+    );
+    expect(await consentimientoVigente(db, id, "contacto_comercial")).toBe(false);
+    expect(
+      await contar(
+        sql`select count(*)::int as n from consentimientos where cliente_id = ${id} and finalidad = 'contacto_comercial'`,
+      ),
+    ).toBe(2);
+  });
+
+  it("sin el contexto del registro no se crea ninguna cuenta", async () => {
+    const ctx = montar();
+    // Better Auth responde 200 con un usuario sintético (no revela nada); lo que importa es que no
+    // se crea la cuenta ni se envía correo.
+    await post(ctx.auth, "/sign-up/email", {
+      name: "Ana Pérez",
+      email: "ana@example.com",
+      password: CONTRASENA,
+    });
+    expect(ctx.enviador.enviados).toHaveLength(0);
+    expect(await contar(sql`select count(*)::int as n from clientes_web`)).toBe(0);
+  });
+
+  it("si no se puede guardar el consentimiento, no queda una cuenta sin él", async () => {
+    const ctx = montar();
+    await db.execute(sql`alter table consentimientos rename to consentimientos_x`);
+    try {
+      await registrar(ctx);
+    } finally {
+      await db.execute(sql`alter table consentimientos_x rename to consentimientos`);
+    }
+    expect(await contar(sql`select count(*)::int as n from clientes_web`)).toBe(0);
   });
 });

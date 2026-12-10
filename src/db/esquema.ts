@@ -304,3 +304,26 @@ export const limitesAuth = pgTable("limites_auth", {
   count: integer("conteo").notNull(),
   lastRequest: bigint("ultima_solicitud", { mode: "number" }).notNull(),
 });
+
+// Consentimientos de la cuenta (Ley 29733, ADR 0007). Solo se agregan filas: un cambio es una fila
+// nueva con su fecha y la versión del texto; la vigente es la más reciente por finalidad.
+export const consentimientos = pgTable(
+  "consentimientos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: text("cliente_id")
+      .notNull()
+      .references(() => clientesWeb.id, { onDelete: "cascade" }),
+    finalidad: text("finalidad").notNull(),
+    otorgado: boolean("otorgado").notNull(),
+    versionTexto: text("version_texto").notNull(),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabla) => [
+    index("consentimientos_cliente_idx").on(tabla.clienteId, tabla.finalidad, tabla.creadoEn),
+    check(
+      "consentimientos_finalidad_valida",
+      sql`${tabla.finalidad} in ('privacidad', 'contacto_comercial')`,
+    ),
+  ],
+);
