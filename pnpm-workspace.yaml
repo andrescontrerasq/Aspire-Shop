@@ -5,6 +5,14 @@ packages:
 allowBuilds:
   esbuild: true
 
+# Arreglos de seguridad en dependencias transitivas (pnpm audit), solo herramientas de desarrollo:
+# cross-spawn (vía eslint; GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f), minimatch (vía
+# typescript-eslint) y esbuild (vía drizzle-kit > @esbuild-kit). Igual que el ERP con cross-spawn.
+overrides:
+  cross-spawn: ">=7.1.2 <8"
+  minimatch@>=11.0.6 <11.0.10: ">=11.0.10 <12"
+  "@esbuild-kit/core-utils>esbuild": ">=0.25.0 <0.26"
+
 # Versiones alineadas con el catálogo del ERP (ADR 0002). Se copian, no se comparten.
 catalog:
   "@eslint/js": ^9.39.5
