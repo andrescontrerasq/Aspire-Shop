@@ -2,7 +2,9 @@ import {
   bigint,
   boolean,
   check,
+  date,
   integer,
+  jsonb,
   numeric,
   pgTable,
   primaryKey,
@@ -201,6 +203,27 @@ export const disponibilidadSku = pgTable(
     check(
       "disponibilidad_sku_nivel_valido",
       sql`${tabla.nivel} in ('disponible', 'ultimas', 'agotado')`,
+    ),
+  ],
+);
+
+// Corridas de la reconciliación nocturna (spec tienda.md, sección 8): cuántas diferencias corrigió
+// por tipo y si el ERP recibió el informe. Solo conteos: ni ids ni datos.
+export const reconciliaciones = pgTable(
+  "reconciliaciones",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** El día en Lima de la corrida. */
+    fecha: date("fecha", { mode: "string" }).notNull(),
+    corrioEn: timestamp("corrio_en", { withTimezone: true }).notNull(),
+    terminadoEn: timestamp("terminado_en", { withTimezone: true }).notNull(),
+    diferencias: jsonb("diferencias").$type<Record<string, number>>().notNull(),
+    informe: text("informe").notNull(),
+  },
+  (tabla) => [
+    check(
+      "reconciliaciones_informe_valido",
+      sql`${tabla.informe} in ('registrado', 'ya_registrado', 'no_informado')`,
     ),
   ],
 );

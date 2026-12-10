@@ -43,6 +43,15 @@ const esquema = z
     // Si falta el actual, el receptor responde 503 y no procesa nada.
     EVENTOS_SECRETO_ACTUAL: secretoOpcional,
     EVENTOS_SECRETO_ANTERIOR: secretoOpcional,
+    // API del ERP (spec tienda.md, sección 5): la usa la reconciliación nocturna. El token es el
+    // de servicio que crea `pnpm db:token-tienda crear` en el ERP. Sin ellos no se reconcilia.
+    ERP_API_URL: textoOpcional(z.url()),
+    ERP_API_TOKEN: textoOpcional(
+      z
+        .string()
+        .min(32, "debe tener al menos 32 caracteres")
+        .regex(/^\S+$/, "no debe tener espacios"),
+    ),
     // Cuántos proxies de confianza hay delante (Caddy = 1; con un CDN delante de Caddy = 2). La IP
     // del visitante se toma de `x-forwarded-for` contando desde la derecha.
     PROXIES_CONFIABLES: entero(1, 1, 5),
@@ -78,6 +87,20 @@ const esquema = z
     ),
   })
   .superRefine((entorno, ctx) => {
+    // La API del ERP: https; http solo hacia localhost y fuera de producción. Sin usuario ni clave
+    // en la URL (el token va en la cabecera).
+    if (entorno.ERP_API_URL !== undefined && URL.canParse(entorno.ERP_API_URL)) {
+      const erp = new URL(entorno.ERP_API_URL);
+      const local = erp.hostname === "localhost" || erp.hostname === "127.0.0.1";
+      const httpPermitido = erp.protocol === "http:" && local && entorno.NODE_ENV !== "production";
+      if ((erp.protocol !== "https:" && !httpPermitido) || erp.username || erp.password) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["ERP_API_URL"],
+          message: "debe usar https (http solo hacia localhost fuera de producción)",
+        });
+      }
+    }
     // Zod puede llegar aquí con SITE_URL inválida; new URL() lanzaría un error con el valor.
     if (!URL.canParse(entorno.SITE_URL)) return;
     const url = new URL(entorno.SITE_URL);
