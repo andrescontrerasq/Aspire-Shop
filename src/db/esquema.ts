@@ -8,6 +8,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
@@ -158,19 +159,25 @@ export const skus = pgTable("skus", {
   activo: boolean("activo").notNull(),
 });
 
+// Una foto principal por producto y color; `color_id` nulo es la foto del producto sin color (un
+// balón). Dos nulos chocan entre sí (`nulls not distinct`): un producto sin color tiene una sola.
 export const fotosPrincipales = pgTable(
   "fotos_principales",
   {
     productoId: uuid("producto_id")
       .notNull()
       .references(() => productos.id, { onDelete: "cascade" }),
-    colorId: uuid("color_id").notNull(),
+    colorId: uuid("color_id"),
     fotoId: uuid("foto_id").notNull(),
     hash: text("hash").notNull(),
     ancho: integer("ancho").notNull(),
     alto: integer("alto").notNull(),
   },
-  (tabla) => [primaryKey({ columns: [tabla.productoId, tabla.colorId] })],
+  (tabla) => [
+    unique("fotos_principales_producto_color")
+      .on(tabla.productoId, tabla.colorId)
+      .nullsNotDistinct(),
+  ],
 );
 
 // Precio y disponibilidad van por SKU y SIN clave foránea: el evento puede llegar antes que el

@@ -112,6 +112,17 @@ describe("aplicarEvento: producto", () => {
     expect(sku).toEqual({ talla_nombre: null, color_id: null, color_hex: null });
   });
 
+  it("la foto principal sin color (un balón) se guarda con color nulo y se reemplaza", async () => {
+    const foto = (hash: string) => ({
+      skus: [{ id: skuId, codigo: "BAL-001", talla: null, color: null, activo: true }],
+      fotos_principales: [{ color_id: null, id: randomUUID(), hash, ancho: 800, alto: 800 }],
+    });
+    await aplicar(sobre("producto", productoId, datosProducto(foto("b".repeat(64)))));
+    await aplicar(sobre("producto", productoId, datosProducto(foto("c".repeat(64)))));
+    const fotos = await filas(sql`select color_id, hash from fotos_principales`);
+    expect(fotos).toEqual([{ color_id: null, hash: "c".repeat(64) }]);
+  });
+
   it("un evento nuevo reemplaza el estado: deportes, fotos y SKUs que ya no vienen", async () => {
     await aplicar(sobre("producto", productoId, datosProducto()));
     await aplicar(
