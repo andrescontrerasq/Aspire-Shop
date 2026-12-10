@@ -13,6 +13,9 @@ const RUTAS = [
   "/carrito",
   "/libro-de-reclamaciones",
   "/privacidad",
+  "/cuenta/ingresar",
+  "/cuenta/registrarse",
+  "/cuenta/olvide-mi-contrasena",
   "/esto-no-existe",
 ];
 

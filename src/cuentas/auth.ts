@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -12,6 +13,7 @@ import {
 import type { EnviadorDeCorreo, MensajeCorreo } from "@/correo/enviador";
 import type { ConfigCuentas } from "./configuracion";
 import { errorDeContrasena, LARGO_MAXIMO, LARGO_MINIMO } from "./contrasena";
+import { contextoDeRegistro, registrarConsentimientosDeAlta } from "./consentimientos";
 import { claveDeCorreo, registrarIntento } from "./limite-intentos";
 
 // Cuentas de clientes con Better Auth (ADR 0007). Todo lo que decide la tienda está aquí: sesión
@@ -150,6 +152,31 @@ export function crearAuth(config: ConfigCuentas, db: BaseDeDatos) {
           }
         }
       }),
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          // Todo registro lleva su consentimiento (Ley 29733): sin el contexto que fija la acción de
+          // registro no se crea la cuenta. Si el consentimiento no se puede guardar, tampoco queda
+          // una cuenta sin él.
+          before: async () => {
+            await Promise.resolve();
+            if (!contextoDeRegistro.getStore()) {
+              throw new APIError("FORBIDDEN", { message: "Registro no permitido." });
+            }
+          },
+          after: async (usuario) => {
+            const contexto = contextoDeRegistro.getStore();
+            try {
+              if (!contexto) throw new Error("Sin contexto de registro");
+              await registrarConsentimientosDeAlta(db, usuario.id, contexto);
+            } catch (error) {
+              await db.delete(clientesWeb).where(eq(clientesWeb.id, usuario.id));
+              throw error;
+            }
+          },
+        },
+      },
     },
     plugins: [nextCookies()],
   });
