@@ -28,6 +28,7 @@
     "reconciliar": "tsx src/reconciliacion/reconciliar-cli.ts"
   },
   "dependencies": {
+    "better-auth": "catalog:",
     "decimal.js": "catalog:",
     "drizzle-orm": "catalog:",
     "next": "catalog:",

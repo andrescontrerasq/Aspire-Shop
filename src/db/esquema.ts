@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   date,
+  index,
   integer,
   jsonb,
   numeric,
@@ -227,3 +228,79 @@ export const reconciliaciones = pgTable(
     ),
   ],
 );
+
+// Cuentas de clientes (ADR 0007, W4). Las claves de las propiedades (`emailVerified`, `userId`…) son
+// las que Better Auth espera; los nombres de tablas y columnas en la base van en español. Las
+// contraseñas viven solo como hash en `cuentasAcceso.password`; nunca se guardan ni se registran
+// en claro. Los datos personales de la cliente (direcciones, consentimientos) van en tablas aparte.
+
+export const clientesWeb = pgTable("clientes_web", {
+  id: text("id").primaryKey(),
+  name: text("nombre").notNull(),
+  email: text("correo").notNull().unique(),
+  emailVerified: boolean("correo_verificado").notNull().default(false),
+  image: text("imagen"),
+  createdAt: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const sesionesWeb = pgTable(
+  "sesiones_web",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expira_en", { withTimezone: true }).notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+    ipAddress: text("ip"),
+    userAgent: text("agente"),
+    userId: text("cliente_id")
+      .notNull()
+      .references(() => clientesWeb.id, { onDelete: "cascade" }),
+  },
+  (tabla) => [index("sesiones_web_cliente_idx").on(tabla.userId)],
+);
+
+export const cuentasAcceso = pgTable(
+  "cuentas_acceso",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("cuenta_id").notNull(),
+    providerId: text("proveedor").notNull(),
+    userId: text("cliente_id")
+      .notNull()
+      .references(() => clientesWeb.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expira_en", { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expira_en", { withTimezone: true }),
+    scope: text("alcance"),
+    password: text("clave_hash"),
+    createdAt: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabla) => [index("cuentas_acceso_cliente_idx").on(tabla.userId)],
+);
+
+// Enlaces de verificación de correo y de recuperación de contraseña (un solo uso, vida corta).
+export const verificaciones = pgTable(
+  "verificaciones",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identificador").notNull(),
+    value: text("valor").notNull(),
+    expiresAt: timestamp("expira_en", { withTimezone: true }).notNull(),
+    createdAt: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabla) => [index("verificaciones_identificador_idx").on(tabla.identifier)],
+);
+
+// Contadores del límite de intentos de Better Auth (ADR 0004: límites en login y registro).
+export const limitesAuth = pgTable("limites_auth", {
+  id: text("id").primaryKey(),
+  key: text("clave").notNull().unique(),
+  count: integer("conteo").notNull(),
+  lastRequest: bigint("ultima_solicitud", { mode: "number" }).notNull(),
+});
