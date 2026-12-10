@@ -5,6 +5,7 @@ import {
   respuestaCancelacion,
   respuestaDisponibilidad,
   respuestaPedidoCreado,
+  respuestaReconciliacion,
   solicitudDisponibilidad,
   solicitudPedido,
   solicitudReconciliacion,
@@ -224,6 +225,14 @@ describe("errores de la API (sección 5.1 y 5.3)", () => {
     "sin_almacen_unico",
     "clave_reutilizada",
     "cupon_invalido",
+    "sku_no_disponible",
+    "no_autorizado",
+    "limite_excedido",
+    "solicitud_invalida",
+    "cuerpo_muy_grande",
+    "tiempo_agotado",
+    "no_encontrado",
+    "error_interno",
   ])("acepta el código %s", (error) => {
     expect(errorApi.safeParse({ error, ...base }).success).toBe(true);
   });
@@ -316,5 +325,17 @@ describe("POST /v1/reconciliacion (sección 8)", () => {
       solicitudReconciliacion.safeParse({ ...ok, detalle: [{ sku_id: UUID_B }] }).success,
     ).toBe(false);
     expect(solicitudReconciliacion.safeParse({ ...ok, correo: "a@b.com" }).success).toBe(false);
+  });
+
+  it("la respuesta dice si se registró o ya estaba, sin nada de más", () => {
+    expect(respuestaReconciliacion.safeParse({ id: UUID_B, estado: "registrado" }).success).toBe(
+      true,
+    );
+    expect(respuestaReconciliacion.safeParse({ id: UUID_B, estado: "ya_registrado" }).success).toBe(
+      true,
+    );
+    expect(
+      respuestaReconciliacion.safeParse({ id: UUID_B, estado: "registrado", token: "x" }).success,
+    ).toBe(false);
   });
 });

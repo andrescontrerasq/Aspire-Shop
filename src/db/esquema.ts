@@ -2,12 +2,15 @@ import {
   bigint,
   boolean,
   check,
+  date,
   integer,
+  jsonb,
   numeric,
   pgTable,
   primaryKey,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
@@ -158,19 +161,25 @@ export const skus = pgTable("skus", {
   activo: boolean("activo").notNull(),
 });
 
+// Una foto principal por producto y color; `color_id` nulo es la foto del producto sin color (un
+// balón). Dos nulos chocan entre sí (`nulls not distinct`): un producto sin color tiene una sola.
 export const fotosPrincipales = pgTable(
   "fotos_principales",
   {
     productoId: uuid("producto_id")
       .notNull()
       .references(() => productos.id, { onDelete: "cascade" }),
-    colorId: uuid("color_id").notNull(),
+    colorId: uuid("color_id"),
     fotoId: uuid("foto_id").notNull(),
     hash: text("hash").notNull(),
     ancho: integer("ancho").notNull(),
     alto: integer("alto").notNull(),
   },
-  (tabla) => [primaryKey({ columns: [tabla.productoId, tabla.colorId] })],
+  (tabla) => [
+    unique("fotos_principales_producto_color")
+      .on(tabla.productoId, tabla.colorId)
+      .nullsNotDistinct(),
+  ],
 );
 
 // Precio y disponibilidad van por SKU y SIN clave foránea: el evento puede llegar antes que el
@@ -194,6 +203,27 @@ export const disponibilidadSku = pgTable(
     check(
       "disponibilidad_sku_nivel_valido",
       sql`${tabla.nivel} in ('disponible', 'ultimas', 'agotado')`,
+    ),
+  ],
+);
+
+// Corridas de la reconciliación nocturna (spec tienda.md, sección 8): cuántas diferencias corrigió
+// por tipo y si el ERP recibió el informe. Solo conteos: ni ids ni datos.
+export const reconciliaciones = pgTable(
+  "reconciliaciones",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** El día en Lima de la corrida. */
+    fecha: date("fecha", { mode: "string" }).notNull(),
+    corrioEn: timestamp("corrio_en", { withTimezone: true }).notNull(),
+    terminadoEn: timestamp("terminado_en", { withTimezone: true }).notNull(),
+    diferencias: jsonb("diferencias").$type<Record<string, number>>().notNull(),
+    informe: text("informe").notNull(),
+  },
+  (tabla) => [
+    check(
+      "reconciliaciones_informe_valido",
+      sql`${tabla.informe} in ('registrado', 'ya_registrado', 'no_informado')`,
     ),
   ],
 );

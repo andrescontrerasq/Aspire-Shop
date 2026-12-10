@@ -205,3 +205,52 @@ describe("leerEntorno: contacto público", () => {
     expect(mensaje).not.toContain(valor);
   });
 });
+
+describe("leerEntorno: API del ERP", () => {
+  const token = `asp_${"x".repeat(43)}`;
+
+  it("son opcionales (sin ellas no se reconcilia)", () => {
+    const entorno = leerEntorno(valido);
+    expect(entorno.ERP_API_URL).toBeUndefined();
+    expect(entorno.ERP_API_TOKEN).toBeUndefined();
+  });
+
+  it("acepta https y un token largo", () => {
+    const entorno = leerEntorno({
+      ...valido,
+      ERP_API_URL: "https://erp.example.pe",
+      ERP_API_TOKEN: token,
+    });
+    expect(entorno.ERP_API_URL).toBe("https://erp.example.pe");
+    expect(entorno.ERP_API_TOKEN).toBe(token);
+  });
+
+  it("permite http hacia localhost solo fuera de producción", () => {
+    const local = { ...valido, ERP_API_URL: "http://localhost:3200" };
+    expect(leerEntorno({ ...local, NODE_ENV: "development" }).ERP_API_URL).toBe(
+      "http://localhost:3200",
+    );
+    expect(() => leerEntorno(local)).toThrow(/ERP_API_URL/);
+    expect(() =>
+      leerEntorno({ ...valido, NODE_ENV: "development", ERP_API_URL: "http://erp.example.pe" }),
+    ).toThrow(/ERP_API_URL/);
+  });
+
+  it("rechaza usuario y clave en la URL", () => {
+    expect(() =>
+      leerEntorno({ ...valido, ERP_API_URL: "https://yo:clave@erp.example.pe" }),
+    ).toThrow(/ERP_API_URL/);
+  });
+
+  it("rechaza un token corto sin mostrarlo", () => {
+    const corto = "asp_corto";
+    let mensaje = "";
+    try {
+      leerEntorno({ ...valido, ERP_API_TOKEN: corto });
+    } catch (error) {
+      mensaje = String(error);
+    }
+    expect(mensaje).toMatch(/ERP_API_TOKEN/);
+    expect(mensaje).not.toContain(corto);
+  });
+});

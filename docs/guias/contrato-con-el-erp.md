@@ -20,7 +20,7 @@ El ERP manda: la tienda no decide precio ni stock; el ERP los confirma y reserva
 - Los pedidos llevan clave de idempotencia; un reintento no duplica.
 - Cliente único por documento (DNI o RUC); lo resuelve el ERP.
 - Costos y márgenes jamás aparecen; si llegan, es error del contrato.
-- Reconciliación nocturna de catálogo, precios y disponibilidad (W3).
+- Reconciliación nocturna de catálogo, precios y disponibilidad (W3): `pnpm reconciliar`, ver [reconciliacion.md](reconciliacion.md).
 
 ## Paridad del contrato
 

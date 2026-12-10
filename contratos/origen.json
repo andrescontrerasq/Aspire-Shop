@@ -1,20 +1,20 @@
 {
   "origen": "Aspire-ERP/packages/contratos/src",
-  "commitErp": "3a21a6bc878d6066593884f3b285b6b13a1164c2",
-  "copiadoEn": "2026-11-29T18:15:00.198Z",
+  "commitErp": "0e786b7408640d73f9cb8dfa998ccb0cae3f1e99",
+  "copiadoEn": "2026-12-10T02:15:33.307Z",
   "archivos": {
-    "api.test.ts": "3b4bb1c954ff9c6e9370191d0d75fe7b2c7ed6f8ac58dae59951f202600524b0",
-    "api.ts": "568c9e861d779bdbc0ed3183f58b90e72565494e9ebc67ff4308a940dd34ae5f",
+    "api.test.ts": "6b6e469a23730cc4e26f7ac2c6527f39c12fb66e4dd035a7aa1688e25d45a1c0",
+    "api.ts": "47e52f25082eb7493a4fae517acf0efbad7cddc90b3918efa2b3c960937f269a",
     "comunes.test.ts": "70f8389e3f47fb12a3a56770a0401aed2300b40ca74f497d9b7e530a99abe672",
     "comunes.ts": "2bd648068978e62dc0234618b390e55c94b07c4126da8d0beae7f91d6f89cd49",
-    "eventos.test.ts": "27f7d3e8175bb7616e80ea833e7c2ac50ef6dac9a2153bd64f50cec117e931a2",
-    "eventos.ts": "b29ac94395b504d3d9e351c7223c2a7556249b1131a33a8276ad8e5b0a4fc15b",
+    "eventos.test.ts": "6bbbfa9c9a184d0707772a47733dec3ccb8e7397b4deac090034556ea89a2bd8",
+    "eventos.ts": "72b05e79b214628a173c719c9e03f9cc62ad785b3613b94db0b06ea98286dd12",
     "firma.test.ts": "f0b91f4504d1def589e9354074567cbd3004e08695748322644811f19e955b9f",
     "firma.ts": "e8a58f18d5276a0758fd64a7bcab81efcce51dc4800f1304330067f237f5d93b",
     "fixtures.ts": "47bf16815a7ee69884796bc3f0050b6caacd8bff1a98a16f468a4820d5261404",
-    "index.ts": "3cb5e68f21a46b009ab2627c4f16f571ac0db26aa5aa008ac966f0a6de3d0ce4",
+    "index.ts": "c8aabb9ed53174734c78edaa5db23fd0e349122a6bc2e56dac6ee44e272fa2c8",
     "lote.test.ts": "512746bffbdb552c4f3d6e6cc6650ecde808fa7b0b775370fbabd618a99f9f34",
     "lote.ts": "420789e4bece0e25725a9459aa3ef954a0a18b13304fcf3b146de83ec799f4e1",
-    "sin-costos.test.ts": "da022a9f59fc3531552a3e5ffb7be3322e0c6746973a48c9e08df6e3fa476820"
+    "sin-costos.test.ts": "4e5266a76d3e57ad766973d38b427a9de4872b7cea96f6b3667c05bfb1d6917b"
   }
 }
