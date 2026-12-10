@@ -66,3 +66,14 @@ Restricciones:
   - Integración: límites por IP y por correo, rotación de sesión, enlace de un solo uso, cierre de las demás sesiones al cambiar la contraseña y aislamiento entre cuentas.
   - e2e: registro, verificación, ingreso, cierre y recuperación; cookies con sus atributos; mensajes iguales exista o no la cuenta.
 - Pendiente de decisión posterior: inicio de sesión social, verificación en dos pasos para clientes y vinculación con el historial de compras de tienda física (W8, con código al correo o WhatsApp que ya tiene el ERP).
+
+## Precisiones al implementar (2026-12-09, entrega 3a)
+
+Verificadas con Better Auth 1.7.30 y pruebas de integración; no cambian la decisión.
+
+- **Prefijo de la cookie:** en producción la biblioteca usa `__Secure-` (con `Secure`, `HttpOnly` y `SameSite=Lax`), no `__Host-`. Se acepta: protege igual contra cookies puestas desde subdominios inseguros en lo que importa aquí.
+- **Sesión:** vence a los **7 días sin uso** y se renueva como máximo una vez al día. El **tope absoluto** (30 días desde el ingreso) no lo trae la biblioteca; se comprueba en el ayudante que lee la sesión (entrega 3b).
+- **Habilitación de las cuentas:** si falta `AUTH_SECRETO` o el correo no está configurado (en producción, sin Resend), las cuentas **no se habilitan** y el error nombra la variable; el resto de la tienda (catálogo, carrito) sigue funcionando. Sustituye a «la aplicación no arranca» para no tumbar la tienda por un problema de correo.
+- **IP del visitante:** Better Auth toma la primera IP de `x-forwarded-for`, que el visitante puede falsear. La ruta de Next calculará la IP con `ipDelVisitante` (proxies de confianza, contando desde la derecha) y la pasará en la cabecera interna `x-ip-cliente`, que sobrescribe lo que mande el visitante (entrega 3b).
+- **Límite por correo:** propio, en la tabla `limites_auth`, con un hash del correo (la tabla no guarda correos). El límite por IP es el de la biblioteca, en la misma tabla.
+- **Verificación de correo:** el enlace es un token firmado con vencimiento de 1 hora. Reusarlo no abre sesión ni cambia nada. El enlace de **recuperación** sí es de un solo uso.

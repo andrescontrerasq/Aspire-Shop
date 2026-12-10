@@ -52,6 +52,13 @@ const esquema = z
         .min(32, "debe tener al menos 32 caracteres")
         .regex(/^\S+$/, "no debe tener espacios"),
     ),
+    // Cuentas de clientes (ADR 0007). El secreto firma cookies y enlaces; el correo sale por Resend o,
+    // solo fuera de producción, por un simulador. Si falta algo en producción, las cuentas no se
+    // habilitan (ver `configurarCuentas`); el resto de la tienda sigue funcionando.
+    AUTH_SECRETO: secretoOpcional,
+    CORREO_PROVEEDOR: z.enum(["simulador", "resend"]).default("simulador"),
+    RESEND_API_KEY: textoOpcional(z.string().regex(/^\S+$/, "no debe tener espacios")),
+    CORREO_REMITENTE: textoOpcional(z.string().max(200)),
     // Cuántos proxies de confianza hay delante (Caddy = 1; con un CDN delante de Caddy = 2). La IP
     // del visitante se toma de `x-forwarded-for` contando desde la derecha.
     PROXIES_CONFIABLES: entero(1, 1, 5),

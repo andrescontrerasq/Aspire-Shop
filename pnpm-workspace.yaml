@@ -18,6 +18,8 @@ catalog:
   "@eslint/js": ^9.39.5
   "@playwright/test": ^1.65.0
   "@tailwindcss/postcss": ^4.3.5
+  # Autenticación de clientes (ADR 0007). Versión exacta: es código de seguridad.
+  better-auth: 1.7.30
   "@types/node": ^26.6.6
   "@types/react": ^19.3.0
   "@types/react-dom": ^19.3.0
