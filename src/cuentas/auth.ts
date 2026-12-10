@@ -103,6 +103,11 @@ export function crearAuth(config: ConfigCuentas, db: BaseDeDatos) {
         return Promise.resolve();
       },
     },
+    user: {
+      // Eliminar la cuenta exige la contraseña. Solo se llama desde la acción del servidor (la ruta
+      // pública no lo expone). Los datos de la cliente se borran en cascada.
+      deleteUser: { enabled: true },
+    },
     session: {
       // Inactividad: la sesión vence a los 7 días sin uso y se renueva como máximo una vez al día.
       expiresIn: 7 * SEGUNDOS_DIA,

@@ -12,6 +12,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
@@ -326,4 +327,49 @@ export const consentimientos = pgTable(
       sql`${tabla.finalidad} in ('privacidad', 'contacto_comercial')`,
     ),
   ],
+);
+
+// Direcciones de entrega de la cuenta (W4, entrega 4). Siempre se leen y escriben con el id de la
+// cliente que sale de la sesión; nunca con un id que venga del formulario. Como máximo una
+// predeterminada por cliente, garantizado por el índice parcial.
+export const direcciones = pgTable(
+  "direcciones",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: text("cliente_id")
+      .notNull()
+      .references(() => clientesWeb.id, { onDelete: "cascade" }),
+    destinatario: text("destinatario").notNull(),
+    linea: text("linea").notNull(),
+    referencia: text("referencia"),
+    distrito: text("distrito").notNull(),
+    provincia: text("provincia").notNull(),
+    departamento: text("departamento").notNull(),
+    telefono: text("telefono").notNull(),
+    predeterminada: boolean("predeterminada").notNull().default(false),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+    actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabla) => [
+    index("direcciones_cliente_idx").on(tabla.clienteId),
+    uniqueIndex("direcciones_una_predeterminada_idx")
+      .on(tabla.clienteId)
+      .where(sql`${tabla.predeterminada}`),
+  ],
+);
+
+// Documento de la cliente (DNI o RUC), que se pide al comprar o desde el perfil. No es único: el
+// DNI no es un secreto y una restricción permitiría reservarlo a nombre de otra persona. La
+// vinculación con las compras de tienda física exige verificar la identidad (W8).
+export const perfilesCliente = pgTable(
+  "perfiles_cliente",
+  {
+    clienteId: text("cliente_id")
+      .primaryKey()
+      .references(() => clientesWeb.id, { onDelete: "cascade" }),
+    tipoDocumento: text("tipo_documento").notNull(),
+    numeroDocumento: text("numero_documento").notNull(),
+    actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabla) => [check("perfiles_cliente_tipo_valido", sql`${tabla.tipoDocumento} in ('dni', 'ruc')`)],
 );

@@ -433,3 +433,33 @@ describe("consentimientos al registrarse", () => {
     expect(await contar(sql`select count(*)::int as n from clientes_web`)).toBe(0);
   });
 });
+
+describe("eliminar la cuenta", () => {
+  it("con la contraseña correcta borra la cuenta y todos sus datos; con otra, no", async () => {
+    const ctx = montar();
+    await registrar(ctx);
+    await verificarCorreo(ctx);
+    const ingreso = await post(ctx.auth, "/sign-in/email", {
+      email: "ana@example.com",
+      password: CONTRASENA,
+    });
+    const cabeceras = new Headers({ cookie: cookieDe(ingreso), [CABECERA_IP]: nuevaIp() });
+
+    await expect(
+      ctx.auth.api.deleteUser({ headers: cabeceras, body: { password: "otra clave equivocada" } }),
+    ).rejects.toThrow();
+    const sigue = await db.execute(sql`select count(*)::int as n from clientes_web`);
+    expect(sigue[0]!.n).toBe(1);
+
+    await ctx.auth.api.deleteUser({ headers: cabeceras, body: { password: CONTRASENA } });
+    for (const tabla of ["clientes_web", "sesiones_web", "cuentas_acceso", "consentimientos"]) {
+      const r = await db.execute<{ n: number }>(sql.raw(`select count(*)::int as n from ${tabla}`));
+      expect(r[0]!.n).toBe(0);
+    }
+    const otraVez = await post(ctx.auth, "/sign-in/email", {
+      email: "ana@example.com",
+      password: CONTRASENA,
+    });
+    expect(otraVez.status).toBe(401);
+  });
+});
