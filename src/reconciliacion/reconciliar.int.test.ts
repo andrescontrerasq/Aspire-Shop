@@ -159,8 +159,9 @@ describe("reconciliar", () => {
   });
 
   it("oculta lo que el ERP ya no publica y lo cuenta una sola vez", async () => {
-    const vigentes = [producto(A.id, "A", A.sku), precio(A.sku, "59.90")];
+    // Lo huérfano es más viejo que la instantánea (versiones de una sola secuencia del ERP).
     const huerfanos = [producto(B.id, "B", B.sku), precio(B.sku, "89.90"), nivel(B.sku, "agotado")];
+    const vigentes = [producto(A.id, "A", A.sku), precio(A.sku, "59.90")];
     for (const e of [...vigentes, ...huerfanos]) await recibir(e);
 
     const primera = erpFalso(vigentes);
@@ -207,8 +208,8 @@ describe("reconciliar", () => {
   });
 
   it("no oculta lo que llegó en vivo con una versión más nueva que la instantánea", async () => {
-    const enVivo = producto(B.id, "B", B.sku, true);
     const instantanea = [producto(A.id, "A", A.sku, true)];
+    const enVivo = producto(B.id, "B", B.sku, true);
     await recibir(instantanea[0] as Evento);
     await recibir(enVivo); // versión mayor que todo lo de la instantánea
     await reconciliar(db, erpFalso(instantanea).cliente, { ahora });
