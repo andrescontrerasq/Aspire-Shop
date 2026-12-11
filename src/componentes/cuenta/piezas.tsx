@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import type { EstadoCuenta } from "@/cuentas/estado";
 
@@ -79,5 +80,14 @@ export function Avisos({ estado }: { estado: EstadoCuenta }) {
         </div>
       ) : null}
     </>
+  );
+}
+
+/** Enlace de regreso al resumen de la cuenta. */
+export function VolverACuenta() {
+  return (
+    <Link href="/cuenta" prefetch={false} className={`${ENLACE} mb-5 inline-block text-sm`}>
+      ← Mi cuenta
+    </Link>
   );
 }

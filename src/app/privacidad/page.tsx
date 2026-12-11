@@ -6,7 +6,7 @@ import { entorno } from "@/config/servidor";
 import { datosDeLaEmpresa } from "@/legal/empresa";
 
 // BORRADOR para revisión manual (PR): el texto describe lo que la tienda hace hoy y debe revisarlo
-// un abogado antes de publicar. Se actualiza cuando lleguen cuentas, pedidos y pagos (W4 a W6).
+// un abogado antes de publicar. Actualizada con las cuentas de clientes (W4); falta cuando lleguen pedidos y pagos (W5 y W6).
 
 export const metadata: Metadata = {
   title: "Política de privacidad",
@@ -62,8 +62,14 @@ export default function PaginaPrivacidad() {
               o queja. Si eres menor de edad, también el nombre de tu padre, madre o apoderado.
             </li>
             <li>
-              <strong>Cuando habilitemos cuentas y compras:</strong> documento, nombre, correo,
-              teléfono y, si pides despacho, tu dirección. Esta política se actualizará antes.
+              <strong>Tu cuenta:</strong> nombre, correo y contraseña (la guardamos cifrada, nunca
+              en claro). Si quieres, también tu documento (DNI o RUC) y tus direcciones de entrega
+              con un celular de contacto. Registramos cuándo aceptaste esta política y si aceptaste
+              recibir ofertas.
+            </li>
+            <li>
+              <strong>Cuando habilitemos las compras:</strong> los datos del pedido. Esta política
+              se actualizará antes.
             </li>
           </ul>
           <p>
@@ -74,9 +80,11 @@ export default function PaginaPrivacidad() {
 
         <Seccion titulo="Para qué los usamos">
           <p>
-            Usamos tus datos para atender tu reclamo o queja y responderte, y para cumplir las
-            obligaciones que la ley nos impone. No los usamos para publicidad y no los vendemos.
-            Para cada uso distinto te pediremos tu consentimiento de forma expresa.
+            Usamos tus datos para atender tu reclamo o queja y responderte, para crear y mantener tu
+            cuenta, y para cumplir las obligaciones que la ley nos impone. Solo te escribimos para
+            ofrecerte novedades si marcaste esa opción, y puedes retirarla cuando quieras desde «Mi
+            cuenta». No los usamos para publicidad y no los vendemos. Para cada uso distinto te
+            pediremos tu consentimiento de forma expresa.
           </p>
         </Seccion>
 
@@ -104,7 +112,9 @@ export default function PaginaPrivacidad() {
         <Seccion titulo="Cuánto tiempo los conservamos">
           <p>
             Conservamos los datos de un reclamo el tiempo que exija la normativa de protección al
-            consumidor y, pasado ese plazo, los eliminamos o anonimizamos.
+            consumidor y, pasado ese plazo, los eliminamos o anonimizamos. Los datos de tu cuenta
+            los conservamos mientras la tengas; si la eliminas desde «Mi cuenta», se borran tus
+            datos, tus direcciones y tus preferencias.
           </p>
         </Seccion>
 

@@ -8,16 +8,20 @@ import { MENSAJE_NO_DISPONIBLE } from "@/cuentas/mensajes";
 export function MarcoCuenta({
   titulo,
   aviso,
+  ancho = "angosto",
   children,
 }: {
   titulo: string;
   aviso?: string | null;
+  ancho?: "angosto" | "medio";
   children: ReactNode;
 }) {
   const disponible = cuentasDisponibles();
   return (
     <MarcoPagina>
-      <div className="mx-auto max-w-md px-4 py-8 sm:px-8 lg:py-12">
+      <div
+        className={`mx-auto px-4 py-8 sm:px-8 lg:py-12 ${ancho === "medio" ? "max-w-2xl" : "max-w-md"}`}
+      >
         <h1 className="mb-5 font-display text-3xl font-bold text-aspire-azul">{titulo}</h1>
         {aviso ? (
           <p
