@@ -159,3 +159,16 @@ export async function marcarPredeterminada(
     return true;
   });
 }
+
+/** Una dirección propia, o `null` si no existe o es de otra cliente. */
+export async function obtenerDireccion(
+  db: BaseDeDatos,
+  clienteId: string,
+  id: string,
+): Promise<Direccion | null> {
+  const [fila] = await db
+    .select()
+    .from(direcciones)
+    .where(and(eq(direcciones.id, id), eq(direcciones.clienteId, clienteId)));
+  return fila ?? null;
+}

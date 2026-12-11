@@ -8,6 +8,7 @@ import {
   listarDirecciones,
   MAX_DIRECCIONES,
   marcarPredeterminada,
+  obtenerDireccion,
 } from "./direcciones";
 import { esquemaDireccion } from "./direccion";
 
@@ -151,6 +152,14 @@ describe("aislamiento entre cuentas", () => {
     expect(luis).toHaveLength(2);
     expect(luis.map((d) => d.linea)).not.toContain("Hackeada 999");
     expect(luis[0]!.id).toBe(ajena);
+  });
+
+  it("obtenerDireccion devuelve la propia y null para la de otra o una inexistente", async () => {
+    await crearDireccion(db, "luis", datos({ linea: "Casa de Luis 200" }));
+    const [ajena] = await listarDirecciones(db, "luis");
+    expect(await obtenerDireccion(db, "luis", ajena!.id)).not.toBeNull();
+    expect(await obtenerDireccion(db, "ana", ajena!.id)).toBeNull();
+    expect(await obtenerDireccion(db, "luis", "00000000-0000-4000-8000-000000000000")).toBeNull();
   });
 
   it("los límites son por cliente", async () => {
