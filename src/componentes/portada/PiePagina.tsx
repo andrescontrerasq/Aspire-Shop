@@ -4,8 +4,8 @@ import { entorno } from "@/config/servidor";
 import { contactoDeLaTienda, enlaceWhatsApp } from "@/contacto/contacto";
 import { datosDeLaEmpresa } from "@/legal/empresa";
 
-// Algunas páginas enlazadas aún no existen (ayuda y tiendas). Privacidad y el Libro de
-// Reclamaciones (obligatorio en Perú) ya están.
+// Las páginas de ayuda y tiendas son borradores con datos «por confirmar». El Libro de
+// Reclamaciones es obligatorio en Perú.
 const COLUMNAS = [
   {
     titulo: "Ayuda",
@@ -19,6 +19,7 @@ const COLUMNAS = [
     titulo: "Aspire",
     enlaces: [
       { texto: "Nuestras tiendas", ruta: "/tiendas" },
+      { texto: "Términos y condiciones", ruta: "/terminos-y-condiciones", prefetch: true },
       { texto: "Política de privacidad", ruta: "/privacidad", prefetch: true },
       { texto: "Libro de Reclamaciones", ruta: "/libro-de-reclamaciones", prefetch: true },
     ],
