@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { BaseDeDatos } from "@/db/cliente";
-import { fotosPrincipales } from "@/db/esquema";
+import { fotosEnTienda, fotosPrincipales } from "@/db/esquema";
 import { claveDeFoto, type AlmacenDeFotos } from "./almacen";
 import type { ResultadoDescarga } from "./cliente-fotos";
 import { esJpegCompleto } from "./jpeg";
@@ -44,10 +44,19 @@ export async function sincronizarFotos(
     fallidas: 0,
   };
 
+  // Solo lo que está en el almacén se anota como disponible para mostrar.
+  async function anotar(fotoId: string, hash: string): Promise<void> {
+    await deps.db
+      .insert(fotosEnTienda)
+      .values({ fotoId, hash: hash.toLowerCase() })
+      .onConflictDoNothing();
+  }
+
   async function procesar(fotoId: string, hash: string): Promise<void> {
     try {
       const clave = claveDeFoto(fotoId, hash);
       if (await deps.almacen.existe(clave)) {
+        await anotar(fotoId, hash);
         resultado.yaEstaban++;
         return;
       }
@@ -63,6 +72,7 @@ export async function sincronizarFotos(
         return;
       }
       await deps.almacen.guardar(clave, descarga.bytes);
+      await anotar(fotoId, hash);
       resultado.descargadas++;
     } catch {
       resultado.fallidas++;

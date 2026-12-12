@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cambiarCantidadDelCarrito, quitarDelCarrito } from "@/carrito/acciones";
 import { MAX_POR_LINEA, type CarritoResuelto, type LineaResuelta } from "@/carrito/carrito";
 import { hrefProducto, textoNivel } from "@/catalogo/producto";
-import { MarcadorFoto } from "@/componentes/portada/MarcadorFoto";
+import { FotoProducto } from "@/componentes/catalogo/FotoProducto";
 import { textoPrecio } from "@/portada/precio";
 
 // Vista del carrito. Los precios salen del catálogo (copia del ERP) y el ERP los confirma al pagar:
@@ -16,9 +16,12 @@ function Linea({ linea }: { linea: LineaResuelta }) {
   const { producto, sku, cantidad, disponible, subtotal } = linea;
   return (
     <li className="flex gap-4 border-b border-noche-4/20 py-5">
-      <MarcadorFoto
-        texto="Foto"
-        className="size-24 shrink-0 rounded-xl bg-aspire-lavanda p-2 text-xs text-noche-4 sm:size-32"
+      <FotoProducto
+        foto={sku.color.foto}
+        alt=""
+        sizes="128px"
+        className="size-24 shrink-0 rounded-xl sm:size-32"
+        marcador={{ texto: "Foto" }}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-2 text-aspire-noche">
         <h3 className="text-base font-bold">

@@ -12,7 +12,7 @@ import type { NivelDisponibilidad, ProductoCatalogo } from "@/catalogo/tipos";
 import { aTarjeta } from "@/catalogo/tarjeta";
 import { entorno } from "@/config/servidor";
 import { contactoDeLaTienda, enlaceWhatsApp } from "@/contacto/contacto";
-import { MarcadorFoto } from "@/componentes/portada/MarcadorFoto";
+import { FotoProducto } from "./FotoProducto";
 import { TarjetaProducto } from "@/componentes/portada/TarjetaProducto";
 import { precioDesde } from "@/catalogo/producto";
 import { textoPrecio } from "@/portada/precio";
@@ -75,10 +75,16 @@ export function FichaProducto({
       </nav>
 
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-14">
-        <MarcadorFoto
-          texto={`Foto de producto · ${color.nombre}`}
-          detalle="Aquí irá la fotografía profesional"
-          className="aspect-[4/3] rounded-xl bg-aspire-lavanda text-noche-4 sm:aspect-square"
+        <FotoProducto
+          foto={color.foto}
+          alt={`${producto.nombre}, color ${color.nombre}`}
+          sizes="(min-width: 1024px) 50vw, 100vw"
+          prioridad
+          className="aspect-[4/3] rounded-xl sm:aspect-square"
+          marcador={{
+            texto: `Foto de producto · ${color.nombre}`,
+            detalle: "Aquí irá la fotografía profesional",
+          }}
         />
 
         <div className="flex flex-col gap-6 text-aspire-noche">

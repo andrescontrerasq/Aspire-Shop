@@ -373,3 +373,16 @@ export const perfilesCliente = pgTable(
   },
   (tabla) => [check("perfiles_cliente_tipo_valido", sql`${tabla.tipoDocumento} in ('dni', 'ruc')`)],
 );
+
+// Fotos que ya están en el almacén de la tienda (ADR 0008). La llena el sincronizador al guardar o
+// al comprobar que el archivo existe. Las páginas solo muestran una foto si está aquí: sin esto, una
+// foto anunciada por un evento pero aún no descargada saldría como una imagen rota.
+export const fotosEnTienda = pgTable(
+  "fotos_en_tienda",
+  {
+    fotoId: uuid("foto_id").notNull(),
+    hash: text("hash").notNull(),
+    descargadaEn: timestamp("descargada_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabla) => [primaryKey({ columns: [tabla.fotoId, tabla.hash] })],
+);

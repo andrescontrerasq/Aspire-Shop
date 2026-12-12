@@ -18,7 +18,7 @@ const hashDe = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest(
 let carpeta = "";
 beforeEach(async () => {
   carpeta = await mkdtemp(path.join(tmpdir(), "fotos-sync-"));
-  await db.execute(sql`truncate table fotos_principales, productos cascade`);
+  await db.execute(sql`truncate table fotos_principales, fotos_en_tienda, productos cascade`);
 });
 afterEach(async () => {
   await rm(carpeta, { recursive: true, force: true });
@@ -47,6 +47,11 @@ function servidor(fotos: Map<string, ResultadoDescarga>) {
   );
 }
 
+const anotadas = async () =>
+  (await db.execute<{ foto_id: string }>(sql`select foto_id from fotos_en_tienda`)).map(
+    (f) => f.foto_id,
+  );
+
 describe("sincronizarFotos", () => {
   it("descarga las que faltan, las guarda con su clave y no repite lo que ya está", async () => {
     const a = await foto(jpeg(1));
@@ -70,6 +75,25 @@ describe("sincronizarFotos", () => {
     const otraVez = await sincronizarFotos({ db, almacen, descargar });
     expect(otraVez).toEqual({ descargadas: 0, yaEstaban: 2, noEncontradas: 0, fallidas: 0 });
     expect(descargar).toHaveBeenCalledTimes(2);
+  });
+
+  it("solo anota como disponibles las que están en el almacén (las descargadas y las que ya estaban)", async () => {
+    const nueva = await foto(jpeg(10));
+    const previa = await foto(jpeg(11));
+    const rota = await foto(jpeg(12));
+    const almacen = crearAlmacenDeCarpeta(carpeta);
+    await almacen.guardar(claveDeFoto(previa.fotoId, previa.hash), previa.bytes);
+    const descargar = servidor(
+      new Map<string, ResultadoDescarga>([
+        [nueva.fotoId, { ok: true, bytes: nueva.bytes }],
+        [rota.fotoId, { ok: false, motivo: "error" }],
+      ]),
+    );
+    await sincronizarFotos({ db, almacen, descargar });
+    expect((await anotadas()).sort()).toEqual([nueva.fotoId, previa.fotoId].sort());
+    // Repetir no duplica ni falla.
+    await sincronizarFotos({ db, almacen, descargar });
+    expect(await anotadas()).toHaveLength(2);
   });
 
   it("si el hash no coincide con lo descargado, no lo guarda", async () => {

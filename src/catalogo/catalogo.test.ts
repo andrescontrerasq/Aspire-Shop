@@ -242,3 +242,69 @@ describe("armarCatalogo", () => {
     expect(armarCatalogo(orden, AHORA).productos.map((p) => p.codigo)).toEqual(["A-1", "B-2"]);
   });
 });
+
+describe("armarCatalogo: fotos principales", () => {
+  const ID_ROJO = "c0000000-0000-4000-8000-0000000000a1";
+  const FOTO_ROJA = "f0000000-0000-4000-8000-0000000000a1";
+  const HASH = "a".repeat(64);
+  const foto = (colorId: string | null, fotoId = FOTO_ROJA) => ({
+    productoId: "p1",
+    colorId,
+    fotoId,
+    hash: HASH,
+    ancho: 1200,
+    alto: 900,
+  });
+
+  function conColores(fotos: DatosCatalogo["fotos"]): DatosCatalogo {
+    const base = datos();
+    return {
+      ...base,
+      skus: base.skus.map((s) => ({ ...s, colorId: s.colorNombre === "Rojo" ? ID_ROJO : null })),
+      fotos,
+    };
+  }
+
+  it("une la foto al color que corresponde, con su clave de archivo", () => {
+    const rojo = armarCatalogo(conColores([foto(ID_ROJO)]), AHORA).productos[0]!.skus.find(
+      (s) => s.color.nombre === "Rojo",
+    )!;
+    expect(rojo.color.foto).toEqual({ clave: `${FOTO_ROJA}-${HASH}.jpg`, ancho: 1200, alto: 900 });
+  });
+
+  it("sin foto para ese color queda en null (se muestra el marcador)", () => {
+    const skus = armarCatalogo(conColores([]), AHORA).productos[0]!.skus;
+    expect(skus.every((s) => s.color.foto === null)).toBe(true);
+  });
+
+  it("la foto de otro color o de otro producto no se asigna", () => {
+    const otro = foto("c0000000-0000-4000-8000-0000000000b2");
+    const ajena = { ...foto(ID_ROJO), productoId: "otro" };
+    const skus = armarCatalogo(conColores([otro, ajena]), AHORA).productos[0]!.skus;
+    expect(skus.every((s) => !s.color.foto)).toBe(true);
+  });
+
+  it("un producto sin variantes toma la foto sin color", () => {
+    const base = datos();
+    const unico = {
+      ...base,
+      skus: [
+        {
+          id: "s9",
+          productoId: "p1",
+          codigo: "BAL-001",
+          tallaNombre: null,
+          tallaOrden: null,
+          colorId: null,
+          colorNombre: null,
+          colorHex: null,
+          activo: true,
+        },
+      ],
+      fotos: [foto(null)],
+    };
+    const sku = armarCatalogo(unico, AHORA).productos[0]!.skus[0]!;
+    expect(sku.color.nombre).toBe("Único");
+    expect(sku.color.foto?.clave).toBe(`${FOTO_ROJA}-${HASH}.jpg`);
+  });
+});

@@ -1,5 +1,6 @@
 import { Dinero } from "@/dinero/dinero";
-import type { Deporte, NivelDisponibilidad, ProductoCatalogo, Publico, Sku } from "./tipos";
+import { claveDeFoto } from "@/fotos/almacen";
+import type { Deporte, Foto, NivelDisponibilidad, ProductoCatalogo, Publico, Sku } from "./tipos";
 
 // Arma la vista del catálogo (lo que ven las páginas) desde las filas de la copia local. Es pura:
 // no toca la base (eso lo hace `repositorio.ts`), así se prueba sin ella. La tienda no decide nada
@@ -29,9 +30,19 @@ export type DatosCatalogo = {
     codigo: string;
     tallaNombre: string | null;
     tallaOrden: number | null;
+    colorId?: string | null;
     colorNombre: string | null;
     colorHex: string | null;
     activo: boolean;
+  }[];
+  /** Solo fotos ya descargadas. `colorId` nulo es la foto del producto sin color. */
+  fotos?: readonly {
+    productoId: string;
+    colorId: string | null;
+    fotoId: string;
+    hash: string;
+    ancho: number;
+    alto: number;
   }[];
   precios: readonly { skuId: string; precio: string; precioAnterior: string | null }[];
   niveles: readonly { skuId: string; nivel: string }[];
@@ -93,6 +104,14 @@ export function armarCatalogo(datos: DatosCatalogo, ahora: Date = new Date()): C
     (sku) => sku.productoId,
   );
   const deportesDe = agrupar(datos.deportesDeProducto, (d) => d.productoId);
+  const fotos = new Map<string, Foto>();
+  for (const f of datos.fotos ?? []) {
+    fotos.set(`${f.productoId}|${f.colorId ?? ""}`, {
+      clave: claveDeFoto(f.fotoId, f.hash),
+      ancho: f.ancho,
+      alto: f.alto,
+    });
+  }
 
   // Dos deportes con el mismo texto de URL no pueden convivir: gana el primero por nombre e id.
   const slugs = new Map<string, string>();
@@ -121,8 +140,12 @@ export function armarCatalogo(datos: DatosCatalogo, ahora: Date = new Date()): C
               : { nombre: sku.tallaNombre, orden: sku.tallaOrden ?? 0 },
           color:
             sku.colorNombre === null
-              ? COLOR_UNICO
-              : { nombre: sku.colorNombre, hex: sku.colorHex ?? COLOR_UNICO.hex },
+              ? { ...COLOR_UNICO, foto: fotos.get(`${producto.id}|`) ?? null }
+              : {
+                  nombre: sku.colorNombre,
+                  hex: sku.colorHex ?? COLOR_UNICO.hex,
+                  foto: fotos.get(`${producto.id}|${sku.colorId ?? ""}`) ?? null,
+                },
           precio: precio ? Dinero.desde(precio.precio) : null,
           precioAnterior: precio?.precioAnterior ? Dinero.desde(precio.precioAnterior) : null,
           nivel: NIVELES.find((n) => n === nivel) ?? "agotado",
