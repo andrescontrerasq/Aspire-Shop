@@ -59,6 +59,9 @@ const esquema = z
     CORREO_PROVEEDOR: z.enum(["simulador", "resend"]).default("simulador"),
     RESEND_API_KEY: textoOpcional(z.string().regex(/^\S+$/, "no debe tener espacios")),
     CORREO_REMITENTE: textoOpcional(z.string().max(200)),
+    // Fotos de producto descargadas del ERP (ADR 0008). Hoy solo `carpeta`; el bucket llega después.
+    FOTOS_ALMACEN: z.enum(["carpeta"]).default("carpeta"),
+    FOTOS_CARPETA: textoOpcional(z.string().max(300)),
     // Cuántos proxies de confianza hay delante (Caddy = 1; con un CDN delante de Caddy = 2). La IP
     // del visitante se toma de `x-forwarded-for` contando desde la derecha.
     PROXIES_CONFIABLES: entero(1, 1, 5),

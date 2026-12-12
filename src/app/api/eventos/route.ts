@@ -6,6 +6,7 @@ import { leerCuerpoLimitado } from "@/eventos/cuerpo";
 import { aplicarEvento } from "@/catalogo/aplicar";
 import { procesarEvento } from "@/eventos/procesar";
 import { recibirEventos } from "@/eventos/recibir";
+import { sincronizadorDeFotos } from "@/fotos/servidor";
 
 // Receptor de eventos firmados del ERP, en lotes (ADR 0003, spec 4.2 a 4.5). Solo lo llama el ERP.
 
@@ -35,7 +36,15 @@ export async function POST(request: Request) {
       {
         secretos,
         ahora: () => new Date(),
-        procesar: (evento) => procesarEvento(baseDeDatos(), evento, aplicarEvento),
+        procesar: async (evento) => {
+          const estado = await procesarEvento(baseDeDatos(), evento, aplicarEvento);
+          // Un producto nuevo o cambiado puede traer fotos: se bajan en segundo plano, sin hacer
+          // esperar al ERP ni fallar el evento si el ERP o el disco tienen un problema.
+          if (estado === "procesado" && evento.tipo === "producto") {
+            void sincronizadorDeFotos().solicitar();
+          }
+          return estado;
+        },
         registrarRechazo: async (rechazo) => {
           await baseDeDatos().insert(eventosRechazados).values(rechazo);
         },

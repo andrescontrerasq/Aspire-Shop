@@ -10,7 +10,8 @@
 2. Si la tienda no tiene la entidad o tiene una `version` menor, **aplica la del ERP** con los mismos aplicadores que el receptor de eventos. Con una versión igual o mayor no toca nada.
 3. Lo que la tienda muestra y el ERP ya no publica **se oculta**: el producto queda `publicado = false`, la categoría y la marca inactivas, y el precio y el nivel de disponibilidad del SKU se borran. No se toca lo que llegó en vivo con una versión más nueva que la instantánea.
 4. Informa al ERP con `POST /v1/reconciliacion`: `fecha` (el día en Lima), `corrio_en` y cuántas diferencias corrigió por tipo (`producto`, `precio`, `disponibilidad`, `tarifa_envio`). Solo conteos.
-5. Guarda la corrida en la tabla `reconciliaciones` (conteos de los seis tipos y si el ERP recibió el informe).
+5. Después de reconciliar, baja las fotos que falten (ADR 0008) sin que eso cuente como fallo de la reconciliación: `pnpm fotos:sincronizar` hace solo ese paso.
+6. Guarda la corrida en la tabla `reconciliaciones` (conteos de los seis tipos y si el ERP recibió el informe).
 
 Las diferencias de categoría y marca se corrigen igual, pero el contrato no las lleva: quedan solo en `reconciliaciones`.
 

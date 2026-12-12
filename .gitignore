@@ -15,6 +15,9 @@ test-results/
 
 *.log
 
+# Fotos descargadas del ERP en desarrollo
+.datos/
+
 # Manual de marca original (416 MB): solo en local
 docs/marca/marca.pdf
 .DS_Store
