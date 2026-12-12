@@ -9,7 +9,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: new URL(ruta, entorno.SITE_URL).toString(),
       changeFrequency: "daily" as const,
     })),
-    { url: new URL("/privacidad", entorno.SITE_URL).toString(), changeFrequency: "yearly" },
+    ...[
+      "/privacidad",
+      "/terminos-y-condiciones",
+      "/ayuda/envios",
+      "/ayuda/cambios",
+      "/ayuda/tallas",
+      "/tiendas",
+    ].map((ruta) => ({
+      url: new URL(ruta, entorno.SITE_URL).toString(),
+      changeFrequency: "yearly" as const,
+    })),
     {
       url: new URL("/libro-de-reclamaciones", entorno.SITE_URL).toString(),
       changeFrequency: "yearly",

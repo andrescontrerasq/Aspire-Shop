@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
 import { AvisoEmpresa } from "@/componentes/legal/AvisoEmpresa";
+import { SeccionLegal as Seccion } from "@/componentes/legal/PiezasLegales";
 import { MarcoPagina } from "@/componentes/MarcoPagina";
 import { entorno } from "@/config/servidor";
 import { datosDeLaEmpresa } from "@/legal/empresa";
@@ -12,17 +12,6 @@ export const metadata: Metadata = {
   title: "Política de privacidad",
   description: "Cómo Aspire trata tus datos personales, según la Ley 29733.",
 };
-
-function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return (
-    <section className="mb-8">
-      <h2 className="mb-3 font-display text-xl font-bold text-aspire-azul">{titulo}</h2>
-      <div className="flex flex-col gap-3 text-base leading-relaxed text-aspire-noche">
-        {children}
-      </div>
-    </section>
-  );
-}
 
 export default function PaginaPrivacidad() {
   const empresa = datosDeLaEmpresa(entorno);

@@ -72,3 +72,26 @@ test.describe("Libro de Reclamaciones", () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   });
 });
+
+test.describe("términos y páginas de ayuda", () => {
+  const paginas = [
+    { enlace: "Términos y condiciones", ruta: /\/terminos-y-condiciones$/ },
+    { enlace: "Envíos y recojo", ruta: /\/ayuda\/envios$/ },
+    { enlace: "Cambios y devoluciones", ruta: /\/ayuda\/cambios$/ },
+    { enlace: "Guía de tallas", ruta: /\/ayuda\/tallas$/ },
+    { enlace: "Nuestras tiendas", ruta: /\/tiendas$/ },
+  ];
+  for (const { enlace, ruta } of paginas) {
+    test(`«${enlace}» abre desde el pie y no da 404`, async ({ page }) => {
+      await page.goto("/");
+      await page.getByRole("contentinfo").getByRole("link", { name: enlace }).click();
+      await expect(page).toHaveURL(ruta);
+      await expect(page.getByRole("heading", { level: 1, name: enlace })).toBeVisible();
+    });
+  }
+
+  test("lo que depende del negocio queda como «por confirmar», no inventado", async ({ page }) => {
+    await page.goto("/tiendas");
+    await expect(page.getByText("Por confirmar:").first()).toBeVisible();
+  });
+});
