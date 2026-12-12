@@ -1,6 +1,6 @@
 # Estado
 
-**Actualizado:** 2026-11-28 · **Etapa:** W0 cerrada en el ERP; esqueleto técnico listo en local. Falta la W1 del ERP (contratos, `outbox`, `apps/api`) para el catálogo real.
+**Actualizado:** 2026-12-12 · **Etapa:** catálogo, reconciliación, fotos (PR 1 y 2) y cuentas de clientes (W4) hechos en local. Siguen: términos y condiciones, páginas de ayuda y el adaptador de bucket de fotos. La W5 (pedido y reserva) espera a E5 y E5b del ERP.
 
 ## Hecho
 
@@ -19,6 +19,10 @@
 - Maqueta de la portada (PR #3): cabecera con menú plegable en móvil, hero, compra por deporte, lo más buscado, banner de WhatsApp y pie con Libro de Reclamaciones. Datos de ejemplo en `src/portada/ejemplo.ts`, sin precios («Precio por confirmar»), marcadores visibles en vez de fotos.
 - Fotos de producto, PR 1 (ADR 0008): la tienda descarga la foto principal con `GET /v1/fotos/{id}` (JPEG, SHA-256 igual al del evento, hasta 8 MB), la guarda en una carpeta (`FOTOS_CARPETA`, por defecto `./.datos/fotos`) detrás de una interfaz y la sincroniza en segundo plano al llegar un evento `producto`, en la reconciliación nocturna y con `pnpm fotos:sincronizar`. Se muestran en la ficha, las tarjetas y el carrito (PR 2, ruta `/fotos/<id>-<hash>.jpg` con caché inmutable; el catálogo solo une las fotos ya descargadas, tabla `fotos_en_tienda`). Sin foto sigue el marcador. **Falta el adaptador de bucket para producción** (PR 3).
 - Cuentas de clientes, W4 (**revisión manual**): ADR 0007; reglas puras en `src/cuentas` (contraseña, documento, teléfono, dirección, registro); núcleo con Better Auth (`src/cuentas/auth.ts`: verificación de correo, recuperación, sesión en servidor, límites por IP y por correo) y correo detrás de una interfaz con simulador (`src/correo`). Tablas de la migración 0006. Pantallas (entrega 3b): `/cuenta/registrarse`, `/cuenta/ingresar`, `/cuenta/olvide-mi-contrasena`, `/cuenta/nueva-contrasena`, `/cuenta/revisa-tu-correo` y un `/cuenta` mínimo con cierre de sesión; consentimientos en la migración 0007; ruta `/api/auth` acotada a los enlaces del correo. Área «Mi cuenta» (entrega 4): `/cuenta/datos` (nombre, documento DNI/RUC y preferencia de contacto), `/cuenta/direcciones` (alta, edición, predeterminada y eliminar; máximo 10), `/cuenta/eliminar` (con contraseña) y prueba de aislamiento entre cuentas en integración y e2e. La política de privacidad ya describe los datos de la cuenta (versión del texto `2026-12-11`; **falta la revisión legal**). `AUTH_SECRETO` y el correo se configuran en `.env` (ver `.env.example`); en producción hace falta Resend, que espera al dominio.
+- Favicon, icono de Apple e imagen para compartir (`src/app/icon.tsx`, `apple-icon.tsx`, `opengraph-image.tsx`): isotipo y logo blancos oficiales sobre el azul de marca, sin texto añadido. Provisionales hasta tener el logo en SVG.
+- La ficha muestra «También te puede gustar» (hasta 4): mismo deporte primero, mismo público (lo unisex vale para todos), sin repetir el producto. Sin galería ni guía de tallas aún.
+- Accesibilidad: contraste, listas sin `role` que rompa su semántica, encabezados sin saltos y prueba e2e que lo vigila (`e2e/accesibilidad.spec.ts`).
+- Contacto público opcional por entorno (`WHATSAPP_NUMERO`, `INSTAGRAM_URL`, `FACEBOOK_URL`, `TIKTOK_URL`): el pie muestra WhatsApp, redes y los datos de la empresa (`EMPRESA_*`) solo si están completos; los botones de WhatsApp de la ficha y la portada abren el chat con un mensaje escrito. Sin datos, quedan como marcadores y nada se inventa.
 
 ## Pendientes de la maqueta
 
@@ -28,8 +32,10 @@
 
 ## Siguiente
 
-1. Configurar `EVENTOS_SECRETO_ACTUAL` (sin él el receptor responde 503). El contenido de cada tipo de evento espera a `packages/contratos` (W1a, en el ERP).
-2. W2 (catálogo, cuando el ERP entregue la W1): caché de datos con invalidación por eventos del ERP (ADR 0006). Con ella: medir cobertura (ADR 0001) y presupuesto de rendimiento en la CI (ADR 0002).
+1. Términos y condiciones y páginas de ayuda (`/ayuda/envios`, `/ayuda/cambios`, `/ayuda/tallas`, `/tiendas`): textos de negocio por confirmar (cambios y devoluciones, direcciones y horarios, guía de tallas).
+2. Fotos, PR 3: adaptador de bucket para producción (ADR 0008). Solo hace falta al desplegar.
+3. W5 (pedido y reserva): bloqueada hasta que el ERP entregue E5 y E5b; ver [`pendientes-erp.md`](pendientes-erp.md).
+4. Medir cobertura (ADR 0001) y presupuesto de rendimiento en la CI (ADR 0002).
 
 ## Decisiones técnicas tomadas
 
@@ -53,8 +59,3 @@ La lista completa para llevar a una sesión del ERP está en [`pendientes-erp.md
 ## Puertas
 
 No se publica ni se cobra dinero real hasta «E3 → publicar» (ver roadmap del ERP).
-
-- Favicon, icono de Apple e imagen para compartir (`src/app/icon.tsx`, `apple-icon.tsx`, `opengraph-image.tsx`): isotipo y logo blancos oficiales sobre el azul de marca, sin texto añadido. Provisionales hasta tener el logo en SVG.
-- La ficha muestra «También te puede gustar» (hasta 4): mismo deporte primero, mismo público (lo unisex vale para todos), sin repetir el producto. Sin galería ni guía de tallas aún.
-- Accesibilidad: contraste, listas sin `role` que rompa su semántica, encabezados sin saltos y prueba e2e que lo vigila (`e2e/accesibilidad.spec.ts`).
-- Contacto público opcional por entorno (`WHATSAPP_NUMERO`, `INSTAGRAM_URL`, `FACEBOOK_URL`, `TIKTOK_URL`): el pie muestra WhatsApp, redes y los datos de la empresa (`EMPRESA_*`) solo si están completos; los botones de WhatsApp de la ficha y la portada abren el chat con un mensaje escrito. Sin datos, quedan como marcadores y nada se inventa.
