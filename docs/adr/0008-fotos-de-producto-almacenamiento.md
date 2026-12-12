@@ -39,4 +39,5 @@ Restricciones:
 - Si el ERP está apagado, la tienda sigue mostrando el catálogo y las fotos que ya tiene; las que faltan se bajan cuando vuelva.
 - **Revisión manual en el PR:** comunicación con el ERP y entrada externa de archivos.
 - Pruebas: la validación y el almacén (unitarias), el cliente de descarga con un ERP simulado (unitarias), el sincronizador contra PostgreSQL (integración: hash distinto, no-JPEG, 404, fallo parcial, idempotencia) y una prueba de humo del recorrido completo (evento firmado, ERP simulado, archivo en disco).
-- Pendiente: servir las fotos y mostrarlas (PR 2) y el adaptador del bucket (PR 3).
+- **Mostrarlas (PR 2):** la tabla `fotos_en_tienda` anota lo que ya está en el almacén; el catálogo solo une las fotos anotadas, así que nunca sale una imagen rota. La ruta `/fotos/<id>-<hash>.jpg` las sirve con caché inmutable y ETag (404 para cualquier clave que no tenga esa forma exacta), y `next/image` entrega a cada pantalla el tamaño que necesita, con la foto entera sin recortar. Sin foto se sigue mostrando el marcador.
+- Pendiente: el adaptador del bucket (PR 3).

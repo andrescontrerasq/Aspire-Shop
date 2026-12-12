@@ -83,3 +83,52 @@ describe("leerCatalogo (copia local de los eventos del ERP)", () => {
     expect(catalogo.deportes).toEqual([]);
   });
 });
+
+describe("leerCatalogo: fotos principales", () => {
+  const hash = "e".repeat(64);
+
+  async function anunciarFoto(descargada: boolean) {
+    const [producto] = await db.execute<{ id: string; codigo: string }>(
+      sql`select id, codigo from productos where publicado = true order by codigo limit 1`,
+    );
+    const [color] = await db.execute<{ color_id: string }>(
+      sql`select distinct color_id from skus where producto_id = ${producto!.id} and color_id is not null limit 1`,
+    );
+    const fotoId = "f0000000-0000-4000-8000-00000000abcd";
+    await db.execute(sql`delete from fotos_principales where producto_id = ${producto!.id}`);
+    await db.execute(
+      sql`insert into fotos_principales (producto_id, color_id, foto_id, hash, ancho, alto)
+          values (${producto!.id}, ${color?.color_id ?? null}, ${fotoId}, ${hash}, 1200, 1200)`,
+    );
+    await db.execute(sql`delete from fotos_en_tienda`);
+    if (descargada) {
+      await db.execute(
+        sql`insert into fotos_en_tienda (foto_id, hash) values (${fotoId}, ${hash})`,
+      );
+    }
+    return { codigo: producto!.codigo, fotoId };
+  }
+
+  it("una foto anunciada pero aún no descargada no aparece (nunca una imagen rota)", async () => {
+    const { codigo } = await anunciarFoto(false);
+    const producto = (await leerCatalogo(db, AHORA)).productos.find((p) => p.codigo === codigo)!;
+    expect(producto.skus.some((s) => s.color.foto)).toBe(false);
+  });
+
+  it("una foto descargada llega a la vista con su clave de archivo", async () => {
+    const { codigo, fotoId } = await anunciarFoto(true);
+    const producto = (await leerCatalogo(db, AHORA)).productos.find((p) => p.codigo === codigo)!;
+    const conFoto = producto.skus.filter((s) => s.color.foto);
+    expect(conFoto.length).toBeGreaterThan(0);
+    expect(conFoto[0]!.color.foto!.clave).toBe(`${fotoId}-${hash}.jpg`);
+  });
+
+  it("si el hash cambió, la foto vieja descargada ya no vale", async () => {
+    const { codigo, fotoId } = await anunciarFoto(true);
+    await db.execute(
+      sql`update fotos_principales set hash = ${"d".repeat(64)} where foto_id = ${fotoId}`,
+    );
+    const producto = (await leerCatalogo(db, AHORA)).productos.find((p) => p.codigo === codigo)!;
+    expect(producto.skus.some((s) => s.color.foto)).toBe(false);
+  });
+});

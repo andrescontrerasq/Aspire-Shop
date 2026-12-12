@@ -14,7 +14,10 @@ export type Deporte = { slug: DeporteSlug; nombre: string };
 /** A quién va dirigido el producto (evento `producto`, campo `publico`). */
 export type Publico = "hombre" | "mujer" | "nino" | "nina" | "unisex";
 
-export type Color = { nombre: string; hex: string };
+/** Foto principal ya descargada: la `clave` es el nombre del archivo en `/fotos/<clave>`. */
+export type Foto = { clave: string; ancho: number; alto: number };
+
+export type Color = { nombre: string; hex: string; foto?: Foto | null };
 export type Talla = { nombre: string; orden: number };
 
 export type Sku = {

@@ -3,6 +3,7 @@ import { hashPassword } from "better-auth/crypto";
 import { crearConexion } from "../src/db/cliente";
 import { sembrarCatalogoDeEjemplo } from "../src/catalogo/sembrar";
 import { CLIENTE_E2E } from "./datos-cuentas";
+import { prepararFotoDeEjemplo } from "./preparar-fotos";
 
 // Antes de las e2e se siembra el catálogo de ejemplo en la base de pruebas (la misma que usa el
 // servidor de las e2e). Las páginas leen la base: sin esto no habría productos. También se siembra
@@ -12,6 +13,7 @@ export default async function preparar() {
   const { db, cerrar } = crearConexion(url, { maxConexiones: 1 });
   try {
     await sembrarCatalogoDeEjemplo(db);
+    await prepararFotoDeEjemplo(db);
     const hash = await hashPassword(CLIENTE_E2E.contrasena);
     await db.execute(sql`delete from clientes_web where id = ${CLIENTE_E2E.id}`);
     await db.execute(sql`delete from clientes_web where correo = ${CLIENTE_E2E.correo}`);

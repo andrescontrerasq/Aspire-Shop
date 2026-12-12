@@ -1,9 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
+import { CARPETA_FOTOS_E2E } from "./e2e/datos-fotos";
 
 // Las e2e corren contra el build de producción (con su CSP real) 100 puertos más arriba, para
 // no chocar con un `pnpm dev` encendido. Mismo criterio que el ERP (ERP-0014).
 const puerto = Number(process.env.PORT ?? 3010) + 100;
 const url = `http://localhost:${puerto}`;
+
+// El servidor y la preparación de las e2e usan la misma carpeta de fotos.
+process.env.FOTOS_CARPETA = CARPETA_FOTOS_E2E;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -32,6 +36,7 @@ export default defineConfig({
     env: {
       SITE_URL: url,
       SITE_INDEXABLE: "false",
+      FOTOS_CARPETA: CARPETA_FOTOS_E2E,
       DATABASE_URL: process.env.DATABASE_URL ?? "postgres://tienda:sin-uso@localhost:5433/tienda",
       // Las pruebas envían varios reclamos desde la misma IP (escritorio y móvil): sin esto el
       // límite de 3 por minuto devolvería 429.

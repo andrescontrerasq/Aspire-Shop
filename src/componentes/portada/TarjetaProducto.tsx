@@ -2,7 +2,7 @@ import Link from "next/link";
 import { hrefProducto, type Seleccion } from "@/catalogo/producto";
 import type { ProductoDestacado } from "@/catalogo/tarjeta";
 import { textoPrecio } from "@/portada/precio";
-import { MarcadorFoto } from "./MarcadorFoto";
+import { FotoProducto } from "@/componentes/catalogo/FotoProducto";
 
 const ETIQUETAS = {
   nuevo: { texto: "Nuevo", clase: "bg-aspire-verde text-aspire-noche" },
@@ -21,9 +21,12 @@ export function TarjetaProducto({
   return (
     <article className="relative flex flex-col gap-1.5 text-aspire-noche">
       <div className="relative">
-        <MarcadorFoto
-          texto="Foto de producto"
-          className="aspect-square rounded-xl bg-aspire-lavanda text-noche-4"
+        <FotoProducto
+          foto={producto.foto}
+          alt=""
+          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+          className="aspect-square rounded-xl"
+          marcador={{ texto: "Foto de producto" }}
         />
         {etiqueta ? (
           <span
