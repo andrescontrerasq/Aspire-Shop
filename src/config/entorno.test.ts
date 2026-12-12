@@ -254,3 +254,42 @@ describe("leerEntorno: API del ERP", () => {
     expect(mensaje).not.toContain(corto);
   });
 });
+
+describe("leerEntorno: almacén de fotos", () => {
+  const r2: Record<string, string> = {
+    FOTOS_ALMACEN: "r2",
+    R2_CUENTA_ID: "abc123def456",
+    R2_BUCKET_FOTOS: "aspire-tienda-fotos",
+    R2_ACCESS_KEY_ID: "llave",
+    R2_SECRET_ACCESS_KEY: "secreto-muy-secreto",
+  };
+
+  it("por defecto usa la carpeta y no pide llaves", () => {
+    expect(leerEntorno(valido).FOTOS_ALMACEN).toBe("carpeta");
+  });
+
+  it("acepta r2 con todas sus variables", () => {
+    expect(leerEntorno({ ...valido, ...r2 }).FOTOS_ALMACEN).toBe("r2");
+  });
+
+  it("con r2 exige cada variable y nombra la que falta, sin mostrar valores", () => {
+    for (const falta of [
+      "R2_CUENTA_ID",
+      "R2_BUCKET_FOTOS",
+      "R2_ACCESS_KEY_ID",
+      "R2_SECRET_ACCESS_KEY",
+    ]) {
+      const { [falta]: _omitida, ...resto } = r2;
+      const accion = () => leerEntorno({ ...valido, ...resto });
+      expect(accion).toThrow(new RegExp(falta));
+      expect(accion).not.toThrow(/secreto-muy-secreto/);
+    }
+  });
+
+  it("rechaza una cuenta o un bucket con caracteres que alterarían la URL", () => {
+    expect(() => leerEntorno({ ...valido, ...r2, R2_CUENTA_ID: "a/b" })).toThrow(/R2_CUENTA_ID/);
+    expect(() => leerEntorno({ ...valido, ...r2, R2_BUCKET_FOTOS: "../x" })).toThrow(
+      /R2_BUCKET_FOTOS/,
+    );
+  });
+});

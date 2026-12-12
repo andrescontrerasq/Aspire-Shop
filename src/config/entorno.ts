@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { RED_SOCIAL, normalizarCelular, urlDeRed } from "../contacto/contacto";
+import { PATRON_BUCKET_R2, PATRON_CUENTA_R2 } from "../fotos/patrones-r2";
 import { esRucValido } from "../legal/ruc";
 
 // Variables de entorno validadas al arrancar (ADR 0004). Los mensajes de error nombran la
@@ -59,9 +60,14 @@ const esquema = z
     CORREO_PROVEEDOR: z.enum(["simulador", "resend"]).default("simulador"),
     RESEND_API_KEY: textoOpcional(z.string().regex(/^\S+$/, "no debe tener espacios")),
     CORREO_REMITENTE: textoOpcional(z.string().max(200)),
-    // Fotos de producto descargadas del ERP (ADR 0008). Hoy solo `carpeta`; el bucket llega después.
-    FOTOS_ALMACEN: z.enum(["carpeta"]).default("carpeta"),
+    // Fotos de producto descargadas del ERP (ADR 0008): carpeta local (desarrollo) o bucket R2 propio
+    // de la tienda (producción). Con `r2` hacen falta las cuatro variables R2_*.
+    FOTOS_ALMACEN: z.enum(["carpeta", "r2"]).default("carpeta"),
     FOTOS_CARPETA: textoOpcional(z.string().max(300)),
+    R2_CUENTA_ID: textoOpcional(z.string().regex(PATRON_CUENTA_R2, "formato inválido")),
+    R2_BUCKET_FOTOS: textoOpcional(z.string().regex(PATRON_BUCKET_R2, "formato inválido")),
+    R2_ACCESS_KEY_ID: textoOpcional(z.string().regex(/^\S+$/, "no debe tener espacios")),
+    R2_SECRET_ACCESS_KEY: textoOpcional(z.string().regex(/^\S+$/, "no debe tener espacios")),
     // Cuántos proxies de confianza hay delante (Caddy = 1; con un CDN delante de Caddy = 2). La IP
     // del visitante se toma de `x-forwarded-for` contando desde la derecha.
     PROXIES_CONFIABLES: entero(1, 1, 5),
@@ -97,6 +103,22 @@ const esquema = z
     ),
   })
   .superRefine((entorno, ctx) => {
+    if (entorno.FOTOS_ALMACEN === "r2") {
+      for (const variable of [
+        "R2_CUENTA_ID",
+        "R2_BUCKET_FOTOS",
+        "R2_ACCESS_KEY_ID",
+        "R2_SECRET_ACCESS_KEY",
+      ] as const) {
+        if (entorno[variable] === undefined) {
+          ctx.addIssue({
+            code: "custom",
+            path: [variable],
+            message: "es obligatoria con FOTOS_ALMACEN=r2",
+          });
+        }
+      }
+    }
     // La API del ERP: https; http solo hacia localhost y fuera de producción. Sin usuario ni clave
     // en la URL (el token va en la cabecera).
     if (entorno.ERP_API_URL !== undefined && URL.canParse(entorno.ERP_API_URL)) {
