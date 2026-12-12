@@ -29,6 +29,7 @@
     "fotos:sincronizar": "tsx src/fotos/sincronizar-cli.ts"
   },
   "dependencies": {
+    "aws4fetch": "^1.0.20",
     "better-auth": "catalog:",
     "decimal.js": "catalog:",
     "drizzle-orm": "catalog:",
