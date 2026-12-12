@@ -25,7 +25,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrar.ts",
     "db:sembrar": "tsx src/catalogo/sembrar-cli.ts",
-    "reconciliar": "tsx src/reconciliacion/reconciliar-cli.ts"
+    "reconciliar": "tsx src/reconciliacion/reconciliar-cli.ts",
+    "fotos:sincronizar": "tsx src/fotos/sincronizar-cli.ts"
   },
   "dependencies": {
     "better-auth": "catalog:",

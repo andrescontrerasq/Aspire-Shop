@@ -1,5 +1,8 @@
 import { leerEntorno } from "@/config/entorno";
 import { crearConexion } from "@/db/cliente";
+import { crearAlmacenDeCarpeta } from "@/fotos/almacen";
+import { descargarFoto } from "@/fotos/cliente-fotos";
+import { sincronizarFotos } from "@/fotos/sincronizar";
 import { crearClienteErp } from "./cliente-erp";
 import { total } from "./comparar";
 import { reconciliar } from "./reconciliar";
@@ -35,6 +38,21 @@ try {
       informe: r.informe,
     }),
   );
+  // Después de reconciliar (que puede traer fotos nuevas) se bajan las que falten. Si esto falla no
+  // cuenta como fallo de la reconciliación: ya se informó al ERP.
+  try {
+    const fotos = await sincronizarFotos({
+      db,
+      almacen: crearAlmacenDeCarpeta(entorno.FOTOS_CARPETA ?? "./.datos/fotos"),
+      descargar: (fotoId) =>
+        descargarFoto({ url: entorno.ERP_API_URL!, token: entorno.ERP_API_TOKEN! }, fotoId),
+    });
+    console.log(JSON.stringify({ fotos: "ok", ...fotos }));
+  } catch (error) {
+    console.error(
+      JSON.stringify({ fotos: "fallo", error: error instanceof Error ? error.name : "Error" }),
+    );
+  }
 } catch (error) {
   // Solo el tipo y el mensaje propio (sin token ni URL); el ERP avisará «no corrió» a las 06:00.
   const nombre = error instanceof Error ? error.name : "Error";
