@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   sobre as armarSobre,
+  datosClienteAnonimizado,
   datosPrecio,
   UUID_B,
   UUID_C,
@@ -39,6 +40,34 @@ describe("recibirEventos", () => {
       },
     });
     expect(procesar).toHaveBeenCalledTimes(2);
+  });
+
+  it("acepta cliente_anonimizado y lo pasa a procesar", async () => {
+    const { enviar, procesar } = armar("procesado");
+    const anonimizado = armarSobre("cliente_anonimizado", datosClienteAnonimizado);
+    const r = await enviar(lote(anonimizado));
+    expect(r).toEqual({
+      status: 200,
+      body: { resultados: [{ id: anonimizado.id, resultado: "aplicado" }] },
+    });
+    expect(procesar).toHaveBeenCalledWith(
+      expect.objectContaining({ tipo: "cliente_anonimizado", entidad_id: anonimizado.entidad_id }),
+    );
+  });
+
+  it("422 de un cliente_anonimizado con datos de más guarda su tipo, nunca los valores", async () => {
+    const { enviar, registrarRechazo } = armar();
+    const malo = armarSobre("cliente_anonimizado", {
+      ...datosClienteAnonimizado,
+      correo: "ana@example.com",
+    });
+    const r = await enviar(lote(malo));
+    expect(r.status).toBe(422);
+    expect(registrarRechazo).toHaveBeenCalledWith(
+      expect.objectContaining({ eventoId: malo.id, tipo: "cliente_anonimizado" }),
+    );
+    expect(JSON.stringify(registrarRechazo.mock.calls)).not.toContain("ana@example.com");
+    expect(JSON.stringify(r.body)).not.toContain("ana@example.com");
   });
 
   it("traduce repetido a duplicado e ignorado a ignorado", async () => {

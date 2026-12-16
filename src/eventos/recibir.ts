@@ -16,7 +16,15 @@ export type ResultadoEvento = "aplicado" | "duplicado" | "ignorado";
 export type Respuesta = { status: 200 | 400 | 401 | 422 | 503; body: Record<string, unknown> };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const TIPOS = ["categoria", "marca", "producto", "precio", "disponibilidad", "tarifa_envio"];
+const TIPOS = [
+  "categoria",
+  "marca",
+  "producto",
+  "precio",
+  "disponibilidad",
+  "tarifa_envio",
+  "cliente_anonimizado",
+];
 // La versión se guarda en un bigint de PostgreSQL.
 const MAXIMA_VERSION = 9223372036854775807n;
 

@@ -24,6 +24,8 @@
 - Accesibilidad: contraste, listas sin `role` que rompa su semántica, encabezados sin saltos y prueba e2e que lo vigila (`e2e/accesibilidad.spec.ts`).
 - Contacto público opcional por entorno (`WHATSAPP_NUMERO`, `INSTAGRAM_URL`, `FACEBOOK_URL`, `TIKTOK_URL`): el pie muestra WhatsApp, redes y los datos de la empresa (`EMPRESA_*`) solo si están completos; los botones de WhatsApp de la ficha y la portada abren el chat con un mensaje escrito. Sin datos, quedan como marcadores y nada se inventa.
 
+- Evento `cliente_anonimizado` del ERP (2026-12-16, **revisión manual**): cuando el ERP anonimiza a un titular (derecho de cancelación, `clientes.md` sección 14, CA-P5), la tienda borra su cuenta (`entidad_id` = id de la cuenta) con sus sesiones, acceso, consentimientos, direcciones, documento, enlaces de recuperación pendientes y contadores de intentos por correo (`src/cuentas/anonimizar.ts`). Idempotente; una cuenta que no existe se acepta igual. La tienda aún no guarda pedidos: cuando lleguen (W5), sus datos personales también deben vaciarse aquí.
+
 ## Pendientes de la maqueta
 
 - Número de WhatsApp (el botón es un marcador).
@@ -36,6 +38,7 @@
 2. Fotos, PR 3: adaptador de bucket para producción (ADR 0008). Solo hace falta al desplegar.
 3. W5 (pedido y reserva): bloqueada hasta que el ERP entregue E5 y E5b; ver [`pendientes-erp.md`](pendientes-erp.md).
 4. Medir cobertura (ADR 0001) y presupuesto de rendimiento en la CI (ADR 0002).
+5. **Ids de cuenta en UUID antes de vincular con el ERP (2026-12-16):** el contrato pide `cliente_web_id` UUID, pero Better Auth genera hoy ids que no lo son. Antes de enviar el id al ERP (W5, Mis compras) hay que generar UUID (`advanced.database.generateId`) y decidir qué pasa con las cuentas ya creadas; si no, `cliente_anonimizado` no encontrará la cuenta.
 
 ## Decisiones técnicas tomadas
 

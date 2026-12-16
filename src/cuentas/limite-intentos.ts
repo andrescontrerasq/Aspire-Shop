@@ -5,9 +5,20 @@ import type { BaseDeDatos } from "@/db/cliente";
 // Límite de intentos por correo (ADR 0004 y 0007), además del límite por IP de Better Auth. Ventana
 // fija en `limites_auth`. La clave guarda un hash del correo: la tabla no contiene correos.
 
+function huellaDeCorreo(correo: string): string {
+  return createHash("sha256").update(correo.trim().toLowerCase()).digest("hex");
+}
+
 export function claveDeCorreo(accion: string, correo: string): string {
-  const huella = createHash("sha256").update(correo.trim().toLowerCase()).digest("hex");
-  return `correo:${accion}:${huella}`;
+  return `correo:${accion}:${huellaDeCorreo(correo)}`;
+}
+
+/**
+ * Patrón `LIKE` de todas las claves de un correo (cualquier acción). La huella es hexadecimal: no
+ * trae `%` ni `_`. Sirve para borrarlas al anonimizar la cuenta.
+ */
+export function patronDeClavesDeCorreo(correo: string): string {
+  return `correo:%:${huellaDeCorreo(correo)}`;
 }
 
 /** Cuenta un intento y dice si todavía está dentro del máximo de la ventana. Atómico. */
