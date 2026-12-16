@@ -3,7 +3,7 @@ import type { Evento } from "../../contratos/esquemas";
 import { aplicarEvento } from "@/catalogo/aplicar";
 import type { BaseDeDatos } from "@/db/cliente";
 import { eventosProcesados, reconciliaciones, versionesEntidad } from "@/db/esquema";
-import type { ClienteErp, RespuestaInforme } from "./cliente-erp";
+import type { ClienteReconciliacion, RespuestaInforme } from "./cliente-erp";
 import {
   clave,
   diferenciasInformadas,
@@ -166,7 +166,7 @@ async function ocultarLoQueFalta(
 
 export async function reconciliar(
   db: BaseDeDatos,
-  erp: ClienteErp,
+  erp: ClienteReconciliacion,
   opciones: { ahora?: () => Date } = {},
 ): Promise<ResultadoReconciliacion> {
   const ahora = opciones.ahora ?? (() => new Date());
