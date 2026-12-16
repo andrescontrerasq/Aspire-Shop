@@ -37,6 +37,7 @@ export const datosProducto = {
   deportes: [{ id: UUID_B, nombre: "Running" }],
   publico: "unisex",
   publicado_desde: "2026-11-29T15:04:05.123Z",
+  en_liquidacion: false,
   skus: [
     {
       id: UUID_B,
@@ -55,8 +56,7 @@ export const datosDisponibilidad = { nivel: "ultimas" };
 export const datosTarifaEnvio = {
   nombre: "Lima centro",
   tipo: "lima_callao",
-  distritos: ["Miraflores", "San Isidro"],
-  departamento: null,
+  destinos: ["150122", "150131"],
   tarifa: "10.00",
   envio_gratis_desde: "199.00",
   plazo_dias_min: 1,
@@ -77,9 +77,7 @@ export const clienteDni = {
 export const entregaDespacho = {
   tipo: "despacho",
   direccion: "Av. Larco 123",
-  distrito: "Miraflores",
-  provincia: "Lima",
-  departamento: "Lima",
+  ubigeo: "150122",
 };
 export const pedidoBoleta = {
   pedido_tienda_id: UUID_A,

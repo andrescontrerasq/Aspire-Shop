@@ -1,20 +1,23 @@
 {
   "origen": "Aspire-ERP/packages/contratos/src",
-  "commitErp": "0e786b7408640d73f9cb8dfa998ccb0cae3f1e99",
-  "copiadoEn": "2026-12-10T02:15:33.307Z",
+  "commitErp": "48ddf8ba444f1029b6c4325e9f091f8d1d456326",
+  "copiadoEn": "2026-12-16T06:02:48.331Z",
   "archivos": {
-    "api.test.ts": "6b6e469a23730cc4e26f7ac2c6527f39c12fb66e4dd035a7aa1688e25d45a1c0",
-    "api.ts": "47e52f25082eb7493a4fae517acf0efbad7cddc90b3918efa2b3c960937f269a",
+    "api.test.ts": "d0f49e0ef7c11235dcea8c996027cb63ec4f707f6c67b3ac4a5f92e29bdc91db",
+    "api.ts": "644c44e3009c3bb56d7a088913509af003847211e261122b8308698905e753f0",
     "comunes.test.ts": "70f8389e3f47fb12a3a56770a0401aed2300b40ca74f497d9b7e530a99abe672",
     "comunes.ts": "2bd648068978e62dc0234618b390e55c94b07c4126da8d0beae7f91d6f89cd49",
-    "eventos.test.ts": "6bbbfa9c9a184d0707772a47733dec3ccb8e7397b4deac090034556ea89a2bd8",
-    "eventos.ts": "72b05e79b214628a173c719c9e03f9cc62ad785b3613b94db0b06ea98286dd12",
+    "eventos.test.ts": "6f2c28288b36543893da48f4d7e5473d8f34235ee41f1f819a4c69e339b252f9",
+    "eventos.ts": "72a235c31460ab0bc992bf891ddb2253e3d3816776a20cc6583d93202e45ca40",
     "firma.test.ts": "f0b91f4504d1def589e9354074567cbd3004e08695748322644811f19e955b9f",
     "firma.ts": "e8a58f18d5276a0758fd64a7bcab81efcce51dc4800f1304330067f237f5d93b",
-    "fixtures.ts": "47bf16815a7ee69884796bc3f0050b6caacd8bff1a98a16f468a4820d5261404",
-    "index.ts": "c8aabb9ed53174734c78edaa5db23fd0e349122a6bc2e56dac6ee44e272fa2c8",
+    "fixtures.ts": "8b768337796e5fe904c97c188d5b9c9d85631087d5b929ef7de7781534c0d697",
+    "index.ts": "6d860f6c84204bf98a3029d50de42737dd8a0a9593f6c5e03c03a2a611b6bfcd",
     "lote.test.ts": "512746bffbdb552c4f3d6e6cc6650ecde808fa7b0b775370fbabd618a99f9f34",
     "lote.ts": "420789e4bece0e25725a9459aa3ef954a0a18b13304fcf3b146de83ec799f4e1",
-    "sin-costos.test.ts": "4e5266a76d3e57ad766973d38b427a9de4872b7cea96f6b3667c05bfb1d6917b"
+    "mis-compras.test.ts": "5f0cc580a932857c8fac9732963aa58580cebe9f0a746325273f74904dc5153c",
+    "pago.test.ts": "32ea76b311cb252997532bbe0977d3852a6b47157aa8381dd31252826e7574b9",
+    "sin-costos.test.ts": "153495f498b5e600fd9b638b25ee2bd31cafcf4d0a7a7d9a8b072dabd57262f5",
+    "ubigeos.ts": "8c60435aac81db4871b87fc06995418309ac9bda1e3abf4106344b5ee2eff2b9"
   }
 }
