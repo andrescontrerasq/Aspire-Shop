@@ -71,6 +71,13 @@
       "when": 1797045461801,
       "tag": "0009_fotos_en_tienda",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797452103105,
+      "tag": "0010_cuentas_uuid",
+      "breakpoints": true
     }
   ]
 }

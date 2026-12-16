@@ -155,6 +155,24 @@ describe("registro y verificación de correo", () => {
     expect(filas[0]!.n).toBe(0);
   });
 
+  it("el id de la cuenta es un UUID v7 que genera la base, igual en su sesión y su acceso", async () => {
+    const ctx = montar();
+    await registrar(ctx);
+    await verificarCorreo(ctx);
+    await post(ctx.auth, "/sign-in/email", { email: "ana@example.com", password: CONTRASENA });
+    const filas = await db.execute<{ id: string; version: number; sesion: string; acceso: string }>(
+      sql`select c.id, uuid_extract_version(c.id) as version, s.cliente_id as sesion, a.cliente_id as acceso
+          from clientes_web c join sesiones_web s on s.cliente_id = c.id join cuentas_acceso a on a.cliente_id = c.id`,
+    );
+    expect(filas).toHaveLength(1);
+    expect(filas[0]!.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+    expect(filas[0]!.version).toBe(7);
+    expect(filas[0]!.sesion).toBe(filas[0]!.id);
+    expect(filas[0]!.acceso).toBe(filas[0]!.id);
+  });
+
   it("guarda la contraseña como hash, nunca en claro", async () => {
     const ctx = montar();
     await registrar(ctx);

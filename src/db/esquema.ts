@@ -234,9 +234,18 @@ export const reconciliaciones = pgTable(
 // las que Better Auth espera; los nombres de tablas y columnas en la base van en español. Las
 // contraseñas viven solo como hash en `cuentasAcceso.password`; nunca se guardan ni se registran
 // en claro. Los datos personales de la cliente (direcciones, consentimientos) van en tablas aparte.
+// Los id son UUID v7 que genera PostgreSQL (como en el ERP): Better Auth se configura sin generar id
+// (`advanced.database.generateId: false`). El id de la cliente viaja al ERP como `cliente_web_id`,
+// que el contrato valida como UUID.
+
+/** Clave primaria UUID v7 (nativa en PostgreSQL 18), generada por la base. */
+const idUuidV7 = () =>
+  uuid("id")
+    .primaryKey()
+    .default(sql`uuidv7()`);
 
 export const clientesWeb = pgTable("clientes_web", {
-  id: text("id").primaryKey(),
+  id: idUuidV7(),
   name: text("nombre").notNull(),
   email: text("correo").notNull().unique(),
   emailVerified: boolean("correo_verificado").notNull().default(false),
@@ -248,14 +257,14 @@ export const clientesWeb = pgTable("clientes_web", {
 export const sesionesWeb = pgTable(
   "sesiones_web",
   {
-    id: text("id").primaryKey(),
+    id: idUuidV7(),
     expiresAt: timestamp("expira_en", { withTimezone: true }).notNull(),
     token: text("token").notNull().unique(),
     createdAt: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
     ipAddress: text("ip"),
     userAgent: text("agente"),
-    userId: text("cliente_id")
+    userId: uuid("cliente_id")
       .notNull()
       .references(() => clientesWeb.id, { onDelete: "cascade" }),
   },
@@ -265,10 +274,10 @@ export const sesionesWeb = pgTable(
 export const cuentasAcceso = pgTable(
   "cuentas_acceso",
   {
-    id: text("id").primaryKey(),
+    id: idUuidV7(),
     accountId: text("cuenta_id").notNull(),
     providerId: text("proveedor").notNull(),
-    userId: text("cliente_id")
+    userId: uuid("cliente_id")
       .notNull()
       .references(() => clientesWeb.id, { onDelete: "cascade" }),
     accessToken: text("access_token"),
@@ -288,7 +297,7 @@ export const cuentasAcceso = pgTable(
 export const verificaciones = pgTable(
   "verificaciones",
   {
-    id: text("id").primaryKey(),
+    id: idUuidV7(),
     identifier: text("identificador").notNull(),
     value: text("valor").notNull(),
     expiresAt: timestamp("expira_en", { withTimezone: true }).notNull(),
@@ -300,7 +309,7 @@ export const verificaciones = pgTable(
 
 // Contadores del límite de intentos de Better Auth (ADR 0004: límites en login y registro).
 export const limitesAuth = pgTable("limites_auth", {
-  id: text("id").primaryKey(),
+  id: idUuidV7(),
   key: text("clave").notNull().unique(),
   count: integer("conteo").notNull(),
   lastRequest: bigint("ultima_solicitud", { mode: "number" }).notNull(),
@@ -312,7 +321,7 @@ export const consentimientos = pgTable(
   "consentimientos",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    clienteId: text("cliente_id")
+    clienteId: uuid("cliente_id")
       .notNull()
       .references(() => clientesWeb.id, { onDelete: "cascade" }),
     finalidad: text("finalidad").notNull(),
@@ -336,7 +345,7 @@ export const direcciones = pgTable(
   "direcciones",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    clienteId: text("cliente_id")
+    clienteId: uuid("cliente_id")
       .notNull()
       .references(() => clientesWeb.id, { onDelete: "cascade" }),
     destinatario: text("destinatario").notNull(),
@@ -364,7 +373,7 @@ export const direcciones = pgTable(
 export const perfilesCliente = pgTable(
   "perfiles_cliente",
   {
-    clienteId: text("cliente_id")
+    clienteId: uuid("cliente_id")
       .primaryKey()
       .references(() => clientesWeb.id, { onDelete: "cascade" }),
     tipoDocumento: text("tipo_documento").notNull(),

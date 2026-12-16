@@ -129,6 +129,9 @@ export function crearAuth(config: ConfigCuentas, db: BaseDeDatos) {
     advanced: {
       useSecureCookies: config.produccion,
       ipAddress: { ipAddressHeaders: [CABECERA_IP] },
+      // Los id los genera PostgreSQL (uuidv7, como en el ERP): el id de la cliente viaja al ERP
+      // como `cliente_web_id`, que el contrato valida como UUID.
+      database: { generateId: false },
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
