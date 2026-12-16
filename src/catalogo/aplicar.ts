@@ -13,6 +13,7 @@ import {
 } from "@/db/esquema";
 import { Dinero } from "@/dinero/dinero";
 import type { Transaccion } from "@/eventos/procesar";
+import { aplicarClienteAnonimizado } from "@/cuentas/anonimizar";
 
 // Aplica un evento del ERP ya verificado (firma, esquema, id y versión) a la copia local del
 // catálogo. Cada evento trae el estado COMPLETO de su entidad: se reemplaza, no se mezcla, así un
@@ -168,5 +169,8 @@ export async function aplicarEvento(tx: Transaccion, evento: Evento): Promise<vo
     case "tarifa_envio":
       // Las tarifas se usan en el checkout (W5); por ahora solo se confirma la recepción.
       return;
+    case "cliente_anonimizado":
+      // No es del catálogo, pero llega por el mismo receptor: borra la cuenta de la tienda.
+      return aplicarClienteAnonimizado(tx, evento);
   }
 }

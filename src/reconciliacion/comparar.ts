@@ -11,7 +11,16 @@ export const TIPOS_INFORMADOS = ["producto", "precio", "disponibilidad", "tarifa
 export type Diferencias = Record<TipoEntidad, number>;
 
 export function sinDiferencias(): Diferencias {
-  return { categoria: 0, marca: 0, producto: 0, precio: 0, disponibilidad: 0, tarifa_envio: 0 };
+  // `cliente_anonimizado` no viaja en la instantánea: queda siempre en 0.
+  return {
+    categoria: 0,
+    marca: 0,
+    producto: 0,
+    precio: 0,
+    disponibilidad: 0,
+    tarifa_envio: 0,
+    cliente_anonimizado: 0,
+  };
 }
 
 export function clave(tipo: TipoEntidad, entidadId: string): string {
