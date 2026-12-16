@@ -65,6 +65,7 @@ export function eventosDeEjemplo(ahora: Date = new Date()): Evento[] {
           activo: true,
         })),
         fotos_principales: [],
+        en_liquidacion: false,
       },
     });
     for (const sku of producto.skus) {

@@ -7,22 +7,53 @@ import { esquemaEvento } from "./eventos";
 // (sección 7). Por eso el envío de una respuesta se llama `envio`, sin «costo».
 
 const MAX_LINEAS = 50;
+/** Máximo de unidades de un SKU en un pedido web (pedido-web.md, PW7). */
+export const MAX_UNIDADES_POR_SKU_WEB = 10;
 
 // ── POST /v1/disponibilidad ─────────────────────────────────────────────────
 
-export const solicitudDisponibilidad = z.strictObject({
-  lineas: z
-    .array(z.strictObject({ sku_id: Uuid, cantidad: z.number().int().positive() }))
-    .min(1)
-    .max(MAX_LINEAS),
-});
+const TipoDocumento = z.enum(["dni", "ce", "ruc"]);
+
+/** Código del cupón que escribió la clienta. */
+const CodigoCupon = z.string().min(1).max(40);
+
+// Con `cupon` (tienda.md 9.4; pedido-web.md sección 7, punto 6) devuelve el descuento que daría,
+// sin reservar uso. El documento es opcional: sin él no se revisan los usos por cliente.
+export const solicitudDisponibilidad = z
+  .strictObject({
+    lineas: z
+      .array(z.strictObject({ sku_id: Uuid, cantidad: z.number().int().positive() }))
+      .min(1)
+      .max(MAX_LINEAS),
+    cupon: CodigoCupon.optional(),
+    documento: z
+      .strictObject({ tipo_documento: TipoDocumento, numero_documento: z.string().min(1).max(15) })
+      .optional(),
+  })
+  .refine((s) => s.documento === undefined || s.cupon !== undefined, {
+    message: "El documento solo se manda con un cupón",
+    path: ["documento"],
+  });
 
 export const respuestaDisponibilidad = z.strictObject({
   lineas: z
-    .array(z.strictObject({ sku_id: Uuid, precio: Monto, nivel: NivelDisponibilidad }))
+    .array(
+      z.strictObject({
+        sku_id: Uuid,
+        precio: Monto,
+        nivel: NivelDisponibilidad,
+        /** Solo con cupón: el descuento de la línea y si participa (sin decir por qué no, PW8). */
+        descuento: Monto.optional(),
+        participa_cupon: z.boolean().optional(),
+      }),
+    )
     .max(MAX_LINEAS),
   /** Si el pedido completo cabe en un solo almacén (sin decir cuál ni cuánto hay). */
   cabe_en_un_almacen: z.boolean(),
+  /** Solo con cupón. `envio_gratis` se aplica al crear el pedido si el envío no es ya gratis. */
+  cupon: z
+    .strictObject({ tipo: z.enum(["descuento", "envio_gratis"]), descuento: Monto })
+    .optional(),
 });
 
 // ── POST /v1/pedidos ────────────────────────────────────────────────────────
@@ -62,12 +93,13 @@ const comprobante = z.discriminatedUnion("tipo", [
 ]);
 
 const entrega = z.discriminatedUnion("tipo", [
+  // Por ubigeo, el mismo con que se cotiza el envío (pedido-web.md, PW3).
   z.strictObject({
     tipo: z.literal("despacho"),
-    direccion: z.string().min(1),
-    distrito: z.string().min(1),
-    provincia: z.string().min(1),
-    departamento: z.string().min(1),
+    direccion: z.string().min(1).max(200),
+    referencia: z.string().min(1).max(200).optional(),
+    /** Ubigeo INEI del distrito (6 dígitos). */
+    ubigeo: z.string().regex(/^\d{6}$/),
   }),
   // En un recojo no viaja dirección: solo lo necesario (Ley 29733).
   z.strictObject({ tipo: z.literal("recojo"), local_id: Uuid }),
@@ -80,7 +112,7 @@ export const solicitudPedido = z
       .array(
         z.strictObject({
           sku_id: Uuid,
-          cantidad: z.number().int().positive(),
+          cantidad: z.number().int().positive().max(MAX_UNIDADES_POR_SKU_WEB),
           precio_unitario_esperado: Monto,
         }),
       )
@@ -89,7 +121,7 @@ export const solicitudPedido = z
     cliente,
     comprobante,
     entrega,
-    cupon: z.string().min(1).max(40).optional(),
+    cupon: CodigoCupon.optional(),
     /** Solo sirve para comparar: el ERP recalcula el envío (sección 5.3). */
     costo_envio_esperado: Monto,
     total_esperado: Monto,
@@ -108,13 +140,49 @@ export const respuestaPedidoCreado = z.strictObject({
         sku_id: Uuid,
         cantidad: z.number().int().positive(),
         precio_unitario: Monto,
+        descuento: Monto,
         total: Monto,
+        /** Falso = «no participa de la promoción», sin el motivo (PW8). */
+        participa_cupon: z.boolean(),
       }),
     )
     .max(MAX_LINEAS),
+  /** Lo que descuenta el cupón: productos y, si fue gratis por cupón, el envío. */
   descuento: Monto,
   envio: Monto,
+  motivo_envio: z.enum(["tarifa", "monto", "cupon", "recojo"]),
+  /** Falso si no hubo cupón o no se aplicó (el envío ya era gratis por monto). */
+  cupon_aplicado: z.boolean(),
   total: Monto,
+});
+
+// ── POST /v1/envio/cotizacion ───────────────────────────────────────────────
+// docs/modulos/envios.md, sección 7 (E3): la tienda confirma el envío antes de pagar con la
+// misma función que usará el pedido. `total_productos` ya va con el cupón (lo calcula la
+// tienda). El envío gratis por cupón no se cotiza aquí: lo aplica el pedido.
+
+export const solicitudCotizacionEnvio = z.discriminatedUnion("entrega", [
+  z.strictObject({
+    entrega: z.literal("despacho"),
+    /** Ubigeo INEI del distrito de entrega (6 dígitos). */
+    ubigeo: z.string().regex(/^\d{6}$/),
+    total_productos: Monto,
+  }),
+  z.strictObject({ entrega: z.literal("recojo"), total_productos: Monto }),
+]);
+
+/** `envio` es lo que paga la clienta: «0.00» si es gratis por monto o si recoge en tienda. */
+export const respuestaCotizacionEnvio = z.strictObject({
+  envio: Monto,
+  motivo: z.enum(["tarifa", "monto", "recojo"]),
+  plazo: z
+    .strictObject({
+      dias_min: z.number().int().min(1).max(30),
+      dias_max: z.number().int().min(1).max(30),
+      /** «1 a 2 días hábiles». */
+      texto: z.string().min(1),
+    })
+    .nullable(),
 });
 
 // ── Errores ─────────────────────────────────────────────────────────────────
@@ -150,7 +218,32 @@ export const errorApi = z.discriminatedUnion("error", [
     detalle: z.strictObject({ motivo: z.string().min(1) }).optional(),
   }),
   z.strictObject({ error: z.literal("sin_almacen_unico"), mensaje }),
+  // El destino no está en ninguna zona activa con tarifa (envios.md, regla 3).
+  z.strictObject({ error: z.literal("envio_sin_cobertura"), mensaje }),
   z.strictObject({ error: z.literal("clave_reutilizada"), mensaje }),
+  // Ya hay un pedido con ese `pedido_tienda_id` (PW6).
+  z.strictObject({
+    error: z.literal("pedido_ya_existe"),
+    mensaje,
+    detalle: z.strictObject({ pedido_id: NumeroPedidoWeb }),
+  }),
+  // Un pedido pagado no se cancela por la API: se anula con nota de crédito. También responde a
+  // quien pide el formulario de pago de un pedido ya pagado (pago-web.md, PG-02).
+  z.strictObject({ error: z.literal("pedido_pagado"), mensaje }),
+  // Pago (pago-web.md, sección 8): el formulario de un pedido que ya no espera el pago (PG-02).
+  z.strictObject({ error: z.literal("pedido_vencido"), mensaje }),
+  z.strictObject({ error: z.literal("pedido_cancelado"), mensaje }),
+  // La respuesta del navegador que reenvió la tienda no tiene la firma de la pasarela (PG-05).
+  z.strictObject({ error: z.literal("firma_invalida"), mensaje }),
+  // «Mis compras» (mis-compras.md, regla 2): el código no sirve. `agotado` (5 intentos),
+  // `vencido`, `usado` y `sin_codigo` piden otro código; `incorrecto` deja volver a escribirlo.
+  z.strictObject({
+    error: z.literal("codigo_invalido"),
+    mensaje,
+    detalle: z.strictObject({
+      motivo: z.enum(["incorrecto", "agotado", "vencido", "usado", "sin_codigo"]),
+    }),
+  }),
   // Errores propios de la frontera (autenticación, límites y formato), sin detalle.
   z.strictObject({
     error: z.enum([
@@ -169,9 +262,14 @@ export const errorApi = z.discriminatedUnion("error", [
 
 // ── POST /v1/pedidos/{id}/cancelar ──────────────────────────────────────────
 
+export const solicitudCancelacion = z.strictObject({
+  motivo: z.enum(["abandono", "pago_rechazado"]),
+});
+
+/** Un pedido que ya venció responde `vencido` y no cambia (pedido-web.md, regla 12). */
 export const respuestaCancelacion = z.strictObject({
   pedido_id: NumeroPedidoWeb,
-  estado: z.literal("cancelado"),
+  estado: z.enum(["cancelado", "vencido"]),
 });
 
 // ── GET /v1/catalogo/instantanea y POST /v1/reconciliacion (sección 8) ─────
@@ -202,7 +300,182 @@ export const respuestaReconciliacion = z.strictObject({
   estado: z.enum(["registrado", "ya_registrado"]),
 });
 
+// ── Pago del pedido web (pago-web.md, sección 8) ────────────────────────────
+
+/**
+ * `POST /v1/pedidos/{id}/pago` no lleva cuerpo: el monto sale del pedido guardado (PG-01, P3). Si
+ * la tienda manda algo, se ignora. Responde lo que necesita el formulario incrustado.
+ */
+export const respuestaFormularioPago = z.strictObject({
+  /** `kr-form-token` del formulario incrustado. */
+  form_token: z.string().min(1).max(4096),
+  /** `kr-public-key`: pública por diseño. Las llaves privadas viven solo en el ERP. */
+  llave_publica: z.string().min(1).max(512),
+  /** El total del pedido, solo para mostrarlo: lo cobra la pasarela por el formulario. */
+  monto: Monto,
+});
+
+/**
+ * `POST /v1/pedidos/{id}/pago/confirmar`: la respuesta firmada que recibió el navegador
+ * (`kr-post-url-success`), reenviada tal cual. El ERP verifica `kr-hash` con la clave HMAC.
+ */
+export const solicitudConfirmarPago = z.strictObject({
+  "kr-answer": z
+    .string()
+    .min(1)
+    .max(32 * 1024),
+  "kr-hash": z.string().min(1).max(128),
+  "kr-hash-algorithm": z.string().min(1).max(32).optional(),
+  "kr-hash-key": z.string().min(1).max(32).optional(),
+  "kr-answer-type": z.string().min(1).max(64).optional(),
+});
+
+/**
+ * `procesando`: el pago llegó aprobado y el ERP lo confirma en segundos (consultar
+ * `GET /v1/pedidos/{id}`). `rechazado`: la clienta puede reintentar con otra tarjeta mientras la
+ * reserva siga vigente (P4). `pagado`: el pedido ya estaba pagado.
+ */
+export const respuestaConfirmarPago = z.strictObject({
+  estado: z.enum(["procesando", "pagado", "rechazado"]),
+});
+
+/** `GET /v1/pedidos/{id}` (PG-15): sin cliente, montos, costos ni almacén. */
+export const respuestaEstadoPedido = z.strictObject({
+  numero: NumeroPedidoWeb,
+  estado: z.enum(["esperando_pago", "pagado", "despachado", "vencido", "cancelado"]),
+  /** `B004-00000001`, cuando el pago se confirmó. */
+  comprobante: z
+    .string()
+    .regex(/^[BF][A-Z0-9]{3}-\d{8}$/)
+    .optional(),
+  /** Cuando el pedido salió con courier o motorizado. */
+  despacho: z
+    .strictObject({ courier: z.string().min(1).max(100), guia: z.string().min(1).max(100) })
+    .optional(),
+});
+
+export type RespuestaFormularioPago = z.infer<typeof respuestaFormularioPago>;
+export type SolicitudConfirmarPago = z.infer<typeof solicitudConfirmarPago>;
+export type RespuestaConfirmarPago = z.infer<typeof respuestaConfirmarPago>;
+export type RespuestaEstadoPedido = z.infer<typeof respuestaEstadoPedido>;
 export type SolicitudReconciliacion = z.infer<typeof solicitudReconciliacion>;
+export type SolicitudCotizacionEnvio = z.infer<typeof solicitudCotizacionEnvio>;
+export type RespuestaCotizacionEnvio = z.infer<typeof respuestaCotizacionEnvio>;
 export type SolicitudPedido = z.infer<typeof solicitudPedido>;
 export type RespuestaPedidoCreado = z.infer<typeof respuestaPedidoCreado>;
 export type ErrorApi = z.infer<typeof errorApi>;
+
+// ── «Mis compras» (mis-compras.md, secciones 2 y 3) ─────────────────────────
+
+const NumeroDocumentoCliente = z.string().min(1).max(15);
+
+/** `POST /v1/clientes/verificacion`: la cuenta de la web y el documento que escribió la clienta. */
+export const solicitudVerificacion = z
+  .strictObject({
+    cliente_web_id: Uuid,
+    tipo_documento: TipoDocumento,
+    numero_documento: NumeroDocumentoCliente,
+  })
+  .refine(
+    (s) =>
+      s.tipo_documento === "dni"
+        ? /^\d{8}$/.test(s.numero_documento)
+        : s.tipo_documento === "ruc"
+          ? /^\d{11}$/.test(s.numero_documento)
+          : /^[A-Za-z0-9]{8,12}$/.test(s.numero_documento),
+    { message: "El número no corresponde al tipo de documento", path: ["numero_documento"] },
+  );
+
+/**
+ * `enviado: true` con el correo enmascarado (`a**@x.pe`). `enviado: false` no dice si el
+ * documento es cliente o si no tiene un correo verificable (M4): la web muestra «Acércate a una
+ * tienda con tu DNI para registrar tu correo» (regla 8).
+ */
+export const respuestaVerificacion = z.discriminatedUnion("enviado", [
+  z.strictObject({
+    enviado: z.literal(true),
+    correo: z
+      .string()
+      .min(3)
+      .max(254)
+      .regex(/^[^@\s]+@[^@\s]+$/),
+  }),
+  z.strictObject({ enviado: z.literal(false) }),
+]);
+
+/** `POST /v1/clientes/verificacion/confirmar`: el código de 6 dígitos que llegó al correo. */
+export const solicitudConfirmarVerificacion = z.strictObject({
+  cliente_web_id: Uuid,
+  codigo: z.string().regex(/^\d{6}$/),
+});
+
+/** Vinculada: desde ahora `GET /v1/clientes/{cliente_web_id}/compras` responde. */
+export const respuestaConfirmarVerificacion = z.strictObject({ vinculado: z.literal(true) });
+
+const NumeroComprobante = z.string().regex(/^[A-Z0-9]{4}-\d{8}$/);
+
+/** Una línea comprada: lo que pagó, sin SKU, costo ni almacén. El envío es «Envío». */
+const LineaCompra = z.strictObject({
+  producto: z.string().min(1),
+  talla: z.string().min(1).nullable(),
+  color: z.string().min(1).nullable(),
+  cantidad: z.number().int().positive(),
+  /** Con IGV. */
+  precio_unitario: Monto,
+  descuento: Monto,
+  total: Monto,
+});
+
+const LineaDevuelta = z.strictObject({
+  producto: z.string().min(1),
+  talla: z.string().min(1).nullable(),
+  color: z.string().min(1).nullable(),
+  cantidad: z.number().int().positive(),
+  total: Monto,
+});
+
+/**
+ * Una compra (regla 7): en tienda, por chat o en la web. Sin costo, margen, almacén, proveedor ni
+ * quién vendió (`tienda.md` 7, MC-14).
+ */
+export const compraCliente = z.strictObject({
+  fecha: FechaHora,
+  canal: z.enum(["tienda", "chat", "web"]),
+  /** El nombre del local. */
+  local: z.string().min(1),
+  comprobante: z
+    .strictObject({ tipo: z.enum(["boleta", "factura"]), numero: NumeroComprobante })
+    .nullable(),
+  total: Monto,
+  /** `anulado`: se dio de baja (MC-15). */
+  estado: z.enum(["emitido", "anulado"]),
+  /** `PW-000001` o `PM-000001`, si la compra salió de un pedido. */
+  pedido: z
+    .string()
+    .regex(/^(PW|PM)-\d{6}$/)
+    .nullable(),
+  lineas: z.array(LineaCompra),
+  notas_credito: z.array(
+    z.strictObject({
+      numero: NumeroComprobante.nullable(),
+      fecha: FechaHora,
+      monto: Monto,
+      lineas: z.array(LineaDevuelta),
+    }),
+  ),
+});
+
+/** `GET /v1/clientes/{cliente_web_id}/compras?cursor=`: 20 por página, de la más reciente. */
+export const respuestaComprasCliente = z.strictObject({
+  compras: z.array(compraCliente).max(20),
+  /** Cursor de la página siguiente; nulo en la última. */
+  siguiente: z.string().min(1).max(200).nullable(),
+});
+
+/** `DELETE /v1/clientes/{cliente_web_id}/vinculo`: queda sin vínculo (lo tuviera o no). */
+export const respuestaDesvinculo = z.strictObject({ vinculado: z.literal(false) });
+
+export type SolicitudVerificacion = z.infer<typeof solicitudVerificacion>;
+export type RespuestaVerificacion = z.infer<typeof respuestaVerificacion>;
+export type CompraCliente = z.infer<typeof compraCliente>;
+export type RespuestaComprasCliente = z.infer<typeof respuestaComprasCliente>;

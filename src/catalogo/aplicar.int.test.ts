@@ -59,6 +59,7 @@ function datosProducto(cambios: Record<string, unknown> = {}) {
     deportes: [running, training],
     publico: "unisex" as const,
     publicado_desde: "2026-11-29T15:04:05.123Z",
+    en_liquidacion: false,
     skus: [
       {
         id: skuId,
@@ -233,8 +234,7 @@ describe("aplicarEvento: categoría, marca y tarifa", () => {
     const evento = sobre("tarifa_envio", randomUUID(), {
       nombre: "Lima",
       tipo: "lima_callao",
-      distritos: ["Miraflores"],
-      departamento: null,
+      destinos: ["150122"],
       tarifa: "10.00",
       envio_gratis_desde: null,
       plazo_dias_min: 1,

@@ -178,6 +178,21 @@ describe("producto (sección 4.1)", () => {
     ).toBe(true);
   });
 
+  it("en liquidación (cupones.md P1): viaja como booleano y no admite otro valor", () => {
+    const enLiquidacion = { ...datosProducto, en_liquidacion: true };
+    const r = esquemaEvento.safeParse(sobre("producto", enLiquidacion));
+    expect(r.success && r.data.tipo === "producto" && r.data.datos.en_liquidacion).toBe(true);
+    for (const mal of ["si", 1, null]) {
+      const datos = { ...datosProducto, en_liquidacion: mal };
+      expect(esquemaEvento.safeParse(sobre("producto", datos)).success).toBe(false);
+    }
+  });
+
+  it("un evento guardado antes de en_liquidacion (2026-12-11) se lee como no liquidado", () => {
+    const r = esquemaEvento.safeParse(sobre("producto", sin(datosProducto, "en_liquidacion")));
+    expect(r.success && r.data.tipo === "producto" && r.data.datos.en_liquidacion).toBe(false);
+  });
+
   it("el color en pantalla es un hexadecimal de 6 dígitos", () => {
     const sku = datosProducto.skus[0]!;
     const mal = { ...datosProducto, skus: [{ ...sku, color: { ...sku.color, hex: "rojo" } }] };
@@ -186,17 +201,35 @@ describe("producto (sección 4.1)", () => {
 });
 
 describe("tarifa_envio (sección 10.1)", () => {
-  it("una zona de departamento (provincias) sin distritos es válida", () => {
+  it("una zona de provincias con departamentos y Lima provincias es válida", () => {
     const provincia = {
       ...datosTarifaEnvio,
-      nombre: "Arequipa",
-      tipo: "departamento",
-      distritos: [],
-      departamento: "Arequipa",
+      nombre: "Sur",
+      tipo: "provincias",
+      destinos: ["04", "23", "LIMA_PROV"],
       tarifa: "25.00",
       envio_gratis_desde: null,
     };
     expect(esquemaEvento.safeParse(sobre("tarifa_envio", provincia)).success).toBe(true);
+  });
+
+  it("una zona desactivada viaja sin tarifa ni plazo", () => {
+    const apagada = {
+      ...datosTarifaEnvio,
+      tarifa: null,
+      envio_gratis_desde: null,
+      plazo_dias_min: null,
+      plazo_dias_max: null,
+      activo: false,
+    };
+    expect(esquemaEvento.safeParse(sobre("tarifa_envio", apagada)).success).toBe(true);
+    const aMedias = { ...apagada, plazo_dias_min: 1 };
+    expect(esquemaEvento.safeParse(sobre("tarifa_envio", aMedias)).success).toBe(false);
+  });
+
+  it("los destinos son códigos, no nombres", () => {
+    const mal = { ...datosTarifaEnvio, destinos: ["Miraflores"] };
+    expect(esquemaEvento.safeParse(sobre("tarifa_envio", mal)).success).toBe(false);
   });
 
   it("el plazo mínimo no puede superar al máximo", () => {

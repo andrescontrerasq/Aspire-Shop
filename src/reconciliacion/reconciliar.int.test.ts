@@ -57,6 +57,7 @@ const producto = (id: string, codigo: string, skuId: string, publicado = true) =
     publicado_desde: null,
     skus: [{ id: skuId, codigo: `${codigo}-U`, talla: null, color: null, activo: true }],
     fotos_principales: [],
+    en_liquidacion: false,
   });
 const precio = (skuId: string, monto: string, version?: string) =>
   sobre("precio", skuId, { precio: monto, precio_anterior: null }, version);
