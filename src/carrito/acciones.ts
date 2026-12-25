@@ -5,9 +5,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { buscarSku } from "@/catalogo/catalogo";
 import { catalogoActual } from "@/catalogo/actual";
+import { normalizarCupon } from "./cupon";
 import { MAX_POR_LINEA, agregar, cambiarCantidad, quitar, type Carrito } from "./carrito";
 import {
   NOMBRE_COOKIE,
+  NOMBRE_COOKIE_CUPON,
   OPCIONES_COOKIE,
   cabeEnCookie,
   leerCarrito,
@@ -28,8 +30,10 @@ async function carritoActual(): Promise<Carrito> {
 
 async function guardar(carrito: Carrito): Promise<void> {
   const jar = await cookies();
-  if (carrito.length === 0) jar.delete(NOMBRE_COOKIE);
-  else jar.set(NOMBRE_COOKIE, serializarCarrito(carrito), OPCIONES_COOKIE);
+  if (carrito.length === 0) {
+    jar.delete(NOMBRE_COOKIE);
+    jar.delete(NOMBRE_COOKIE_CUPON);
+  } else jar.set(NOMBRE_COOKIE, serializarCarrito(carrito), OPCIONES_COOKIE);
 }
 
 export async function agregarAlCarrito(formData: FormData): Promise<void> {
@@ -56,5 +60,18 @@ export async function cambiarCantidadDelCarrito(formData: FormData): Promise<voi
 export async function quitarDelCarrito(formData: FormData): Promise<void> {
   const entrada = esquemaSku.safeParse(Object.fromEntries(formData));
   if (entrada.success) await guardar(quitar(await carritoActual(), entrada.data.sku));
+  redirect("/carrito");
+}
+
+export async function aplicarCupon(formData: FormData): Promise<void> {
+  const texto = formData.get("cupon");
+  const codigo = normalizarCupon(typeof texto === "string" ? texto : undefined);
+  if (!codigo) redirect("/carrito?cupon=invalido");
+  (await cookies()).set(NOMBRE_COOKIE_CUPON, codigo, OPCIONES_COOKIE);
+  redirect("/carrito");
+}
+
+export async function quitarCupon(): Promise<void> {
+  (await cookies()).delete(NOMBRE_COOKIE_CUPON);
   redirect("/carrito");
 }

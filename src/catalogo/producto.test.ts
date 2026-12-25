@@ -20,6 +20,7 @@ const sku = (
   color: string,
   nivel: Sku["nivel"] = "disponible",
 ): Sku => ({
+  id: "00000000-0000-4000-8000-000000000000",
   codigo: `${talla}-${color}`,
   talla: { nombre: talla, orden },
   color: { nombre: color, hex: "#000000" },

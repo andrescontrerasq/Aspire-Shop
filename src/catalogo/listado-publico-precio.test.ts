@@ -15,6 +15,7 @@ const nombres = (productos: readonly { nombre: string }[]) => productos.map((p) 
 const base = PRODUCTOS_CATALOGO[0] as ProductoCatalogo;
 
 const sku = (codigo: string, precio: string | null, nivel: Sku["nivel"] = "disponible"): Sku => ({
+  id: "00000000-0000-4000-8000-000000000000",
   codigo,
   talla: { nombre: "M", orden: 1 },
   color: { nombre: "Negro", hex: "#000000" },

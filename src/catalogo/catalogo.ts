@@ -133,6 +133,7 @@ export function armarCatalogo(datos: DatosCatalogo, ahora: Date = new Date()): C
         const precio = precios.get(sku.id);
         const nivel = niveles.get(sku.id);
         return {
+          id: sku.id,
           codigo: sku.codigo,
           talla:
             sku.tallaNombre === null

@@ -21,6 +21,8 @@ export type Color = { nombre: string; hex: string; foto?: Foto | null };
 export type Talla = { nombre: string; orden: number };
 
 export type Sku = {
+  /** Id del SKU en el ERP: es el que se manda en la API. */
+  id: string;
   codigo: string;
   talla: Talla;
   color: Color;
