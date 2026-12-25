@@ -1,19 +1,14 @@
 # Pendientes en el ERP (para una sesión del ERP)
 
-**Actualizado:** 2026-11-29 (campos del catálogo decididos). Desde `Aspire-Shop` el ERP es solo de lectura: nada de esto se hace aquí. Es la lista para llevar a una sesión de `Aspire-ERP`. Fuente: spec `docs/modulos/tienda.md` (aprobada 2026-11-28), ADR 0019 y roadmap de la tienda.
+**Actualizado:** 2026-12-25. Desde `Aspire-Shop` el ERP es solo de lectura: nada de esto se hace aquí. Es la lista para llevar a una sesión de `Aspire-ERP`.
 
-## 1. Entregas que la tienda espera (spec, sección 3)
+## 1. Lo que falta
 
-| Entrega                             | Qué es                                                                                                                                                          | Qué desbloquea en la tienda                                                                                                                                                       |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **W1a** `packages/contratos`        | Esquemas Zod de las secciones 4 y 5, con la prueba de «sin costos» (sección 7).                                                                                 | `pnpm contrato:sincronizar` copia los esquemas; después se escribe aquí la parte que interpreta `datos` de cada tipo de evento. Hoy `datos` solo se exige como objeto sin costos. |
-| **W1b** `outbox` y publicador       | Migración de `outbox`, evento escrito en la misma transacción que el cambio, tarea del worker con firma y reintentos, `version` de una secuencia de PostgreSQL. | Eventos reales hacia `POST /api/eventos` (el receptor ya está listo).                                                                                                             |
-| **W1c** `apps/api` (Hono, aprobado) | Token de servicio, `POST /v1/disponibilidad`, `GET /v1/catalogo/instantanea`, `GET /v1/fotos/{id}`.                                                             | Disponibilidad en el carrito, fotos y reconciliación.                                                                                                                             |
-| **Fotos**                           | Foto principal por producto y color en almacenamiento de archivos (sección 4.7); `producto_foto`.                                                               | La ficha y las tarjetas hoy muestran marcadores.                                                                                                                                  |
-| **Casilla «Publicar en la web»**    | `producto.publicado_web`, desmarcada por defecto.                                                                                                               | Qué productos llegan a la tienda.                                                                                                                                                 |
-| **W3**                              | La tienda informa su reconciliación con `POST /v1/reconciliacion`; avisos en el encabezado del ERP y correo.                                                    | Alertas de eventos `fallido`, `422` y reconciliación que no corrió.                                                                                                               |
-| **W5**                              | `POST /v1/pedidos` y `/cancelar`, `pedido_web`, cupones, envío, `reserva_stock` con `origen = 'pedido_web'`.                                                    | Carrito y pedido.                                                                                                                                                                 |
-| **Dependencias**                    | E5 (clientes por documento), E5b (reserva de stock), E1 y E3 (comprobantes y VPS), E7 (puntos).                                                                 | Cuentas, pedido, publicar y puntos.                                                                                                                                               |
+Ya entregados por el ERP: contrato, eventos, API (disponibilidad, instantánea, fotos, reconciliación, envío, pedidos, pago, «Mis compras»).
+
+1. **Id de los locales de recojo.** `POST /v1/pedidos` exige `entrega.local_id` (UUID) en un recojo, y ningún evento ni ruta se lo da a la tienda. Hace falta publicarlos (evento o `GET /v1/locales`, con nombre, dirección y horario) o acordar que se configuren a mano.
+2. **Puntos por la API** (W9).
+3. **Al publicar:** ERP en el VPS con comprobantes reales y una semana estable.
 
 ## 2. Aclaraciones o cambios que la tienda necesita en la spec
 

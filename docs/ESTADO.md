@@ -1,6 +1,6 @@
 # Estado
 
-**Actualizado:** 2026-12-12 · **Etapa:** catálogo, reconciliación, fotos (PR 1 y 2) y cuentas de clientes (W4) hechos en local. Siguen: términos y condiciones, páginas de ayuda y el adaptador de bucket de fotos. La W5 (pedido y reserva) espera a E5 y E5b del ERP.
+**Actualizado:** 2026-12-25 · **Etapa:** catálogo, reconciliación, fotos, cuentas (W4) y cupón y envío en el carrito hechos en local. Sigue la W5 (pedido y reserva): el ERP ya entregó lo que la bloqueaba.
 
 ## Hecho
 
@@ -25,6 +25,8 @@
 - Contacto público opcional por entorno (`WHATSAPP_NUMERO`, `INSTAGRAM_URL`, `FACEBOOK_URL`, `TIKTOK_URL`): el pie muestra WhatsApp, redes y los datos de la empresa (`EMPRESA_*`) solo si están completos; los botones de WhatsApp de la ficha y la portada abren el chat con un mensaje escrito. Sin datos, quedan como marcadores y nada se inventa.
 
 - Evento `cliente_anonimizado` del ERP (2026-12-16, **revisión manual**): cuando el ERP anonimiza a un titular (derecho de cancelación, `clientes.md` sección 14, CA-P5), la tienda borra su cuenta (`entidad_id` = id de la cuenta) con sus sesiones, acceso, consentimientos, direcciones, documento, enlaces de recuperación pendientes y contadores de intentos por correo (`src/cuentas/anonimizar.ts`). Idempotente; una cuenta que no existe se acepta igual. La tienda aún no guarda pedidos: cuando lleguen (W5), sus datos personales también deben vaciarse aquí.
+- Contrato copiado del ERP (`fc5b27b`, en paridad): pedido, cancelación, envío, pago, «Mis compras», ubigeos.
+- Carrito con ERP (**revisión manual**): cliente de `POST /v1/disponibilidad` y `POST /v1/envio/cotizacion`, cupón (cookie, límite por IP, montos solo del ERP) y envío o recojo con plazo y total estimado. Sin tarifas guardadas aquí. **Probado solo con un ERP simulado**, falta la prueba con el ERP real.
 
 ## Pendientes de la maqueta
 
@@ -34,11 +36,10 @@
 
 ## Siguiente
 
-1. Términos y condiciones y páginas de ayuda (`/ayuda/envios`, `/ayuda/cambios`, `/ayuda/tallas`, `/tiendas`): textos de negocio por confirmar (cambios y devoluciones, direcciones y horarios, guía de tallas).
-2. Fotos, PR 3: adaptador de bucket para producción (ADR 0008). Solo hace falta al desplegar.
-3. W5 (pedido y reserva): bloqueada hasta que el ERP entregue E5 y E5b; ver [`pendientes-erp.md`](pendientes-erp.md).
+1. Probar el carrito (cupón y envío) contra el ERP real en local.
+2. W5, pedido y reserva: checkout y `POST /v1/pedidos` con clave de idempotencia y cancelación. Necesita el id de los locales de recojo (ver [`pendientes-erp.md`](pendientes-erp.md)).
+3. W6 pago con Izipay (modo de pruebas), W8 «Mis compras» y W9 puntos.
 4. Medir cobertura (ADR 0001) y presupuesto de rendimiento en la CI (ADR 0002).
-5. **Ids de cuenta en UUID antes de vincular con el ERP (2026-12-16):** el contrato pide `cliente_web_id` UUID, pero Better Auth genera hoy ids que no lo son. Antes de enviar el id al ERP (W5, Mis compras) hay que generar UUID (`advanced.database.generateId`) y decidir qué pasa con las cuentas ya creadas; si no, `cliente_anonimizado` no encontrará la cuenta.
 
 ## Decisiones técnicas tomadas
 
