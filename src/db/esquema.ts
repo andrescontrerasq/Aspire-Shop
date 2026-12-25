@@ -395,3 +395,43 @@ export const fotosEnTienda = pgTable(
   },
   (tabla) => [primaryKey({ columns: [tabla.fotoId, tabla.hash] })],
 );
+
+// Pedidos web de la cuenta (W5; pedido-web.md). El pedido vive en el ERP: aquí solo lo necesario
+// para no duplicarlo y para pagarlo o cancelarlo. Sin documento, dirección ni montos (Ley 29733).
+// `pedido_tienda_id` y la clave de idempotencia se deciden antes de llamar al ERP.
+export const pedidosWeb = pgTable(
+  "pedidos_web",
+  {
+    pedidoTiendaId: uuid("pedido_tienda_id")
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    clienteId: uuid("cliente_id")
+      .notNull()
+      .references(() => clientesWeb.id, { onDelete: "cascade" }),
+    claveIdempotencia: uuid("clave_idempotencia").notNull(),
+    // SHA-256 de la solicitud mientras no hay pedido: la misma solicitud repite la clave.
+    huellaSolicitud: text("huella_solicitud"),
+    // La fecha que viajó con esa clave; el reintento la repite para mandar el mismo cuerpo.
+    consentimientoEn: timestamp("consentimiento_en", { withTimezone: true }).notNull(),
+    numero: text("numero").unique(),
+    estado: text("estado").notNull().default("por_enviar"),
+    venceEn: timestamp("vence_en", { withTimezone: true }),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+    actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabla) => [
+    index("pedidos_web_cliente_idx").on(tabla.clienteId),
+    // Una cuenta tiene como máximo un pedido abierto.
+    uniqueIndex("pedidos_web_un_abierto_idx")
+      .on(tabla.clienteId)
+      .where(sql`${tabla.estado} in ('por_enviar', 'esperando_pago')`),
+    check(
+      "pedidos_web_estado_valido",
+      sql`${tabla.estado} in ('por_enviar', 'esperando_pago', 'pagado', 'despachado', 'vencido', 'cancelado')`,
+    ),
+    check(
+      "pedidos_web_creado_completo",
+      sql`${tabla.estado} = 'por_enviar' or (${tabla.numero} is not null and ${tabla.venceEn} is not null)`,
+    ),
+  ],
+);
