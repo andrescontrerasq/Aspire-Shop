@@ -6,10 +6,12 @@ import { z } from "zod";
 import { buscarSku } from "@/catalogo/catalogo";
 import { catalogoActual } from "@/catalogo/actual";
 import { normalizarCupon } from "./cupon";
+import { leerEntrega } from "./envio";
 import { MAX_POR_LINEA, agregar, cambiarCantidad, quitar, type Carrito } from "./carrito";
 import {
   NOMBRE_COOKIE,
   NOMBRE_COOKIE_CUPON,
+  NOMBRE_COOKIE_ENTREGA,
   OPCIONES_COOKIE,
   cabeEnCookie,
   leerCarrito,
@@ -33,6 +35,7 @@ async function guardar(carrito: Carrito): Promise<void> {
   if (carrito.length === 0) {
     jar.delete(NOMBRE_COOKIE);
     jar.delete(NOMBRE_COOKIE_CUPON);
+    jar.delete(NOMBRE_COOKIE_ENTREGA);
   } else jar.set(NOMBRE_COOKIE, serializarCarrito(carrito), OPCIONES_COOKIE);
 }
 
@@ -73,5 +76,13 @@ export async function aplicarCupon(formData: FormData): Promise<void> {
 
 export async function quitarCupon(): Promise<void> {
   (await cookies()).delete(NOMBRE_COOKIE_CUPON);
+  redirect("/carrito");
+}
+
+export async function elegirEntrega(formData: FormData): Promise<void> {
+  const valor = formData.get("destino");
+  if (typeof valor === "string" && leerEntrega(valor)) {
+    (await cookies()).set(NOMBRE_COOKIE_ENTREGA, valor, OPCIONES_COOKIE);
+  }
   redirect("/carrito");
 }

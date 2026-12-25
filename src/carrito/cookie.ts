@@ -18,6 +18,9 @@ export const OPCIONES_COOKIE = {
 /** Código de cupón escrito por la clienta: no es dato personal y el ERP lo valida cada vez. */
 export const NOMBRE_COOKIE_CUPON = "cupon";
 
+/** «recojo» o el ubigeo de destino elegido; no es la dirección de la clienta. */
+export const NOMBRE_COOKIE_ENTREGA = "entrega";
+
 // Un navegador descarta cookies de más de ~4 KB; se deja margen para el nombre y los atributos.
 const MAX_CARACTERES_LEIDOS = 4096;
 const MAX_CARACTERES_CODIFICADOS = 3800;

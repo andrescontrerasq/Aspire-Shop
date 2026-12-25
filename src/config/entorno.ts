@@ -80,6 +80,9 @@ const esquema = z
     // Consultas de cupón al ERP por minuto: por visitante y en total (evita adivinar códigos).
     CUPON_LIMITE_POR_MINUTO: entero(20, 1, 10_000),
     CUPON_LIMITE_GLOBAL_POR_MINUTO: entero(300, 1, 1_000_000),
+    // Cotizaciones de envío al ERP por minuto: por visitante y en total.
+    ENVIO_LIMITE_POR_MINUTO: entero(30, 1, 10_000),
+    ENVIO_LIMITE_GLOBAL_POR_MINUTO: entero(600, 1, 1_000_000),
     // Datos de la empresa para las páginas legales. Los da la empresa; si faltan, las páginas lo
     // avisan y no se publica.
     EMPRESA_RAZON_SOCIAL: textoOpcional(z.string().max(200)),

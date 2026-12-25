@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cambiarCantidadDelCarrito, quitarDelCarrito } from "@/carrito/acciones";
 import { MAX_POR_LINEA, type CarritoResuelto, type LineaResuelta } from "@/carrito/carrito";
 import type { LineaConCupon, ResumenCupon } from "@/carrito/cupon";
+import type { Entrega, ResumenEnvio } from "@/carrito/envio";
 import { ResumenCarrito } from "./ResumenCarrito";
 import { hrefProducto, textoNivel } from "@/catalogo/producto";
 import { FotoProducto } from "@/componentes/catalogo/FotoProducto";
@@ -120,11 +121,15 @@ export function CarritoVista({
   cupon,
   codigoCupon,
   codigoInvalido,
+  entrega,
+  envio,
 }: {
   carrito: CarritoResuelto;
   cupon: ResumenCupon | null;
   codigoCupon: string | null;
   codigoInvalido: boolean;
+  entrega: Entrega | null;
+  envio: ResumenEnvio | null;
 }) {
   const lineasConCupon = cupon?.estado === "aplicado" ? cupon.lineas : null;
   return (
@@ -168,6 +173,8 @@ export function CarritoVista({
             cupon={cupon}
             codigoCupon={codigoCupon}
             codigoInvalido={codigoInvalido}
+            entrega={entrega}
+            envio={envio}
           />
         </div>
       )}
