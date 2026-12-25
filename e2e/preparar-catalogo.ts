@@ -22,8 +22,8 @@ export default async function preparar() {
           values (${CLIENTE_E2E.id}, ${CLIENTE_E2E.nombre}, ${CLIENTE_E2E.correo}, true)`,
     );
     await db.execute(
-      sql`insert into cuentas_acceso (id, cuenta_id, proveedor, cliente_id, clave_hash)
-          values (${`${CLIENTE_E2E.id}-cred`}, ${CLIENTE_E2E.id}, 'credential', ${CLIENTE_E2E.id}, ${hash})`,
+      sql`insert into cuentas_acceso (cuenta_id, proveedor, cliente_id, clave_hash)
+          values (${CLIENTE_E2E.id}, 'credential', ${CLIENTE_E2E.id}, ${hash})`,
     );
     await db.execute(
       sql`insert into consentimientos (cliente_id, finalidad, otorgado, version_texto)
