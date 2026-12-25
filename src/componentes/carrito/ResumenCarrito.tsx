@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { aplicarCupon, quitarCupon } from "@/carrito/acciones";
 import type { ResumenCupon } from "@/carrito/cupon";
+import type { Entrega, ResumenEnvio } from "@/carrito/envio";
 import type { Dinero } from "@/dinero/dinero";
+import { EnvioCarrito } from "./EnvioCarrito";
 
 const ANILLO = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const ENLACE = `text-sm font-bold text-aspire-indigo underline underline-offset-4 ${ANILLO}`;
@@ -75,14 +77,23 @@ export function ResumenCarrito({
   cupon,
   codigoCupon,
   codigoInvalido,
+  entrega,
+  envio,
 }: {
   total: Dinero | null;
   cupon: ResumenCupon | null;
   codigoCupon: string | null;
   codigoInvalido: boolean;
+  entrega: Entrega | null;
+  envio: ResumenEnvio | null;
 }) {
   const aplicado = cupon?.estado === "aplicado" ? cupon : null;
-  const aPagar = aplicado ? aplicado.total : total;
+  const productos = aplicado ? aplicado.total : total;
+  const cuponDeEnvio = aplicado?.envioGratis ?? false;
+  const cotizado = envio?.estado === "cotizado" ? envio : null;
+  // Con cupón de envío gratis, el envío cotizado no se cobra (el ERP lo aplica al pedir).
+  const regalado = cuponDeEnvio && cotizado !== null && cotizado.motivo !== "recojo";
+  const aPagar = productos && cotizado && !regalado ? productos.sumar(cotizado.envio) : productos;
   return (
     <aside
       aria-labelledby="titulo-resumen"
@@ -92,21 +103,36 @@ export function ResumenCarrito({
         Resumen
       </h2>
       <Cupon cupon={cupon} codigo={codigoCupon} codigoInvalido={codigoInvalido} />
-      {aplicado ? (
+      <EnvioCarrito entrega={entrega} envio={envio} cuponDeEnvio={cuponDeEnvio} />
+      {aplicado || cotizado ? (
         <>
-          <Fila nombre="Productos" valor={aplicado.subtotal.formatearSoles()} />
-          {aplicado.descuento.esCero() ? null : (
+          {productos ? (
+            <Fila nombre="Productos" valor={(aplicado?.subtotal ?? productos).formatearSoles()} />
+          ) : null}
+          {aplicado && !aplicado.descuento.esCero() ? (
             <Fila nombre="Descuento" valor={`−${aplicado.descuento.formatearSoles()}`} />
-          )}
+          ) : null}
+          {cotizado ? (
+            <Fila
+              nombre="Envío"
+              valor={
+                regalado
+                  ? "Gratis con tu cupón"
+                  : cotizado.envio.esCero()
+                    ? "Gratis"
+                    : cotizado.envio.formatearSoles()
+              }
+            />
+          ) : null}
         </>
       ) : null}
       <p className="flex items-baseline justify-between gap-4">
-        <span>Total</span>
+        <span>{cotizado ? "Total estimado" : "Total"}</span>
         <span className="text-lg font-bold">
           {aPagar ? aPagar.formatearSoles() : "Total por confirmar"}
         </span>
       </p>
-      {aplicado?.envioGratis ? (
+      {cuponDeEnvio && entrega?.tipo !== "recojo" ? (
         <p className="text-sm">Tu cupón te da envío gratis: se aplica al hacer el pedido.</p>
       ) : null}
       {aplicado && !aplicado.cabeEnUnAlmacen ? (

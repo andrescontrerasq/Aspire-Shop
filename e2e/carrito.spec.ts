@@ -156,3 +156,30 @@ test.describe("cupón en el carrito", () => {
     await expect(page.getByRole("button", { name: "Quitar cupón" })).toHaveCount(0);
   });
 });
+
+test.describe("envío en el carrito", () => {
+  const elegir = async (page: Page, opcion: string) => {
+    await page.getByLabel("¿Dónde lo recibes?").selectOption(opcion);
+    await page.getByRole("button", { name: "Calcular" }).click();
+  };
+
+  test("guarda el destino elegido y no inventa el costo", async ({ page }) => {
+    await agregar(page);
+    await elegir(page, "150122");
+    await expect(page.getByTestId("aviso-envio")).toContainText("envío");
+    await page.reload();
+    await expect(page.getByLabel("¿Dónde lo recibes?")).toHaveValue("150122");
+    await expect(page.getByText("Total por confirmar")).toBeVisible();
+    await expect(page.getByText(/S\/\s?\d/)).toHaveCount(0);
+  });
+
+  test("vaciar el carrito olvida el destino", async ({ page }) => {
+    await agregar(page);
+    await elegir(page, "recojo");
+    await expect(page.getByLabel("¿Dónde lo recibes?")).toHaveValue("recojo");
+    await page.getByRole("button", { name: /Quitar Zapatilla de running/ }).click();
+    await expect(page.getByText("Tu carrito está vacío")).toBeVisible();
+    await agregar(page);
+    await expect(page.getByLabel("¿Dónde lo recibes?")).toHaveValue("");
+  });
+});
