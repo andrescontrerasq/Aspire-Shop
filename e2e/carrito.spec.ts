@@ -125,3 +125,34 @@ test.describe("carrito", () => {
     expect(desborda).toBe(false);
   });
 });
+
+test.describe("cupón en el carrito", () => {
+  const aplicar = async (page: Page, codigo: string) => {
+    await page.getByLabel("Código de cupón").fill(codigo);
+    await page.getByRole("button", { name: "Aplicar" }).click();
+  };
+
+  test("sin poder revisar el cupón, avisa y no inventa montos", async ({ page }) => {
+    await agregar(page);
+    await aplicar(page, "verano10");
+    await expect(page.getByRole("status")).toContainText("No pudimos revisar tu cupón");
+    await expect(page.getByLabel("Código de cupón")).toHaveValue("VERANO10");
+    await expect(page.getByText("Total por confirmar")).toBeVisible();
+    await expect(page.getByText(/S\/\s?\d/)).toHaveCount(0);
+  });
+
+  test("un código con caracteres raros se rechaza sin guardarse", async ({ page }) => {
+    await agregar(page);
+    await aplicar(page, "<script>");
+    await expect(page.getByRole("status")).toContainText("no es válido");
+    await expect(page.getByRole("button", { name: "Quitar cupón" })).toHaveCount(0);
+  });
+
+  test("se puede quitar el cupón", async ({ page }) => {
+    await agregar(page);
+    await aplicar(page, "VERANO10");
+    await page.getByRole("button", { name: "Quitar cupón" }).click();
+    await expect(page.getByLabel("Código de cupón")).toHaveValue("");
+    await expect(page.getByRole("button", { name: "Quitar cupón" })).toHaveCount(0);
+  });
+});

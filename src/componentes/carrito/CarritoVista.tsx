@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { cambiarCantidadDelCarrito, quitarDelCarrito } from "@/carrito/acciones";
 import { MAX_POR_LINEA, type CarritoResuelto, type LineaResuelta } from "@/carrito/carrito";
+import type { LineaConCupon, ResumenCupon } from "@/carrito/cupon";
+import { ResumenCarrito } from "./ResumenCarrito";
 import { hrefProducto, textoNivel } from "@/catalogo/producto";
 import { FotoProducto } from "@/componentes/catalogo/FotoProducto";
 import { textoPrecio } from "@/portada/precio";
@@ -12,7 +14,7 @@ const ANILLO = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-vis
 const BOTON_CANTIDAD =
   "inline-flex size-11 items-center justify-center rounded-full border border-noche-4 text-lg font-bold hover:bg-aspire-lavanda disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
 
-function Linea({ linea }: { linea: LineaResuelta }) {
+function Linea({ linea, conCupon }: { linea: LineaResuelta; conCupon?: LineaConCupon }) {
   const { producto, sku, cantidad, disponible, subtotal } = linea;
   return (
     <li className="flex gap-4 border-b border-noche-4/20 py-5">
@@ -50,10 +52,25 @@ function Linea({ linea }: { linea: LineaResuelta }) {
             </span>
           )}
         </p>
-        <p className="text-sm">
-          {textoPrecio(sku.precio)}
-          {subtotal ? ` · Subtotal ${subtotal.formatearSoles()}` : ""}
-        </p>
+        {conCupon ? (
+          <p className="text-sm">
+            Subtotal {conCupon.subtotal.formatearSoles()}
+            {conCupon.participa ? (
+              <span className="font-bold text-aspire-azul">
+                {conCupon.descuento.esCero()
+                  ? ""
+                  : ` · Cupón −${conCupon.descuento.formatearSoles()}`}
+              </span>
+            ) : (
+              <span className="text-noche-4"> · Este producto no participa de la promoción</span>
+            )}
+          </p>
+        ) : (
+          <p className="text-sm">
+            {textoPrecio(sku.precio)}
+            {subtotal ? ` · Subtotal ${subtotal.formatearSoles()}` : ""}
+          </p>
+        )}
 
         <div className="flex flex-wrap items-center gap-3">
           {disponible ? (
@@ -98,7 +115,18 @@ function Linea({ linea }: { linea: LineaResuelta }) {
   );
 }
 
-export function CarritoVista({ carrito }: { carrito: CarritoResuelto }) {
+export function CarritoVista({
+  carrito,
+  cupon,
+  codigoCupon,
+  codigoInvalido,
+}: {
+  carrito: CarritoResuelto;
+  cupon: ResumenCupon | null;
+  codigoCupon: string | null;
+  codigoInvalido: boolean;
+}) {
+  const lineasConCupon = cupon?.estado === "aplicado" ? cupon.lineas : null;
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 lg:px-14 lg:py-10">
       <h1 className="mb-8 font-display text-4xl font-bold text-aspire-azul sm:text-5xl">
@@ -121,7 +149,11 @@ export function CarritoVista({ carrito }: { carrito: CarritoResuelto }) {
           <section aria-label="Productos en el carrito">
             <ul className="border-t border-noche-4/20">
               {carrito.lineas.map((linea) => (
-                <Linea key={linea.sku.codigo} linea={linea} />
+                <Linea
+                  key={linea.sku.codigo}
+                  linea={linea}
+                  conCupon={linea.disponible ? lineasConCupon?.get(linea.sku.codigo) : undefined}
+                />
               ))}
             </ul>
             {carrito.hayNoDisponibles ? (
@@ -131,33 +163,12 @@ export function CarritoVista({ carrito }: { carrito: CarritoResuelto }) {
             ) : null}
           </section>
 
-          <aside
-            aria-labelledby="titulo-resumen"
-            className="flex h-fit flex-col gap-4 rounded-xl bg-aspire-lavanda p-6 text-aspire-noche"
-          >
-            <h2 id="titulo-resumen" className="text-lg font-bold text-aspire-azul">
-              Resumen
-            </h2>
-            <p className="flex items-baseline justify-between gap-4">
-              <span>Total</span>
-              <span className="text-lg font-bold">
-                {carrito.total ? carrito.total.formatearSoles() : "Total por confirmar"}
-              </span>
-            </p>
-            <p className="text-sm text-noche-4">
-              El precio, el stock y el envío los confirmamos al pagar.
-            </p>
-            {/* El pago llega con el pedido (W5) y la pasarela (W6): por ahora es un marcador. */}
-            <span className="inline-flex h-13 items-center justify-center rounded-full bg-aspire-azul/40 px-7 text-center font-bold text-white">
-              Pagar (próximamente)
-            </span>
-            <Link
-              href="/"
-              className={`self-start text-sm font-bold text-aspire-indigo underline underline-offset-4 ${ANILLO}`}
-            >
-              Seguir comprando
-            </Link>
-          </aside>
+          <ResumenCarrito
+            total={carrito.total}
+            cupon={cupon}
+            codigoCupon={codigoCupon}
+            codigoInvalido={codigoInvalido}
+          />
         </div>
       )}
     </div>

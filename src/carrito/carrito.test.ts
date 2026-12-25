@@ -128,6 +128,7 @@ describe("buscarSku (catálogo de ejemplo)", () => {
 
 describe("resolver", () => {
   const sku = (codigo: string, precio: string | null, nivel: Sku["nivel"] = "disponible"): Sku => ({
+    id: "00000000-0000-4000-8000-000000000000",
     codigo,
     talla: { nombre: "M", orden: 1 },
     color: { nombre: "Rojo", hex: "#d6372d" },

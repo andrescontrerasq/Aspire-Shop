@@ -22,8 +22,18 @@ const COLORES = {
 
 type Fila = readonly [talla: string, orden: number, nivel: NivelDisponibilidad];
 
+/** UUID estable para los datos de ejemplo (la siembra genera los suyos). */
+function idDeEjemplo(texto: string): string {
+  const hex = [...texto].reduce(
+    (n, c) => (n * 31n + BigInt(c.codePointAt(0) ?? 0)) % 16n ** 12n,
+    7n,
+  );
+  return `00000000-0000-4000-8000-${hex.toString(16).padStart(12, "0")}`;
+}
+
 function skus(prefijo: string, color: keyof typeof COLORES, filas: readonly Fila[]): Sku[] {
   return filas.map(([talla, orden, nivel]) => ({
+    id: idDeEjemplo(`${prefijo}-${color}-${talla}`),
     codigo: `${prefijo}-${COLORES[color].nombre.toUpperCase()}-${talla}`,
     talla: { nombre: talla, orden },
     color: COLORES[color],

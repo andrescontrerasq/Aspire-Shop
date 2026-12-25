@@ -41,6 +41,10 @@ export default defineConfig({
       // Las pruebas envían varios reclamos desde la misma IP (escritorio y móvil): sin esto el
       // límite de 3 por minuto devolvería 429.
       RECLAMOS_LIMITE_POR_MINUTO: "100",
+      CUPON_LIMITE_POR_MINUTO: "1000",
+      // Sin ERP: las e2e prueban cómo se ve el carrito cuando no se puede revisar un cupón.
+      ERP_API_URL: "",
+      ERP_API_TOKEN: "",
       // Cuentas (ADR 0007). `next start` corre en producción, donde el simulador de correo no se
       // acepta: se usa Resend con valores falsos (ninguna prueba envía correo; los datos son de
       // prueba y solo valen para este servidor).
