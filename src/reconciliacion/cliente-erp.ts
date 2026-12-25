@@ -1,12 +1,18 @@
 import {
   errorApi,
+  NumeroPedidoWeb,
   paginaInstantanea,
+  respuestaCancelacion,
   respuestaCotizacionEnvio,
   respuestaDisponibilidad,
+  respuestaPedidoCreado,
   respuestaReconciliacion,
+  solicitudCancelacion,
   solicitudCotizacionEnvio,
   solicitudDisponibilidad,
+  solicitudPedido,
   solicitudReconciliacion,
+  Uuid,
 } from "../../contratos/esquemas";
 import type { z } from "zod";
 
@@ -20,6 +26,10 @@ export type SolicitudDisponibilidad = z.input<typeof solicitudDisponibilidad>;
 export type RespuestaDisponibilidad = z.infer<typeof respuestaDisponibilidad>;
 export type SolicitudCotizacionEnvio = z.input<typeof solicitudCotizacionEnvio>;
 export type RespuestaCotizacionEnvio = z.infer<typeof respuestaCotizacionEnvio>;
+export type SolicitudPedido = z.input<typeof solicitudPedido>;
+export type RespuestaPedidoCreado = z.infer<typeof respuestaPedidoCreado>;
+export type MotivoCancelacion = z.infer<typeof solicitudCancelacion>["motivo"];
+export type RespuestaCancelacion = z.infer<typeof respuestaCancelacion>;
 export type ErrorDeNegocio = z.infer<typeof errorApi>;
 
 /**
@@ -81,6 +91,19 @@ export type ClienteCheckout = {
   cotizarEnvio: (
     solicitud: SolicitudCotizacionEnvio,
   ) => Promise<ResultadoApi<RespuestaCotizacionEnvio>>;
+  /**
+   * `POST /v1/pedidos`: crea el pedido y reserva el stock. Los reintentos ante fallas repiten la
+   * misma clave, así el ERP no duplica; si la clienta confirma montos nuevos, va otra clave.
+   */
+  crearPedido: (
+    solicitud: SolicitudPedido,
+    claveIdempotencia: string,
+  ) => Promise<ResultadoApi<RespuestaPedidoCreado>>;
+  /** `POST /v1/pedidos/{id}/cancelar`: libera la reserva. Cancelar dos veces responde igual. */
+  cancelarPedido: (
+    pedidoId: string,
+    motivo: MotivoCancelacion,
+  ) => Promise<ResultadoApi<RespuestaCancelacion>>;
 };
 
 export type ClienteErp = ClienteReconciliacion & ClienteCheckout;
@@ -113,6 +136,7 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
     ruta: string,
     cuerpo: unknown,
     esquema: z.ZodType<T>,
+    cabeceras: Record<string, string> = {},
   ): Promise<ResultadoApi<T>> {
     let respuesta: unknown;
     try {
@@ -120,7 +144,7 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
         ruta,
         {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          headers: { ...cabeceras, "content-type": "application/json" },
           body: JSON.stringify(cuerpo),
         },
         true,
@@ -228,6 +252,23 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
         "/v1/envio/cotizacion",
         solicitudCotizacionEnvio.parse(solicitud),
         respuestaCotizacionEnvio,
+      );
+    },
+
+    async crearPedido(solicitud, claveIdempotencia) {
+      return solicitarNegocio(
+        "/v1/pedidos",
+        solicitudPedido.parse(solicitud),
+        respuestaPedidoCreado,
+        { "idempotency-key": Uuid.parse(claveIdempotencia) },
+      );
+    },
+
+    async cancelarPedido(pedidoId, motivo) {
+      return solicitarNegocio(
+        `/v1/pedidos/${NumeroPedidoWeb.parse(pedidoId)}/cancelar`,
+        solicitudCancelacion.parse({ motivo }),
+        respuestaCancelacion,
       );
     },
   };
