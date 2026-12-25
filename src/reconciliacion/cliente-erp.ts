@@ -1,6 +1,11 @@
 import {
+  errorApi,
   paginaInstantanea,
+  respuestaCotizacionEnvio,
+  respuestaDisponibilidad,
   respuestaReconciliacion,
+  solicitudCotizacionEnvio,
+  solicitudDisponibilidad,
   solicitudReconciliacion,
 } from "../../contratos/esquemas";
 import type { z } from "zod";
@@ -11,6 +16,29 @@ import type { z } from "zod";
 export type PaginaInstantanea = z.infer<typeof paginaInstantanea>;
 export type InformeReconciliacion = z.infer<typeof solicitudReconciliacion>;
 export type RespuestaInforme = z.infer<typeof respuestaReconciliacion>;
+export type SolicitudDisponibilidad = z.input<typeof solicitudDisponibilidad>;
+export type RespuestaDisponibilidad = z.infer<typeof respuestaDisponibilidad>;
+export type SolicitudCotizacionEnvio = z.input<typeof solicitudCotizacionEnvio>;
+export type RespuestaCotizacionEnvio = z.infer<typeof respuestaCotizacionEnvio>;
+export type ErrorDeNegocio = z.infer<typeof errorApi>;
+
+/**
+ * Lo que el ERP puede contestar con una regla de negocio (cupón vencido, destino sin cobertura):
+ * se devuelve como resultado para que la pantalla lo explique. Las fallas técnicas (red, 5xx,
+ * token, formato) siguen lanzando `ErrorErp`.
+ */
+export type ResultadoApi<T> = { ok: true; datos: T } | { ok: false; error: ErrorDeNegocio };
+
+/** Errores de la frontera que no son una regla de negocio: se tratan como falla técnica. */
+const ERRORES_TECNICOS = new Set<string>([
+  "no_autorizado",
+  "limite_excedido",
+  "solicitud_invalida",
+  "cuerpo_muy_grande",
+  "tiempo_agotado",
+  "no_encontrado",
+  "error_interno",
+]);
 
 export class ErrorErp extends Error {
   override readonly name = "ErrorErp";
@@ -20,6 +48,8 @@ export class ErrorErp extends Error {
     readonly estado: number | null,
     /** Si vale la pena volver a intentar (red, 5xx o 429). */
     readonly reintentable: boolean,
+    /** Regla de negocio que el ERP explicó (cupón vencido, destino sin cobertura). */
+    readonly negocio?: ErrorDeNegocio,
   ) {
     super(mensaje);
   }
@@ -37,15 +67,38 @@ export type OpcionesCliente = {
   limite?: number;
 };
 
-export type ClienteErp = {
+export type ClienteReconciliacion = {
   pagina: (cursor: string | null) => Promise<PaginaInstantanea>;
   informar: (informe: InformeReconciliacion) => Promise<RespuestaInforme>;
 };
+
+export type ClienteCheckout = {
+  /** `POST /v1/disponibilidad`: consulta del carrito, con cupón opcional. No reserva nada. */
+  consultarDisponibilidad: (
+    solicitud: SolicitudDisponibilidad,
+  ) => Promise<ResultadoApi<RespuestaDisponibilidad>>;
+  /** `POST /v1/envio/cotizacion`: el envío que pagaría la clienta. */
+  cotizarEnvio: (
+    solicitud: SolicitudCotizacionEnvio,
+  ) => Promise<ResultadoApi<RespuestaCotizacionEnvio>>;
+};
+
+export type ClienteErp = ClienteReconciliacion & ClienteCheckout;
 
 const ESPERA_ENTRE_INTENTOS_MS = [2_000, 10_000, 30_000];
 const ESPERA_MAXIMA_429_MS = 60_000;
 
 const dormir = (ms: number) => new Promise<void>((listo) => setTimeout(listo, ms));
+
+async function leerErrorDeNegocio(respuesta: Response): Promise<ErrorDeNegocio | null> {
+  try {
+    const analizado = errorApi.safeParse(await respuesta.json());
+    if (!analizado.success || ERRORES_TECNICOS.has(analizado.data.error)) return null;
+    return analizado.data;
+  } catch {
+    return null;
+  }
+}
 
 export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
   const base = opciones.url.replace(/\/+$/, "");
@@ -55,7 +108,35 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
   const intentos = opciones.intentos ?? 4;
   const limite = opciones.limite ?? 500;
 
-  async function solicitar(ruta: string, init: RequestInit): Promise<unknown> {
+  /** Solo las llamadas de checkout piden distinguir una regla de negocio de una falla. */
+  async function solicitarNegocio<T>(
+    ruta: string,
+    cuerpo: unknown,
+    esquema: z.ZodType<T>,
+  ): Promise<ResultadoApi<T>> {
+    let respuesta: unknown;
+    try {
+      respuesta = await solicitar(
+        ruta,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(cuerpo),
+        },
+        true,
+      );
+    } catch (error) {
+      if (error instanceof ErrorErp && error.negocio) return { ok: false, error: error.negocio };
+      throw error;
+    }
+    const datos = esquema.safeParse(respuesta);
+    if (!datos.success) {
+      throw new ErrorErp("La respuesta del ERP no cumple el contrato.", 200, false);
+    }
+    return { ok: true, datos: datos.data };
+  }
+
+  async function solicitar(ruta: string, init: RequestInit, leerNegocio = false): Promise<unknown> {
     for (let intento = 1; ; intento++) {
       let respuesta: Response;
       try {
@@ -83,8 +164,20 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
         }
       }
 
-      await respuesta.body?.cancel();
       const reintentable = respuesta.status === 429 || respuesta.status >= 500;
+      if (leerNegocio && respuesta.status >= 400 && respuesta.status < 500 && !reintentable) {
+        const negocio = await leerErrorDeNegocio(respuesta);
+        if (negocio) {
+          throw new ErrorErp(
+            `El ERP respondió ${respuesta.status}.`,
+            respuesta.status,
+            false,
+            negocio,
+          );
+        }
+      } else {
+        await respuesta.body?.cancel();
+      }
       if (!reintentable || intento >= intentos) {
         throw new ErrorErp(`El ERP respondió ${respuesta.status}.`, respuesta.status, reintentable);
       }
@@ -120,6 +213,22 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
         throw new ErrorErp("La respuesta del informe no cumple el contrato.", 200, false);
       }
       return respuesta.data;
+    },
+
+    async consultarDisponibilidad(solicitud) {
+      return solicitarNegocio(
+        "/v1/disponibilidad",
+        solicitudDisponibilidad.parse(solicitud),
+        respuestaDisponibilidad,
+      );
+    },
+
+    async cotizarEnvio(solicitud) {
+      return solicitarNegocio(
+        "/v1/envio/cotizacion",
+        solicitudCotizacionEnvio.parse(solicitud),
+        respuestaCotizacionEnvio,
+      );
     },
   };
 }

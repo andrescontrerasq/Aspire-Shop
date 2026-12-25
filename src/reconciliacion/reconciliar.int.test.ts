@@ -5,7 +5,7 @@ import type { Evento } from "../../contratos/esquemas";
 import { aplicarEvento } from "@/catalogo/aplicar";
 import { crearConexion } from "@/db/cliente";
 import { procesarEvento } from "@/eventos/procesar";
-import { ErrorErp, type ClienteErp, type InformeReconciliacion } from "./cliente-erp";
+import { ErrorErp, type ClienteReconciliacion, type InformeReconciliacion } from "./cliente-erp";
 import { reconciliar } from "./reconciliar";
 
 // Integración contra PostgreSQL real (ADR 0001): `pnpm db:up` y `pnpm db:migrate` antes de correrla.
@@ -69,7 +69,7 @@ function erpFalso(items: Evento[], opciones: { porPagina?: number; informeFalla?
   const porPagina = opciones.porPagina ?? 2;
   const ordenados = [...items].sort((a, b) => (BigInt(a.version) < BigInt(b.version) ? -1 : 1));
   const informes: InformeReconciliacion[] = [];
-  const cliente: ClienteErp = {
+  const cliente: ClienteReconciliacion = {
     pagina(cursor) {
       const desde = cursor === null ? 0n : BigInt(cursor);
       const resto = ordenados.filter((i) => BigInt(i.version) > desde);

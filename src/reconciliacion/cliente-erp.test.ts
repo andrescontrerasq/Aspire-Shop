@@ -124,3 +124,105 @@ describe("informar", () => {
     expect(llamadas).toHaveLength(0);
   });
 });
+
+const SKU = "3e1c6f4b-5a7d-4c9e-8f4a-0b8d6e5f4a3b";
+
+describe("consultarDisponibilidad", () => {
+  const solicitud = { lineas: [{ sku_id: SKU, cantidad: 2 }] };
+  const respuesta = {
+    lineas: [{ sku_id: SKU, precio: "59.90", nivel: "disponible" }],
+    cabe_en_un_almacen: true,
+  };
+
+  it("manda las líneas (y el cupón) y valida la respuesta", async () => {
+    const { c, llamadas } = cliente([json(respuesta)]);
+    const resultado = await c.consultarDisponibilidad({ ...solicitud, cupon: "VERANO10" });
+    expect(resultado).toEqual({ ok: true, datos: respuesta });
+    expect(llamadas[0]?.url).toBe("http://localhost:3200/v1/disponibilidad");
+    expect(llamadas[0]?.init.method).toBe("POST");
+    expect(JSON.parse(llamadas[0]?.init.body as string)).toEqual({
+      ...solicitud,
+      cupon: "VERANO10",
+    });
+  });
+
+  it("no manda una solicitud inválida (documento sin cupón)", async () => {
+    const { c, llamadas } = cliente([]);
+    await expect(
+      c.consultarDisponibilidad({
+        ...solicitud,
+        documento: { tipo_documento: "dni", numero_documento: "40123456" },
+      }),
+    ).rejects.toThrow();
+    expect(llamadas).toHaveLength(0);
+  });
+
+  it("un cupón inválido es un resultado de negocio, no una falla", async () => {
+    const error = {
+      error: "cupon_invalido",
+      mensaje: "Este cupón ya venció",
+      detalle: { motivo: "vencido" },
+    };
+    const { c, llamadas } = cliente([json(error, 422)]);
+    const resultado = await c.consultarDisponibilidad({ ...solicitud, cupon: "ENERO" });
+    expect(resultado).toEqual({ ok: false, error });
+    expect(llamadas).toHaveLength(1);
+  });
+
+  it("rechaza una respuesta que no cumple el contrato (por ejemplo, con costo)", async () => {
+    const { c } = cliente([json({ ...respuesta, costo: "10.00" })]);
+    await expect(c.consultarDisponibilidad(solicitud)).rejects.toThrow(ErrorErp);
+  });
+
+  it("un 401 sigue siendo una falla técnica, no un resultado de negocio", async () => {
+    const { c } = cliente([json({ error: "no_autorizado", mensaje: "x" }, 401)]);
+    const error = (await c.consultarDisponibilidad(solicitud).catch((e: unknown) => e)) as ErrorErp;
+    expect(error).toBeInstanceOf(ErrorErp);
+    expect(error.estado).toBe(401);
+  });
+
+  it("un 4xx sin cuerpo del contrato también es una falla técnica", async () => {
+    const { c } = cliente([new Response("<html>", { status: 422 })]);
+    await expect(c.consultarDisponibilidad(solicitud)).rejects.toThrow(ErrorErp);
+  });
+});
+
+describe("cotizarEnvio", () => {
+  const cotizacion = {
+    envio: "10.00",
+    motivo: "tarifa",
+    plazo: { dias_min: 1, dias_max: 2, texto: "1 a 2 días hábiles" },
+  };
+
+  it("cotiza un despacho por ubigeo", async () => {
+    const { c, llamadas } = cliente([json(cotizacion)]);
+    const solicitud = { entrega: "despacho", ubigeo: "150122", total_productos: "120.00" } as const;
+    await expect(c.cotizarEnvio(solicitud)).resolves.toEqual({ ok: true, datos: cotizacion });
+    expect(llamadas[0]?.url).toBe("http://localhost:3200/v1/envio/cotizacion");
+    expect(JSON.parse(llamadas[0]?.init.body as string)).toEqual(solicitud);
+  });
+
+  it("cotiza el recojo en tienda", async () => {
+    const recojo = { envio: "0.00", motivo: "recojo", plazo: null };
+    const { c } = cliente([json(recojo)]);
+    await expect(c.cotizarEnvio({ entrega: "recojo", total_productos: "120.00" })).resolves.toEqual(
+      { ok: true, datos: recojo },
+    );
+  });
+
+  it("un destino sin cobertura es un resultado de negocio", async () => {
+    const error = { error: "envio_sin_cobertura", mensaje: "No despachamos a ese destino" };
+    const { c } = cliente([json(error, 422)]);
+    await expect(
+      c.cotizarEnvio({ entrega: "despacho", ubigeo: "010101", total_productos: "50.00" }),
+    ).resolves.toEqual({ ok: false, error });
+  });
+
+  it("no manda un ubigeo mal formado", async () => {
+    const { c, llamadas } = cliente([]);
+    await expect(
+      c.cotizarEnvio({ entrega: "despacho", ubigeo: "Miraflores", total_productos: "50.00" }),
+    ).rejects.toThrow();
+    expect(llamadas).toHaveLength(0);
+  });
+});
