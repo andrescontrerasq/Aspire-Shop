@@ -2,7 +2,7 @@
 // ya verificado: el correo de verificación del simulador vive en la memoria del servidor y la e2e no
 // puede leerlo; ese recorrido lo cubren las pruebas de integración.
 export const CLIENTE_E2E = {
-  id: "cliente-e2e-0001",
+  id: "00000000-0000-7000-8000-0000000000e2",
   nombre: "Ana Prueba",
   correo: "cliente.e2e@example.com",
   contrasena: "frase de prueba para e2e 2026",
@@ -34,11 +34,11 @@ export async function conBase<T>(
 }
 
 export async function sembrarCliente(nombre: string): Promise<ClienteDePrueba> {
-  const id = `e2e-${randomUUID()}`;
+  const id = randomUUID();
   const cliente = {
     id,
     nombre,
-    correo: `${id}@example.com`,
+    correo: `e2e-${id}@example.com`,
     contrasena: "otra frase de prueba para e2e 2026",
   };
   const hash = await hashPassword(cliente.contrasena);
@@ -48,8 +48,8 @@ export async function sembrarCliente(nombre: string): Promise<ClienteDePrueba> {
           values (${id}, ${nombre}, ${cliente.correo}, true)`,
     );
     await db.execute(
-      sql`insert into cuentas_acceso (id, cuenta_id, proveedor, cliente_id, clave_hash)
-          values (${`${id}-cred`}, ${id}, 'credential', ${id}, ${hash})`,
+      sql`insert into cuentas_acceso (cuenta_id, proveedor, cliente_id, clave_hash)
+          values (${id}, 'credential', ${id}, ${hash})`,
     );
     await db.execute(
       sql`insert into consentimientos (cliente_id, finalidad, otorgado, version_texto)
