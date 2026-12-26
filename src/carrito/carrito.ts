@@ -57,16 +57,22 @@ export type CarritoResuelto = {
   /** null = «Total por confirmar»: no hay líneas disponibles o a alguna le falta el precio. */
   total: Dinero | null;
   hayNoDisponibles: boolean;
+  /** Unidades guardadas de productos que ya no están en el catálogo (no se muestran ni se compran). */
+  retiradas: number;
 };
 
 type BuscarSku = (codigo: string) => { producto: ProductoCatalogo; sku: Sku } | undefined;
 
-/** Cruza el carrito con el catálogo: descarta los SKU que ya no existen y calcula los subtotales. */
+/** Cruza el carrito con el catálogo: aparta los SKU que ya no existen y calcula los subtotales. */
 export function resolver(carrito: Carrito, buscar: BuscarSku): CarritoResuelto {
   const lineas: LineaResuelta[] = [];
+  let retiradas = 0;
   for (const { sku: codigo, cantidad } of carrito) {
     const encontrado = buscar(codigo);
-    if (!encontrado) continue;
+    if (!encontrado) {
+      retiradas += cantidad;
+      continue;
+    }
     const { sku, producto } = encontrado;
     lineas.push({
       sku,
@@ -84,5 +90,6 @@ export function resolver(carrito: Carrito, buscar: BuscarSku): CarritoResuelto {
     lineas,
     total: completo ? Dinero.sumarTodos(subtotales) : null,
     hayNoDisponibles: lineas.some((linea) => !linea.disponible),
+    retiradas,
   };
 }

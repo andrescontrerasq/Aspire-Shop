@@ -202,7 +202,12 @@ describe("resolver", () => {
   });
 
   it("carrito vacío: sin líneas y sin total", () => {
-    expect(resolver([], falso([]))).toEqual({ lineas: [], total: null, hayNoDisponibles: false });
+    expect(resolver([], falso([]))).toEqual({
+      lineas: [],
+      total: null,
+      hayNoDisponibles: false,
+      retiradas: 0,
+    });
   });
 
   it("solo con líneas agotadas no hay total", () => {
@@ -216,5 +221,23 @@ describe("resolver", () => {
     expect(r.lineas[0]?.disponible).toBe(true);
     expect(r.total).toBeNull();
     expect(resolver([{ sku: ZAP_38, cantidad: 1 }], buscarSku).lineas[0]?.disponible).toBe(false);
+  });
+});
+
+describe("resolver: productos que ya no existen", () => {
+  it("cuenta las unidades que ya no están en el catálogo, sin mostrarlas como líneas", () => {
+    const r = resolver(
+      [
+        { sku: "FANTASMA", cantidad: 2 },
+        { sku: "OTRO", cantidad: 1 },
+      ],
+      () => undefined,
+    );
+    expect(r.lineas).toEqual([]);
+    expect(r.retiradas).toBe(3);
+  });
+
+  it("sin productos retirados el conteo es cero", () => {
+    expect(resolver([], () => undefined).retiradas).toBe(0);
   });
 });
