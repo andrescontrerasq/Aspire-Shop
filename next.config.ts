@@ -7,6 +7,9 @@ import { cabecerasFijas } from "./src/seguridad/cabeceras";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // `next dev` escribiría en consola los argumentos de las acciones, con lo que la persona escribió
+  // (nombre, documento). Nada de datos personales en logs.
+  logging: { serverFunctions: false },
   headers() {
     return Promise.resolve([{ source: "/:path*", headers: cabecerasFijas() }]);
   },

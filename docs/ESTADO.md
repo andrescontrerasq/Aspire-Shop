@@ -28,6 +28,16 @@
 - Contrato copiado del ERP (`fc5b27b`, en paridad): pedido, cancelación, envío, pago, «Mis compras», ubigeos.
 - Carrito con ERP (**revisión manual**): cliente de `POST /v1/disponibilidad` y `POST /v1/envio/cotizacion`, cupón (cookie, límite por IP, montos solo del ERP) y envío o recojo con plazo y total estimado. Sin tarifas guardadas aquí. **Probado solo con un ERP simulado**, falta la prueba con el ERP real.
 
+## W5: pedido y reserva (2026-12-25, **revisión manual**)
+
+En PR apilados (#46, #47, #48 y el de la pantalla), sin fusionar al escribir esto:
+
+- Cliente del ERP para crear y cancelar pedidos, con `Idempotency-Key`.
+- Registro del pedido (`pedidos_web`, sin documento, dirección ni montos).
+- Direcciones con el distrito real (lista INEI 2022, `src/ubigeo/`).
+- Pantalla `/checkout`, **apagada** con `PEDIDOS_WEB_ACTIVOS=false` hasta que exista el pago (W6). Solo despacho; falta el recojo en tienda.
+- Antes de encenderla: probar contra el ERP real, revisar el texto de `/privacidad` (no menciona los pedidos) y resolver los ubigeos de provincia en el ERP (`pendientes-erp.md`).
+
 ## Pendientes de la maqueta
 
 - Número de WhatsApp (el botón es un marcador).

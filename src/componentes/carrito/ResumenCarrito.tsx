@@ -79,8 +79,10 @@ export function ResumenCarrito({
   codigoInvalido,
   entrega,
   envio,
+  pedidosActivos,
 }: {
   total: Dinero | null;
+  pedidosActivos: boolean;
   cupon: ResumenCupon | null;
   codigoCupon: string | null;
   codigoInvalido: boolean;
@@ -143,10 +145,20 @@ export function ResumenCarrito({
       <p className="text-sm text-noche-4">
         El precio, el stock y el envío los confirmamos al pagar.
       </p>
-      {/* El pago llega con el pedido (W5) y la pasarela (W6): por ahora es un marcador. */}
-      <span className="inline-flex h-13 items-center justify-center rounded-full bg-aspire-azul/40 px-7 text-center font-bold text-white">
-        Pagar (próximamente)
-      </span>
+      {pedidosActivos ? (
+        <Link
+          href="/checkout"
+          prefetch={false}
+          className={`inline-flex h-13 items-center justify-center rounded-full bg-aspire-azul px-7 text-center font-bold text-white ${ANILLO}`}
+        >
+          Continuar con el pedido
+        </Link>
+      ) : (
+        // Sin pago (W6) no se reserva: por ahora es un marcador.
+        <span className="inline-flex h-13 items-center justify-center rounded-full bg-aspire-azul/40 px-7 text-center font-bold text-white">
+          Pagar (próximamente)
+        </span>
+      )}
       <Link href="/" className={`self-start ${ENLACE}`}>
         Seguir comprando
       </Link>

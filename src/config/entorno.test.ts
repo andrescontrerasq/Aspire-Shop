@@ -293,3 +293,17 @@ describe("leerEntorno: almacén de fotos", () => {
     );
   });
 });
+
+describe("PEDIDOS_WEB_ACTIVOS", () => {
+  it("está apagado si no se define o viene vacío", () => {
+    expect(leerEntorno(valido).PEDIDOS_WEB_ACTIVOS).toBe(false);
+    expect(leerEntorno({ ...valido, PEDIDOS_WEB_ACTIVOS: "" }).PEDIDOS_WEB_ACTIVOS).toBe(false);
+  });
+
+  it("solo se enciende con true y rechaza otra cosa", () => {
+    expect(leerEntorno({ ...valido, PEDIDOS_WEB_ACTIVOS: "true" }).PEDIDOS_WEB_ACTIVOS).toBe(true);
+    expect(() => leerEntorno({ ...valido, PEDIDOS_WEB_ACTIVOS: "si" })).toThrow(
+      /PEDIDOS_WEB_ACTIVOS/,
+    );
+  });
+});
