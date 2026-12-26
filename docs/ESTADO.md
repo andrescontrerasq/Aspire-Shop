@@ -1,6 +1,6 @@
 # Estado
 
-**Actualizado:** 2026-12-25 · **Etapa:** catálogo, reconciliación, fotos, cuentas (W4) y cupón y envío en el carrito hechos en local. Sigue la W5 (pedido y reserva): el ERP ya entregó lo que la bloqueaba.
+**Actualizado:** 2026-12-25 · **Etapa:** catálogo, reconciliación, fotos, cuentas (W4), cupón y envío en el carrito y pedido con despacho (W5) hechos en local. El pedido está apagado hasta que exista el pago (W6).
 
 ## Hecho
 
@@ -24,19 +24,20 @@
 - Accesibilidad: contraste, listas sin `role` que rompa su semántica, encabezados sin saltos y prueba e2e que lo vigila (`e2e/accesibilidad.spec.ts`).
 - Contacto público opcional por entorno (`WHATSAPP_NUMERO`, `INSTAGRAM_URL`, `FACEBOOK_URL`, `TIKTOK_URL`): el pie muestra WhatsApp, redes y los datos de la empresa (`EMPRESA_*`) solo si están completos; los botones de WhatsApp de la ficha y la portada abren el chat con un mensaje escrito. Sin datos, quedan como marcadores y nada se inventa.
 
-- Evento `cliente_anonimizado` del ERP (2026-12-16, **revisión manual**): cuando el ERP anonimiza a un titular (derecho de cancelación, `clientes.md` sección 14, CA-P5), la tienda borra su cuenta (`entidad_id` = id de la cuenta) con sus sesiones, acceso, consentimientos, direcciones, documento, enlaces de recuperación pendientes y contadores de intentos por correo (`src/cuentas/anonimizar.ts`). Idempotente; una cuenta que no existe se acepta igual. La tienda aún no guarda pedidos: cuando lleguen (W5), sus datos personales también deben vaciarse aquí.
+- Evento `cliente_anonimizado` del ERP (2026-12-16, **revisión manual**): cuando el ERP anonimiza a un titular (derecho de cancelación, `clientes.md` sección 14, CA-P5), la tienda borra su cuenta (`entidad_id` = id de la cuenta) con sus sesiones, acceso, consentimientos, direcciones, documento, enlaces de recuperación pendientes y contadores de intentos por correo (`src/cuentas/anonimizar.ts`). Idempotente; una cuenta que no existe se acepta igual. El registro de pedidos (`pedidos_web`) no guarda documento ni dirección y se borra junto con la cuenta.
 - Contrato copiado del ERP (`fc5b27b`, en paridad): pedido, cancelación, envío, pago, «Mis compras», ubigeos.
 - Carrito con ERP (**revisión manual**): cliente de `POST /v1/disponibilidad` y `POST /v1/envio/cotizacion`, cupón (cookie, límite por IP, montos solo del ERP) y envío o recojo con plazo y total estimado. Sin tarifas guardadas aquí. **Probado solo con un ERP simulado**, falta la prueba con el ERP real.
 
 ## W5: pedido y reserva (2026-12-25, **revisión manual**)
 
-En PR apilados (#46, #47, #48 y el de la pantalla), sin fusionar al escribir esto:
+Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 
 - Cliente del ERP para crear y cancelar pedidos, con `Idempotency-Key`.
 - Registro del pedido (`pedidos_web`, sin documento, dirección ni montos).
 - Direcciones con el distrito real (lista INEI 2022, `src/ubigeo/`).
 - Pantalla `/checkout`, **apagada** con `PEDIDOS_WEB_ACTIVOS=false` hasta que exista el pago (W6). Solo despacho; falta el recojo en tienda.
-- Antes de encenderla: probar contra el ERP real, revisar el texto de `/privacidad` (no menciona los pedidos) y resolver los ubigeos de provincia en el ERP (`pendientes-erp.md`).
+- Probado a mano con un ERP simulado (cambio de precio, reserva y cancelación). Sin probar: ERP real, móvil, factura y cupón en la pantalla.
+- Antes de encenderla: tener el pago, probar contra el ERP real, revisar el texto de `/privacidad` (no menciona los pedidos) y resolver los ubigeos de provincia en el ERP (`pendientes-erp.md`).
 
 ## Pendientes de la maqueta
 
@@ -46,8 +47,8 @@ En PR apilados (#46, #47, #48 y el de la pantalla), sin fusionar al escribir est
 
 ## Siguiente
 
-1. Probar el carrito (cupón y envío) contra el ERP real en local.
-2. W5, pedido y reserva: checkout y `POST /v1/pedidos` con clave de idempotencia y cancelación. Necesita el id de los locales de recojo (ver [`pendientes-erp.md`](pendientes-erp.md)).
+1. Probar el carrito (cupón y envío) y el pedido contra el ERP real en local.
+2. W5, lo que falta: recojo en tienda. Necesita el id de los locales de recojo (ver [`pendientes-erp.md`](pendientes-erp.md)).
 3. W6 pago con Izipay (modo de pruebas), W8 «Mis compras» y W9 puntos.
 4. Medir cobertura (ADR 0001) y presupuesto de rendimiento en la CI (ADR 0002).
 
