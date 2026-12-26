@@ -92,6 +92,13 @@
       "when": 1798243555224,
       "tag": "0012_direcciones_ubigeo",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798249741593,
+      "tag": "0013_pago_enviado",
+      "breakpoints": true
     }
   ]
 }

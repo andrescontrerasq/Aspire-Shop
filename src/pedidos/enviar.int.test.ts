@@ -264,15 +264,16 @@ describe("cancelarPedidoWeb", () => {
     expect(c.llamadas).toHaveLength(0);
   });
 
-  it("sin respuesta o con rechazo no cambia el estado", async () => {
+  it("sin respuesta no cambia el estado; si el ERP dice que ya se pagó, queda pagado", async () => {
     await expect(cancelar(cancelador("sin_respuesta").cliente)).resolves.toEqual({
       estado: "sin_respuesta",
     });
+    expect(await filas()).toMatchObject([{ estado: "esperando_pago" }]);
     const error: ErrorDeNegocio = { error: "pedido_pagado", mensaje: "Ya se pagó" };
     await expect(cancelar(cancelador(error).cliente)).resolves.toEqual({
       estado: "rechazado",
       error,
     });
-    expect(await filas()).toMatchObject([{ estado: "esperando_pago" }]);
+    expect(await filas()).toMatchObject([{ estado: "pagado" }]);
   });
 });

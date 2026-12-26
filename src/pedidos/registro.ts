@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { and, eq, gt, inArray, lte } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lte, ne, notInArray } from "drizzle-orm";
 import type { BaseDeDatos } from "@/db/cliente";
 import { clientesWeb, pedidosWeb } from "@/db/esquema";
 
@@ -8,6 +8,11 @@ import { clientesWeb, pedidosWeb } from "@/db/esquema";
 
 /** La reserva del ERP (pedido-web.md, regla 6): tope de vigencia cuando no dijo cuándo vence. */
 const RESERVA_MS = 30 * 60_000;
+/**
+ * Cuánto se espera al ERP antes de permitir otro pedido. Lo normal son segundos; si pasa más, el pago
+ * quedó en revisión y no debe impedir comprar.
+ */
+const PAGO_EN_PROCESO_MS = 30 * 60_000;
 
 export type Intento =
   | { estado: "por_enviar"; pedidoTiendaId: string; clave: string; consentimientoEn: Date }
@@ -45,6 +50,13 @@ export async function prepararIntento(
       .from(clientesWeb)
       .where(eq(clientesWeb.id, clienteId))
       .for("update");
+    const [enProceso] = await tx
+      .select({ numero: pedidosWeb.numero, venceEn: pedidosWeb.venceEn })
+      .from(pedidosWeb)
+      .where(pagoEnProceso(clienteId, ahora));
+    if (enProceso) {
+      return { estado: "pedido_vigente", numero: enProceso.numero!, venceEn: enProceso.venceEn! };
+    }
     await tx
       .update(pedidosWeb)
       .set({ estado: "vencido", actualizadoEn: ahora })
@@ -147,14 +159,32 @@ export async function descartarClave(
     );
 }
 
-/** El pedido reservado que aún espera el pago, o `null`. */
+/** El pago aprobado que el ERP aún no confirma ni descarta. */
+const pagoEnProceso = (clienteId: string, ahora: Date) =>
+  and(
+    eq(pedidosWeb.clienteId, clienteId),
+    inArray(pedidosWeb.estado, ["esperando_pago", "vencido"]),
+    gt(pedidosWeb.pagoEnviadoEn, new Date(ahora.getTime() - PAGO_EN_PROCESO_MS)),
+  );
+
+export type PedidoVigente = { numero: string; venceEn: Date; pagoEnProceso?: true };
+
+/** El pedido con un pago en proceso o, si no hay, el reservado que aún lo espera. */
 export async function pedidoVigente(
   db: BaseDeDatos,
   clienteId: string,
   ahora: Date,
-): Promise<{ numero: string; venceEn: Date } | null> {
+): Promise<PedidoVigente | null> {
+  const campos = { numero: pedidosWeb.numero, venceEn: pedidosWeb.venceEn };
+  const [enProceso] = await db
+    .select(campos)
+    .from(pedidosWeb)
+    .where(pagoEnProceso(clienteId, ahora));
+  if (enProceso) {
+    return { numero: enProceso.numero!, venceEn: enProceso.venceEn!, pagoEnProceso: true };
+  }
   const [fila] = await db
-    .select({ numero: pedidosWeb.numero, venceEn: pedidosWeb.venceEn })
+    .select(campos)
     .from(pedidosWeb)
     .where(
       and(
@@ -166,26 +196,57 @@ export async function pedidoVigente(
   return fila ? { numero: fila.numero!, venceEn: fila.venceEn! } : null;
 }
 
-export async function esPedidoPropio(
+export async function pedidoPropio(
   db: BaseDeDatos,
   clienteId: string,
   numero: string,
-): Promise<boolean> {
-  const filas = await db
-    .select({ numero: pedidosWeb.numero })
+): Promise<{ estado: string; pagoEnviadoEn: Date | null } | null> {
+  const [fila] = await db
+    .select({ estado: pedidosWeb.estado, pagoEnviadoEn: pedidosWeb.pagoEnviadoEn })
     .from(pedidosWeb)
     .where(and(eq(pedidosWeb.clienteId, clienteId), eq(pedidosWeb.numero, numero)));
-  return filas.length > 0;
+  return fila ?? null;
 }
 
+/** El primero manda: repetir la respuesta no alarga el tiempo en proceso. */
+export async function registrarPagoEnviado(
+  db: BaseDeDatos,
+  clienteId: string,
+  numero: string,
+  ahora: Date,
+): Promise<void> {
+  await db
+    .update(pedidosWeb)
+    .set({ pagoEnviadoEn: ahora, actualizadoEn: ahora })
+    .where(
+      and(
+        eq(pedidosWeb.clienteId, clienteId),
+        eq(pedidosWeb.numero, numero),
+        isNull(pedidosWeb.pagoEnviadoEn),
+      ),
+    );
+}
+
+/**
+ * Guarda el estado que dijo el ERP. Un pedido vencido o cancelado puede pasar a pagado (pago tardío);
+ * uno pagado solo cambia si el ERP lo despacha o lo cancela.
+ */
 export async function registrarCierre(
   db: BaseDeDatos,
   clienteId: string,
   numero: string,
-  estado: "cancelado" | "vencido",
+  estado: "pagado" | "despachado" | "cancelado" | "vencido",
 ): Promise<void> {
   await db
     .update(pedidosWeb)
     .set({ estado, actualizadoEn: new Date() })
-    .where(and(eq(pedidosWeb.clienteId, clienteId), eq(pedidosWeb.numero, numero)));
+    .where(
+      and(
+        eq(pedidosWeb.clienteId, clienteId),
+        eq(pedidosWeb.numero, numero),
+        ne(pedidosWeb.estado, estado),
+        ...(estado === "vencido" ? [notInArray(pedidosWeb.estado, ["pagado", "despachado"])] : []),
+        ...(estado === "pagado" ? [ne(pedidosWeb.estado, "despachado")] : []),
+      ),
+    );
 }

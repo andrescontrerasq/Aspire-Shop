@@ -1,0 +1,1 @@
+ALTER TABLE "pedidos_web" ADD COLUMN "pago_enviado_en" timestamp with time zone;

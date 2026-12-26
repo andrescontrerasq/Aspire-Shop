@@ -358,3 +358,70 @@ describe("cancelarPedido", () => {
     expect(llamadas).toHaveLength(0);
   });
 });
+
+describe("pago del pedido web", () => {
+  const formulario = { form_token: "tok", llave_publica: "llave", monto: "289.80" };
+  const firmado = { "kr-answer": '{"orderStatus":"PAID"}', "kr-hash": "a".repeat(64) };
+
+  it("pide el formulario sin mandar monto ni cuerpo", async () => {
+    const { c, llamadas } = cliente([json(formulario)]);
+    await expect(c.pedirFormularioPago("PW-000001")).resolves.toEqual({
+      ok: true,
+      datos: formulario,
+    });
+    expect(llamadas[0]?.url).toBe("http://localhost:3200/v1/pedidos/PW-000001/pago");
+    expect(llamadas[0]?.init.method).toBe("POST");
+    expect(llamadas[0]?.init.body).toBeUndefined();
+  });
+
+  it.each(["pedido_vencido", "pedido_cancelado", "pedido_pagado"])(
+    "%s al pedir el formulario es un resultado de negocio",
+    async (codigo) => {
+      const error = { error: codigo, mensaje: "m" };
+      const { c } = cliente([json(error, 409)]);
+      await expect(c.pedirFormularioPago("PW-000001")).resolves.toEqual({ ok: false, error });
+    },
+  );
+
+  it("reenvía la respuesta firmada tal cual", async () => {
+    const { c, llamadas } = cliente([json({ estado: "procesando" })]);
+    await expect(c.confirmarPago("PW-000001", firmado)).resolves.toEqual({
+      ok: true,
+      datos: { estado: "procesando" },
+    });
+    expect(llamadas[0]?.url).toBe("http://localhost:3200/v1/pedidos/PW-000001/pago/confirmar");
+    expect(JSON.parse(llamadas[0]?.init.body as string)).toEqual(firmado);
+  });
+
+  it("firma inválida es un resultado de negocio", async () => {
+    const error = { error: "firma_invalida", mensaje: "m" };
+    const { c } = cliente([json(error, 422)]);
+    await expect(c.confirmarPago("PW-000001", firmado)).resolves.toEqual({ ok: false, error });
+  });
+
+  it("consulta el estado con el comprobante", async () => {
+    const estado = { numero: "PW-000001", estado: "pagado", comprobante: "B004-00000001" };
+    const { c, llamadas } = cliente([json(estado)]);
+    await expect(c.consultarPedido("PW-000001")).resolves.toEqual(estado);
+    expect(llamadas[0]?.url).toBe("http://localhost:3200/v1/pedidos/PW-000001");
+    expect(llamadas[0]?.init.method).toBe("GET");
+  });
+
+  it("rechaza un estado de otro pedido o fuera del contrato", async () => {
+    for (const cuerpo of [
+      { numero: "PW-000002", estado: "pagado" },
+      { numero: "PW-000001", estado: "pagado", total: "289.80" },
+    ]) {
+      const { c } = cliente([json(cuerpo)]);
+      await expect(c.consultarPedido("PW-000001")).rejects.toBeInstanceOf(ErrorErp);
+    }
+  });
+
+  it("no arma rutas con un número que no es de pedido web", async () => {
+    const { c, llamadas } = cliente([]);
+    await expect(c.pedirFormularioPago("../x")).rejects.toThrow();
+    await expect(c.confirmarPago("../x", firmado)).rejects.toThrow();
+    await expect(c.consultarPedido("../x")).rejects.toThrow();
+    expect(llamadas).toHaveLength(0);
+  });
+});
