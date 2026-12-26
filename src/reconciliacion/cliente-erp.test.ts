@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { crearClienteErp, ErrorErp } from "./cliente-erp";
+import { crearClienteErp, ErrorErp, type SolicitudPedido } from "./cliente-erp";
 
 const TOKEN = "asp_token-de-prueba-que-no-es-real-0123456789";
 const URL_ERP = "http://localhost:3200/";
@@ -223,6 +223,138 @@ describe("cotizarEnvio", () => {
     await expect(
       c.cotizarEnvio({ entrega: "despacho", ubigeo: "Miraflores", total_productos: "50.00" }),
     ).rejects.toThrow();
+    expect(llamadas).toHaveLength(0);
+  });
+});
+
+const CLAVE = "0b8d6e5f-4a3b-4c9e-8f4a-3e1c6f4b5a7d";
+
+describe("crearPedido", () => {
+  const solicitud: SolicitudPedido = {
+    pedido_tienda_id: "7a1c6f4b-5a7d-4c9e-8f4a-0b8d6e5f4a3b",
+    lineas: [{ sku_id: SKU, cantidad: 1, precio_unitario_esperado: "199.90" }],
+    cliente: {
+      tipo_documento: "dni",
+      numero_documento: "40123456",
+      nombre: "Persona de Prueba",
+      correo: "prueba@ejemplo.test",
+      telefono: "987654321",
+      cliente_web_id: "0192f0c1-2b3a-7c4d-8e5f-6a7b8c9d0e1f",
+      consentimiento: { aceptado: true, en: "2026-12-25T15:00:00.000Z" },
+    },
+    comprobante: { tipo: "boleta" },
+    entrega: { tipo: "despacho", direccion: "Av. de Prueba 123", ubigeo: "150122" },
+    costo_envio_esperado: "0.00",
+    total_esperado: "199.90",
+  };
+  const creado = {
+    pedido_id: "PW-000001",
+    vence_en: "2026-12-25T15:30:00.000Z",
+    lineas: [
+      {
+        sku_id: SKU,
+        cantidad: 1,
+        precio_unitario: "199.90",
+        descuento: "0.00",
+        total: "199.90",
+        participa_cupon: false,
+      },
+    ],
+    descuento: "0.00",
+    envio: "0.00",
+    motivo_envio: "monto",
+    cupon_aplicado: false,
+    total: "199.90",
+  };
+  const clavesDe = (llamadas: Llamada[]) =>
+    llamadas.map((l) => (l.init.headers as Record<string, string>)["idempotency-key"]);
+
+  it("manda el pedido con la clave de idempotencia y valida la respuesta", async () => {
+    const { c, llamadas } = cliente([json(creado, 201)]);
+    await expect(c.crearPedido(solicitud, CLAVE)).resolves.toEqual({ ok: true, datos: creado });
+    expect(llamadas[0]?.url).toBe("http://localhost:3200/v1/pedidos");
+    expect(llamadas[0]?.init.method).toBe("POST");
+    expect(clavesDe(llamadas)).toEqual([CLAVE]);
+    expect(JSON.parse(llamadas[0]?.init.body as string)).toEqual(solicitud);
+  });
+
+  it("reintenta una falla de red o un 5xx con la misma clave y el mismo cuerpo", async () => {
+    const { c, llamadas } = cliente([
+      new Error("socket hang up"),
+      json({}, 503),
+      json(creado, 201),
+    ]);
+    await expect(c.crearPedido(solicitud, CLAVE)).resolves.toMatchObject({ ok: true });
+    expect(clavesDe(llamadas)).toEqual([CLAVE, CLAVE, CLAVE]);
+    expect(new Set(llamadas.map((l) => l.init.body)).size).toBe(1);
+  });
+
+  it.each([
+    [409, { error: "sin_stock", mensaje: "No hay stock suficiente" }],
+    [409, { error: "sin_almacen_unico", mensaje: "Se envían por separado" }],
+    [
+      409,
+      {
+        error: "precio_cambio",
+        mensaje: "Cambió el precio",
+        detalle: {
+          lineas: [{ sku_id: SKU, precio_unitario: "209.90" }],
+          envio: "0.00",
+          total: "209.90",
+        },
+      },
+    ],
+    [409, { error: "pedido_ya_existe", mensaje: "x", detalle: { pedido_id: "PW-000001" } }],
+    [422, { error: "cupon_invalido", mensaje: "Este cupón ya venció" }],
+    [422, { error: "envio_sin_cobertura", mensaje: "Sin envíos ahí" }],
+    [422, { error: "sku_no_disponible", mensaje: "Ya no está disponible" }],
+    [422, { error: "clave_reutilizada", mensaje: "x" }],
+  ])("un %i de negocio es un resultado y no se reintenta: %o", async (estado, error) => {
+    const { c, llamadas } = cliente([json(error, estado)]);
+    await expect(c.crearPedido(solicitud, CLAVE)).resolves.toEqual({ ok: false, error });
+    expect(llamadas).toHaveLength(1);
+  });
+
+  it("no manda nada con una clave que no es UUID ni con un pedido inválido", async () => {
+    const { c, llamadas } = cliente([]);
+    await expect(c.crearPedido(solicitud, "intento-1")).rejects.toThrow();
+    await expect(c.crearPedido({ ...solicitud, total_esperado: "199.9" }, CLAVE)).rejects.toThrow();
+    expect(llamadas).toHaveLength(0);
+  });
+
+  it("rechaza una respuesta que no cumple el contrato y no deja datos en el error", async () => {
+    const { c } = cliente([json({ ...creado, costo: "10.00" }, 201)]);
+    const error = (await c.crearPedido(solicitud, CLAVE).catch((e: unknown) => e)) as ErrorErp;
+    expect(error).toBeInstanceOf(ErrorErp);
+    expect(error.message).not.toContain("40123456");
+  });
+});
+
+describe("cancelarPedido", () => {
+  const cancelado = { pedido_id: "PW-000001", estado: "cancelado" };
+
+  it("cancela con el motivo", async () => {
+    const { c, llamadas } = cliente([json(cancelado)]);
+    await expect(c.cancelarPedido("PW-000001", "abandono")).resolves.toEqual({
+      ok: true,
+      datos: cancelado,
+    });
+    expect(llamadas[0]?.url).toBe("http://localhost:3200/v1/pedidos/PW-000001/cancelar");
+    expect(JSON.parse(llamadas[0]?.init.body as string)).toEqual({ motivo: "abandono" });
+  });
+
+  it("un pedido pagado es un resultado de negocio", async () => {
+    const error = { error: "pedido_pagado", mensaje: "Este pedido ya se pagó" };
+    const { c } = cliente([json(error, 409)]);
+    await expect(c.cancelarPedido("PW-000001", "pago_rechazado")).resolves.toEqual({
+      ok: false,
+      error,
+    });
+  });
+
+  it("no arma la ruta con un número que no es de pedido web", async () => {
+    const { c, llamadas } = cliente([]);
+    await expect(c.cancelarPedido("../reconciliacion", "abandono")).rejects.toThrow();
     expect(llamadas).toHaveLength(0);
   });
 });
