@@ -9,7 +9,7 @@ import {
 } from "@/reconciliacion/cliente-erp";
 import {
   descartarClave,
-  esPedidoPropio,
+  pedidoPropio,
   prepararIntento,
   registrarCierre,
   registrarCreado,
@@ -83,7 +83,7 @@ export async function enviarPedido({
 }
 
 export type ResultadoCancelacion =
-  | { estado: "cancelado" | "vencido" | "no_encontrado" | "sin_respuesta" }
+  | { estado: "cancelado" | "vencido" | "no_encontrado" | "sin_respuesta" | "pago_en_proceso" }
   | { estado: "rechazado"; error: ErrorDeNegocio };
 
 export async function cancelarPedidoWeb({
@@ -99,7 +99,10 @@ export async function cancelarPedidoWeb({
   numero: string;
   motivo: MotivoCancelacion;
 }): Promise<ResultadoCancelacion> {
-  if (!(await esPedidoPropio(db, clienteId, numero))) return { estado: "no_encontrado" };
+  const pedido = await pedidoPropio(db, clienteId, numero);
+  if (!pedido) return { estado: "no_encontrado" };
+  // Cancelar ahora liberaría el stock de un pago ya aprobado.
+  if (pedido.pagoEnviadoEn) return { estado: "pago_en_proceso" };
   let resultado;
   try {
     resultado = await erp.cancelarPedido(numero, motivo);
@@ -107,7 +110,12 @@ export async function cancelarPedidoWeb({
     if (error instanceof ErrorErp) return { estado: "sin_respuesta" };
     throw error;
   }
-  if (!resultado.ok) return { estado: "rechazado", error: resultado.error };
+  if (!resultado.ok) {
+    if (resultado.error.error === "pedido_pagado") {
+      await registrarCierre(db, clienteId, numero, "pagado");
+    }
+    return { estado: "rechazado", error: resultado.error };
+  }
   await registrarCierre(db, clienteId, numero, resultado.datos.estado);
   return { estado: resultado.datos.estado };
 }

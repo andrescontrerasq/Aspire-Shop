@@ -419,6 +419,8 @@ export const pedidosWeb = pgTable(
     numero: text("numero").unique(),
     estado: text("estado").notNull().default("por_enviar"),
     venceEn: timestamp("vence_en", { withTimezone: true }),
+    // Cuándo el ERP recibió un pago aprobado que aún confirma. Nada más del pago se guarda aquí.
+    pagoEnviadoEn: timestamp("pago_enviado_en", { withTimezone: true }),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
     actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
   },

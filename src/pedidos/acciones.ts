@@ -113,6 +113,9 @@ export async function cancelarPedido(
   });
   revalidatePath("/checkout");
   if (resultado.estado === "no_encontrado") return falla("No encontramos ese pedido.");
+  if (resultado.estado === "pago_en_proceso") {
+    return falla("Tu pago se está procesando: ya no se puede cancelar desde aquí.");
+  }
   if (resultado.estado === "rechazado") return falla(resultado.error.mensaje);
   if (resultado.estado === "sin_respuesta") {
     return falla("No pudimos cancelar ahora. Inténtalo de nuevo.");

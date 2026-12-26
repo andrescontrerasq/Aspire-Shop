@@ -3,11 +3,15 @@ import {
   NumeroPedidoWeb,
   paginaInstantanea,
   respuestaCancelacion,
+  respuestaConfirmarPago,
   respuestaCotizacionEnvio,
   respuestaDisponibilidad,
+  respuestaEstadoPedido,
+  respuestaFormularioPago,
   respuestaPedidoCreado,
   respuestaReconciliacion,
   solicitudCancelacion,
+  solicitudConfirmarPago,
   solicitudCotizacionEnvio,
   solicitudDisponibilidad,
   solicitudPedido,
@@ -30,6 +34,10 @@ export type SolicitudPedido = z.input<typeof solicitudPedido>;
 export type RespuestaPedidoCreado = z.infer<typeof respuestaPedidoCreado>;
 export type MotivoCancelacion = z.infer<typeof solicitudCancelacion>["motivo"];
 export type RespuestaCancelacion = z.infer<typeof respuestaCancelacion>;
+export type FormularioPago = z.infer<typeof respuestaFormularioPago>;
+export type SolicitudConfirmarPago = z.infer<typeof solicitudConfirmarPago>;
+export type RespuestaConfirmarPago = z.infer<typeof respuestaConfirmarPago>;
+export type EstadoPedidoErp = z.infer<typeof respuestaEstadoPedido>;
 export type ErrorDeNegocio = z.infer<typeof errorApi>;
 
 /**
@@ -104,6 +112,15 @@ export type ClienteCheckout = {
     pedidoId: string,
     motivo: MotivoCancelacion,
   ) => Promise<ResultadoApi<RespuestaCancelacion>>;
+  /** `POST /v1/pedidos/{id}/pago`: el formulario por el total que guardó el ERP. Sin cuerpo. */
+  pedirFormularioPago: (pedidoId: string) => Promise<ResultadoApi<FormularioPago>>;
+  /** `POST /v1/pedidos/{id}/pago/confirmar`: reenvía la respuesta firmada. Repetirla no duplica. */
+  confirmarPago: (
+    pedidoId: string,
+    respuesta: SolicitudConfirmarPago,
+  ) => Promise<ResultadoApi<RespuestaConfirmarPago>>;
+  /** `GET /v1/pedidos/{id}`: estado y comprobante. */
+  consultarPedido: (pedidoId: string) => Promise<EstadoPedidoErp>;
 };
 
 export type ClienteErp = ClienteReconciliacion & ClienteCheckout;
@@ -270,6 +287,33 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
         solicitudCancelacion.parse({ motivo }),
         respuestaCancelacion,
       );
+    },
+
+    async pedirFormularioPago(pedidoId) {
+      return solicitarNegocio(
+        `/v1/pedidos/${NumeroPedidoWeb.parse(pedidoId)}/pago`,
+        undefined,
+        respuestaFormularioPago,
+      );
+    },
+
+    async confirmarPago(pedidoId, respuesta) {
+      return solicitarNegocio(
+        `/v1/pedidos/${NumeroPedidoWeb.parse(pedidoId)}/pago/confirmar`,
+        solicitudConfirmarPago.parse(respuesta),
+        respuestaConfirmarPago,
+      );
+    },
+
+    async consultarPedido(pedidoId) {
+      const numero = NumeroPedidoWeb.parse(pedidoId);
+      const estado = respuestaEstadoPedido.safeParse(
+        await solicitar(`/v1/pedidos/${numero}`, { method: "GET" }),
+      );
+      if (!estado.success || estado.data.numero !== numero) {
+        throw new ErrorErp("El estado del pedido no cumple el contrato.", 200, false);
+      }
+      return estado.data;
     },
   };
 }
