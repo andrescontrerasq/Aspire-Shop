@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from "node:crypto";
+import { createHmac, randomInt, randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
 import { z } from "zod";
 import {
@@ -25,7 +25,6 @@ const PRECIO = "199.90";
 
 type Pedido = ControlPedido & { transacciones: Set<string>; formularios: number };
 const pedidos = new Map<string, Pedido>();
-let siguiente = 900_000;
 
 const crear = (control: ControlPedido): Pedido => ({
   ...control,
@@ -83,7 +82,8 @@ function confirmar(numero: string, pedido: Pedido, cuerpo: unknown) {
 
 function crearPedido(cuerpo: unknown) {
   const s = solicitudPedido.parse(cuerpo);
-  const numero = `PW-${siguiente++}`;
+  // Al azar: la base de pruebas puede conservar pedidos de otra corrida.
+  const numero = `PW-${randomInt(900_000, 1_000_000)}`;
   const vence = new Date(Date.now() + 30 * 60_000).toISOString();
   pedidos.set(
     numero,
