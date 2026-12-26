@@ -29,6 +29,7 @@
     "next-env.d.ts",
     "src",
     "e2e",
+    "e2e-pago",
     "contratos",
     "*.ts",
     ".next/types/**/*.ts",
