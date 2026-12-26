@@ -21,6 +21,27 @@ const limiteVistas = crearLimitador({
   maxClaves: 10_000,
 });
 
+// El ERP admite por minuto, para toda la tienda, 20 formularios y 120 consultas de estado.
+const limiteFormularios = crearLimitador({
+  ventanaMs: 60_000,
+  maxPorClave: entorno.PAGO_LIMITE_POR_MINUTO,
+  maxGlobal: entorno.PAGO_LIMITE_GLOBAL_POR_MINUTO,
+  maxClaves: 10_000,
+});
+// Sin tope global propio que estorbe: quien ya pagó debe poder confirmarlo.
+const limiteConfirmaciones = crearLimitador({
+  ventanaMs: 60_000,
+  maxPorClave: 10,
+  maxGlobal: 1_000,
+  maxClaves: 10_000,
+});
+const limiteEstados = crearLimitador({
+  ventanaMs: 60_000,
+  maxPorClave: 30,
+  maxGlobal: 120,
+  maxClaves: 10_000,
+});
+
 /** Apagado por configuración, el pedido no existe. */
 export function exigirPedidosActivos(): void {
   if (!entorno.PEDIDOS_WEB_ACTIVOS) notFound();
@@ -29,13 +50,22 @@ export function exigirPedidosActivos(): void {
 export const puedeEnviar = (clienteId: string): boolean =>
   limiteEnvios.comprobar(clienteId).permitido;
 
+export const puedePedirFormulario = (clienteId: string): boolean =>
+  limiteFormularios.comprobar(clienteId).permitido;
+
+export const puedeConfirmarPago = (clienteId: string): boolean =>
+  limiteConfirmaciones.comprobar(clienteId).permitido;
+
+export const puedeConsultarEstado = (clienteId: string): boolean =>
+  limiteEstados.comprobar(clienteId).permitido;
+
 export async function puedeCotizar(): Promise<boolean> {
   const ip = ipDelVisitante((await headers()).get("x-forwarded-for"), entorno.PROXIES_CONFIABLES);
   return limiteVistas.comprobar(ip).permitido;
 }
 
 /** `intentos` repite la misma clave de idempotencia ante fallas de red: no duplica. */
-export function clienteErpDePedidos() {
+export function clienteErpDePedidos({ intentos = 2 }: { intentos?: number } = {}) {
   const { ERP_API_URL: url, ERP_API_TOKEN: token } = entorno;
-  return url && token ? crearClienteErp({ url, token, intentos: 2, timeoutMs: 8_000 }) : null;
+  return url && token ? crearClienteErp({ url, token, intentos, timeoutMs: 8_000 }) : null;
 }

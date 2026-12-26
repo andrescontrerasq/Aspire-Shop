@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { resolver } from "@/carrito/carrito";
 import { NOMBRE_COOKIE, NOMBRE_COOKIE_CUPON, leerCarrito } from "@/carrito/cookie";
 import { normalizarCupon } from "@/carrito/cupon";
@@ -38,6 +39,7 @@ async function Contenido({ direccionPedida }: { direccionPedida: string | undefi
   const cliente = await requerirSesion();
   const db = baseDeDatos();
   const vigente = await pedidoVigente(db, cliente.id, new Date());
+  if (vigente?.pagoEnProceso) redirect(`/checkout/pedido/${vigente.numero}`);
   if (vigente) return <PedidoReservado numero={vigente.numero} venceEn={vigente.venceEn} />;
 
   const catalogo = await catalogoActual();

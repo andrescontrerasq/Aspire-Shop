@@ -3,7 +3,8 @@
 import { useActionState } from "react";
 import { cancelarPedido } from "@/pedidos/acciones";
 import { ESTADO_PEDIDO_INICIAL } from "@/pedidos/estado";
-import { BOTON } from "@/componentes/cuenta/piezas";
+import { ENLACE } from "@/componentes/cuenta/piezas";
+import { PagoDelPedido } from "./PagoDelPedido";
 
 const HORA = new Intl.DateTimeFormat("es-PE", {
   timeZone: "America/Lima",
@@ -16,8 +17,8 @@ export function PedidoReservado({ numero, venceEn }: { numero: string; venceEn: 
   return (
     <div className="flex flex-col gap-4 text-aspire-noche">
       <p className="text-lg font-bold">Pedido {numero} reservado</p>
-      <p>El pago en línea estará disponible pronto.</p>
       <p>Guardamos tus productos hasta las {HORA.format(venceEn)}</p>
+      <PagoDelPedido numero={numero} />
       {estado.general ? (
         <p role="alert" className="font-bold text-red-700">
           {estado.general}
@@ -25,7 +26,7 @@ export function PedidoReservado({ numero, venceEn }: { numero: string; venceEn: 
       ) : null}
       <form action={accion}>
         <input type="hidden" name="numero" value={numero} />
-        <button type="submit" disabled={enviando} className={BOTON}>
+        <button type="submit" disabled={enviando} className={ENLACE}>
           {enviando ? "Cancelando…" : "Cancelar pedido"}
         </button>
       </form>
