@@ -16,6 +16,7 @@
     "test": "vitest run --project unitarias",
     "test:integracion": "vitest run --project integracion",
     "test:e2e": "playwright test",
+    "test:e2e:pago": "playwright test --config playwright.pago.config.ts",
     "contrato:sincronizar": "tsx contratos/sincronizar-cli.ts",
     "contrato:verificar": "tsx contratos/sincronizar-cli.ts --verificar",
     "format": "prettier --write .",
