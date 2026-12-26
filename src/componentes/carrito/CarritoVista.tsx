@@ -123,8 +123,10 @@ export function CarritoVista({
   codigoInvalido,
   entrega,
   envio,
+  pedidosActivos,
 }: {
   carrito: CarritoResuelto;
+  pedidosActivos: boolean;
   cupon: ResumenCupon | null;
   codigoCupon: string | null;
   codigoInvalido: boolean;
@@ -175,6 +177,7 @@ export function CarritoVista({
             codigoInvalido={codigoInvalido}
             entrega={entrega}
             envio={envio}
+            pedidosActivos={pedidosActivos}
           />
         </div>
       )}

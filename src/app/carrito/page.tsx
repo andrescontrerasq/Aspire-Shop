@@ -14,6 +14,7 @@ import { resumenDelCupon, resumenDelEnvio } from "@/carrito/consultas-erp";
 import { leerEntrega } from "@/carrito/envio";
 import { CarritoVista } from "@/componentes/carrito/CarritoVista";
 import { MarcoPagina } from "@/componentes/MarcoPagina";
+import { entorno } from "@/config/servidor";
 
 // El carrito es de cada persona: nunca se indexa.
 export const metadata: Metadata = {
@@ -47,6 +48,7 @@ export default async function PaginaCarrito({
         entrega={entrega}
         envio={envio}
         codigoInvalido={(await searchParams).cupon === "invalido"}
+        pedidosActivos={entorno.PEDIDOS_WEB_ACTIVOS}
       />
     </MarcoPagina>
   );

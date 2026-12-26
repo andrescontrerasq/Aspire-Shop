@@ -10,6 +10,7 @@ import {
   type SolicitudPedido,
 } from "@/reconciliacion/cliente-erp";
 import { cancelarPedidoWeb, enviarPedido, type DatosPedido } from "./enviar";
+import { pedidoVigente } from "./registro";
 
 // Integración contra PostgreSQL real (ADR 0001): `pnpm db:up` y `pnpm db:migrate` antes.
 // Registro del pedido web (pedido-web.md, reglas 6, 8 y 9). El ERP es un doble.
@@ -216,6 +217,18 @@ describe("enviarPedido", () => {
     expect(fila!.texto).not.toContain("Av. de Prueba");
     await db.transaction((tx) => anonimizarCuenta(tx, ANA));
     expect(await filas()).toHaveLength(0);
+  });
+});
+
+describe("pedidoVigente", () => {
+  it("devuelve el pedido reservado solo mientras no vence y a su dueña", async () => {
+    await enviar(erp(creado()).cliente);
+    await expect(pedidoVigente(db, ANA, enMinutos(29))).resolves.toEqual({
+      numero: "PW-000001",
+      venceEn: enMinutos(30),
+    });
+    await expect(pedidoVigente(db, ANA, enMinutos(30))).resolves.toBeNull();
+    await expect(pedidoVigente(db, LUIS, T0)).resolves.toBeNull();
   });
 });
 

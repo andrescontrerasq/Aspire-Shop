@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { and, eq, inArray, lte } from "drizzle-orm";
+import { and, eq, gt, inArray, lte } from "drizzle-orm";
 import type { BaseDeDatos } from "@/db/cliente";
 import { clientesWeb, pedidosWeb } from "@/db/esquema";
 
@@ -145,6 +145,25 @@ export async function descartarClave(
         eq(pedidosWeb.estado, "por_enviar"),
       ),
     );
+}
+
+/** El pedido reservado que aún espera el pago, o `null`. */
+export async function pedidoVigente(
+  db: BaseDeDatos,
+  clienteId: string,
+  ahora: Date,
+): Promise<{ numero: string; venceEn: Date } | null> {
+  const [fila] = await db
+    .select({ numero: pedidosWeb.numero, venceEn: pedidosWeb.venceEn })
+    .from(pedidosWeb)
+    .where(
+      and(
+        eq(pedidosWeb.clienteId, clienteId),
+        eq(pedidosWeb.estado, "esperando_pago"),
+        gt(pedidosWeb.venceEn, ahora),
+      ),
+    );
+  return fila ? { numero: fila.numero!, venceEn: fila.venceEn! } : null;
 }
 
 export async function esPedidoPropio(

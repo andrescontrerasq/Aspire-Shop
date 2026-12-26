@@ -44,7 +44,7 @@ export function Campo({
 }
 
 /** Atributos de accesibilidad de un campo según su error y su ayuda. */
-export function propsDeCampo(estado: EstadoCuenta, id: string, conAyuda = false) {
+export function propsDeCampo(estado: Pick<EstadoCuenta, "errores">, id: string, conAyuda = false) {
   const error = estado.errores[id];
   return {
     id,
