@@ -5,10 +5,10 @@ import { useActionState } from "react";
 import { guardarDireccion } from "@/cuentas/acciones-cuenta";
 import type { Direccion } from "@/cuentas/direcciones";
 import { ESTADO_CUENTA_INICIAL } from "@/cuentas/estado";
+import { SelectorUbigeo } from "./SelectorUbigeo";
 import { Avisos, BOTON, CAMPO, Campo, ENLACE, propsDeCampo } from "./piezas";
 
-type Campos =
-  "destinatario" | "linea" | "referencia" | "distrito" | "provincia" | "departamento" | "telefono";
+type Campos = "destinatario" | "linea" | "referencia" | "telefono";
 
 export function FormularioDireccion({ direccion }: { direccion?: Direccion }) {
   const [estado, accion, enviando] = useActionState(guardarDireccion, ESTADO_CUENTA_INICIAL);
@@ -38,9 +38,7 @@ export function FormularioDireccion({ direccion }: { direccion?: Direccion }) {
       {texto("destinatario", "Quién recibe", { autoComplete: "name", max: 120 })}
       {texto("linea", "Dirección", { autoComplete: "street-address", max: 200 })}
       {texto("referencia", "Referencia (opcional)", { requerido: false, max: 200 })}
-      {texto("distrito", "Distrito", { autoComplete: "address-level3", max: 60 })}
-      {texto("provincia", "Provincia", { autoComplete: "address-level2", max: 60 })}
-      {texto("departamento", "Departamento", { autoComplete: "address-level1", max: 60 })}
+      <SelectorUbigeo estado={estado} inicial={estado.valores.ubigeo ?? direccion?.ubigeo ?? ""} />
       {texto("telefono", "Celular de contacto", { autoComplete: "tel", max: 20, tipo: "tel" })}
       <label className="flex items-start gap-3 text-sm text-aspire-noche">
         <input

@@ -13,6 +13,17 @@ test.beforeEach(async ({ page }) => {
 const alerta = (page: Page) => page.locator("main").getByRole("alert");
 const estado = (page: Page) => page.locator("main").getByRole("status");
 
+async function elegirDistrito(
+  page: Page,
+  departamento: string,
+  provincia: string,
+  distrito: string,
+) {
+  await page.getByLabel("Departamento").selectOption({ label: departamento });
+  await page.getByLabel("Provincia").selectOption({ label: provincia });
+  await page.getByLabel("Distrito").selectOption({ label: distrito });
+}
+
 test.describe("sin sesión", () => {
   test("las páginas del área mandan a ingresar", async ({ page }) => {
     for (const ruta of [
@@ -80,9 +91,7 @@ test.describe("mis direcciones", () => {
       await page.getByRole("link", { name: "Agregar una dirección" }).click();
       await page.getByLabel("Quién recibe").fill("Rosa Pérez");
       await page.getByLabel("Dirección", { exact: true }).fill(linea);
-      await page.getByLabel("Distrito").fill("Lince");
-      await page.getByLabel("Provincia").fill("Lima");
-      await page.getByLabel("Departamento").fill("Lima");
+      await elegirDistrito(page, "Lima", "Lima", "Lince");
       await page.getByLabel("Celular de contacto").fill("987 654 321");
       if (predeterminada) await page.getByLabel("Usar como mi dirección predeterminada.").check();
       await page.getByRole("button", { name: "Guardar dirección" }).click();
@@ -108,7 +117,8 @@ test.describe("mis direcciones", () => {
     ).not.toContainText("Predeterminada");
 
     await segunda.getByRole("link", { name: "Editar" }).click();
-    await page.getByLabel("Distrito").fill("Miraflores");
+    await expect(page.getByLabel("Distrito")).toHaveValue("150116");
+    await page.getByLabel("Distrito").selectOption({ label: "Miraflores" });
     await page.getByRole("button", { name: "Guardar dirección" }).click();
     await expect(
       page.locator("main").getByRole("listitem").filter({ hasText: "Jr. Cusco 456" }),
@@ -130,13 +140,33 @@ test.describe("mis direcciones", () => {
     await page.goto("/cuenta/direcciones/nueva");
     await page.getByLabel("Quién recibe").fill("Rosa Pérez");
     await page.getByLabel("Dirección", { exact: true }).fill("Av. Arequipa 1234");
-    await page.getByLabel("Distrito").fill("Lince");
-    await page.getByLabel("Provincia").fill("Lima");
-    await page.getByLabel("Departamento").fill("Lima");
+    await elegirDistrito(page, "Lima", "Lima", "Lince");
     await page.getByLabel("Celular de contacto").fill("12345");
     await page.getByRole("button", { name: "Guardar dirección" }).click();
     await expect(alerta(page)).toContainText("celular peruano");
     await expect(page).toHaveURL(/\/cuenta\/direcciones\/nueva$/);
+    // El distrito elegido no se pierde al rechazar el formulario.
+    await expect(page.getByLabel("Distrito")).toHaveValue("150116");
+    await expect(page.getByLabel("Departamento")).toHaveValue("15");
+  });
+
+  test("una dirección antigua pide elegir el distrito una vez", async ({ page }) => {
+    const cliente = await sembrarCliente("Rosa Antigua");
+    await sembrarDireccion(cliente.id, "Jr. Antiguo 100");
+    await ingresarComo(page, cliente);
+    await page.goto("/cuenta/direcciones");
+    await expect(page.getByText("Elige el distrito de esta dirección")).toBeVisible();
+
+    await page.getByRole("link", { name: "Editar" }).click();
+    await expect(page.getByLabel("Distrito")).toBeDisabled();
+    await page.getByRole("button", { name: "Guardar dirección" }).click();
+    await expect(alerta(page)).toContainText("Elige el distrito");
+
+    await elegirDistrito(page, "Cusco", "Cusco", "Wanchaq");
+    await page.getByRole("button", { name: "Guardar dirección" }).click();
+    await expect(page).toHaveURL(/\/cuenta\/direcciones$/);
+    await expect(page.locator("main").getByRole("listitem")).toContainText("Wanchaq, Cusco, Cusco");
+    await expect(page.getByText("Elige el distrito de esta dirección")).toHaveCount(0);
   });
 });
 
@@ -170,9 +200,7 @@ test.describe("aislamiento entre cuentas", () => {
     await expect(page.locator('main input[name="id"]')).toHaveValue(idAjeno);
     await page.getByLabel("Quién recibe").fill("Intruso");
     await page.getByLabel("Dirección", { exact: true }).fill("Calle Hackeada 1");
-    await page.getByLabel("Distrito").fill("Lince");
-    await page.getByLabel("Provincia").fill("Lima");
-    await page.getByLabel("Departamento").fill("Lima");
+    await elegirDistrito(page, "Lima", "Lima", "Lince");
     await page.getByLabel("Celular de contacto").fill("987654321");
     await page.getByRole("button", { name: "Guardar dirección" }).click();
     await expect(alerta(page)).toContainText("No encontramos esa dirección");

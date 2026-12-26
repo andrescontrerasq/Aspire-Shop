@@ -5,9 +5,7 @@ const valida = {
   destinatario: "Ana Pérez",
   linea: "Av. Arequipa 1234, dpto. 502",
   referencia: "Frente al parque",
-  distrito: "Lince",
-  provincia: "Lima",
-  departamento: "Lima",
+  ubigeo: "150116",
   telefono: "987 654 321",
 };
 
@@ -24,15 +22,30 @@ describe("esquemaDireccion", () => {
     expect(esquemaDireccion.parse(sinReferencia).referencia).toBeNull();
   });
 
-  it("exige destinatario, línea, distrito, provincia, departamento y teléfono", () => {
-    for (const campo of [
-      "destinatario",
-      "linea",
-      "distrito",
-      "provincia",
-      "departamento",
-      "telefono",
-    ]) {
+  it("los nombres salen del ubigeo, no de lo que mande el formulario", () => {
+    const r = esquemaDireccion.parse({ ...valida, distrito: "Otro", departamento: "Cusco" });
+    expect(r).toMatchObject({
+      ubigeo: "150116",
+      distrito: "Lince",
+      provincia: "Lima",
+      departamento: "Lima",
+    });
+  });
+
+  it("sin distrito dice que lo elijan, aunque el campo ni siquiera llegue", () => {
+    const { ubigeo: _omitido, ...sinDistrito } = valida;
+    for (const entrada of [sinDistrito, { ...valida, ubigeo: "" }]) {
+      const r = esquemaDireccion.safeParse(entrada);
+      expect(r.error?.issues[0]).toMatchObject({ path: ["ubigeo"], message: "Elige el distrito." });
+    }
+  });
+
+  it("rechaza un ubigeo que no existe", () => {
+    expect(esquemaDireccion.safeParse({ ...valida, ubigeo: "159999" }).success).toBe(false);
+  });
+
+  it("exige destinatario, línea, distrito y teléfono", () => {
+    for (const campo of ["destinatario", "linea", "ubigeo", "telefono"]) {
       expect(esquemaDireccion.safeParse({ ...valida, [campo]: "" }).success).toBe(false);
     }
   });
