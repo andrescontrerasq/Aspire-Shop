@@ -31,6 +31,10 @@ Ya resueltos en la spec (secciones 9 y 10, decididos 2026-11-28), solo falta con
 
 El contrato (`ubigeos.ts`) solo trae los distritos de Lima y Callao. La tienda usa la lista del INEI 2022 (1891 distritos, `src/ubigeo/`) y manda en el pedido el distrito real. El ERP hoy solo valida el departamento fuera de Lima y Callao y no tiene de dónde sacar el nombre del distrito para mostrar el pedido (`pedido-web.md` 7.1 dice «desde su tabla de ubigeos»). Decidir si la lista pasa a `packages/contratos` para que los dos usen la misma.
 
+### Límites del pago (2026-12-25)
+
+La API admite, para toda la tienda, 20 formularios de pago y 120 consultas de estado por minuto. La tienda espacia sus consultas (hasta 6 por pago en 51 segundos), así que unas 20 personas pagando en el mismo minuto llegan al tope. Revisar antes de una campaña.
+
 ## 3. Configuración compartida entre los dos
 
 - **Secreto de firma de eventos:** un secreto compartido (mínimo 32 caracteres) distinto del token de la API. La tienda lo lee de `EVENTOS_SECRETO_ACTUAL` y acepta `EVENTOS_SECRETO_ANTERIOR` durante la rotación. El ERP firma con `Aspire-Firma: t=<segundos>,v1=<hex>` (HMAC-SHA256 de `t + "." + cuerpo`).
@@ -41,7 +45,7 @@ El contrato (`ubigeos.ts`) solo trae los distritos de Lima y Callao. La tienda u
 
 ## 4. Decisiones de Andrés que siguen abiertas
 
-- **Pasarela de pago** (tarjeta, Yape, Plin): antes de la W6.
+- **Credenciales de prueba de Izipay** (pasarela decidida el 2026-12-09): para el formulario real.
 - **Dominio y correo transaccional:** antes de la W2 publicada.
 - **Número de WhatsApp** de la tienda: los botones son marcadores.
 - **Fotografía profesional** y **logo en SVG**: la maqueta usa marcadores.
