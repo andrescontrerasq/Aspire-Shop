@@ -1,6 +1,6 @@
 # Estado
 
-**Actualizado:** 2026-12-25 · **Etapa:** catálogo, reconciliación, fotos, cuentas (W4), cupón y envío en el carrito y pedido con despacho (W5) hechos en local. El pedido está apagado hasta que exista el pago (W6).
+**Actualizado:** 2026-12-25 · **Etapa:** catálogo, reconciliación, fotos, cuentas (W4), cupón y envío en el carrito, pedido con despacho (W5) y pago con el simulador (W6) hechos en local. El pedido sigue apagado.
 
 ## Hecho
 
@@ -39,6 +39,15 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 - Probado a mano con un ERP simulado (cambio de precio, reserva y cancelación). Sin probar: ERP real, móvil, factura y cupón en la pantalla.
 - Antes de encenderla: tener el pago, probar contra el ERP real, revisar el texto de `/privacidad` (no menciona los pedidos) y resolver los ubigeos de provincia en el ERP (`pendientes-erp.md`).
 
+## W6: pago con el simulador (2026-12-25, **revisión manual**)
+
+- El ERP fija el monto, verifica la firma, recibe el aviso de la pasarela y confirma el pago (`pago-web.md` del ERP). La tienda pide el formulario, reenvía la respuesta firmada y muestra el estado: **no recibe webhooks ni guarda datos del pago**, solo cuándo se envió (`pago_enviado_en`).
+- `/checkout` paga el pedido reservado y `/checkout/pedido/<número>` muestra el resultado. Con un pago en proceso no se puede cancelar, volver a pagar ni abrir otro pedido (hasta 30 minutos).
+- El pago simulado solo aparece fuera de producción y con la llave pública del simulador del ERP (`PASARELA=simulador`).
+- e2e del pago aparte (`pnpm test:e2e:pago`): `next dev` contra un ERP falso, porque el build de producción rechaza un ERP por http.
+- Probado también contra una copia desechable del ERP real (API, worker y base): rechazado y luego aprobado, cobro doble en dos pestañas (el ERP pide la devolución), reserva vencida, y pago tardío con y sin stock.
+- **Falta para encender el pedido:** formulario real de Izipay (credenciales de prueba, su script y los permisos de la CSP), recojo en tienda, texto de `/privacidad` sobre pedidos y pagos, y los ubigeos de provincia en el ERP.
+
 ## Pendientes de la maqueta
 
 - Número de WhatsApp (el botón es un marcador).
@@ -47,9 +56,9 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 
 ## Siguiente
 
-1. Probar el carrito (cupón y envío) y el pedido contra el ERP real en local.
+1. Probar el cupón y la factura contra el ERP real en local.
 2. W5, lo que falta: recojo en tienda. Necesita el id de los locales de recojo (ver [`pendientes-erp.md`](pendientes-erp.md)).
-3. W6 pago con Izipay (modo de pruebas), W8 «Mis compras» y W9 puntos.
+3. W6: formulario de Izipay en modo de pruebas, cuando haya credenciales. Después, W8 «Mis compras» y W9 puntos.
 4. Medir cobertura (ADR 0001) y presupuesto de rendimiento en la CI (ADR 0002).
 
 ## Decisiones técnicas tomadas
@@ -67,7 +76,7 @@ La lista completa para llevar a una sesión del ERP está en [`pendientes-erp.md
 
 ## Decisiones de Andrés que bloquean
 
-- Pasarela de pago (antes de W6).
+- Credenciales de prueba de Izipay (la pasarela ya está decidida).
 - Dominio y correo transaccional (antes de W2).
 - Preguntas de puntos (antes de E7) y pedidos por mensaje (antes de la spec de E5b).
 
