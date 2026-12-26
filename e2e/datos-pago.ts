@@ -1,0 +1,55 @@
+import { randomInt, randomUUID } from "node:crypto";
+import { sql } from "drizzle-orm";
+import { z } from "zod";
+import { conBase } from "./datos-cuentas";
+
+// Datos de las e2e del pago: cada prueba usa su propio pedido, en la base y en el ERP falso.
+
+export const PUERTO_TIENDA = Number(process.env.PORT ?? 3010) + 200;
+export const PUERTO_ERP = PUERTO_TIENDA + 1;
+const CONTROL = `http://127.0.0.1:${PUERTO_ERP}/control`;
+
+export const controlPedido = z.strictObject({
+  total: z.string(),
+  estado: z.enum(["esperando_pago", "pagado", "vencido", "cancelado"]),
+  /** En qué termina tras un cobro aprobado. */
+  alPagar: z.enum(["esperando_pago", "pagado", "vencido", "cancelado"]),
+  caidasAlConfirmar: z.number().int(),
+  llavePublica: z.string().optional(),
+});
+export type ControlPedido = z.infer<typeof controlPedido>;
+
+/** Un pedido ya reservado de esa cuenta. */
+export async function sembrarPedido(
+  clienteId: string,
+  cambios: Partial<ControlPedido> = {},
+): Promise<string> {
+  const numero = `PW-${randomInt(100_000, 900_000)}`;
+  const vence = new Date(Date.now() + 25 * 60_000).toISOString();
+  await conBase((db) =>
+    db.execute(
+      sql`insert into pedidos_web (cliente_id, clave_idempotencia, consentimiento_en, numero, estado, vence_en)
+          values (${clienteId}, ${randomUUID()}, now(), ${numero}, 'esperando_pago', ${vence})`,
+    ),
+  );
+  await cambiarPedido(numero, cambios);
+  return numero;
+}
+
+export async function cambiarPedido(numero: string, cambios: Partial<ControlPedido>) {
+  const control: ControlPedido = {
+    total: "289.80",
+    estado: "esperando_pago",
+    alPagar: "pagado",
+    caidasAlConfirmar: 0,
+    ...cambios,
+  };
+  const r = await fetch(`${CONTROL}/${numero}`, { method: "PUT", body: JSON.stringify(control) });
+  if (!r.ok) throw new Error(`El ERP falso respondió ${r.status}`);
+}
+
+/** Cuántos cobros distintos y formularios vio el ERP falso. */
+export async function contarEnErp(numero: string) {
+  const r = await fetch(`${CONTROL}/${numero}`);
+  return (await r.json()) as { cobros: number; formularios: number };
+}

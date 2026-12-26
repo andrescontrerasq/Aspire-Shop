@@ -62,6 +62,9 @@ const esquema = z
     // Intentos de pedido por minuto: por cuenta y en total (el ERP admite 20 por minuto).
     CHECKOUT_LIMITE_POR_MINUTO: entero(5, 1, 1_000),
     CHECKOUT_LIMITE_GLOBAL_POR_MINUTO: entero(20, 1, 100_000),
+    // Formularios de pago por minuto: por cuenta y en total (el ERP admite 20 por minuto).
+    PAGO_LIMITE_POR_MINUTO: entero(10, 1, 1_000),
+    PAGO_LIMITE_GLOBAL_POR_MINUTO: entero(20, 1, 100_000),
     // Cuentas de clientes (ADR 0007). El secreto firma cookies y enlaces; el correo sale por Resend o,
     // solo fuera de producción, por un simulador. Si falta algo en producción, las cuentas no se
     // habilitan (ver `configurarCuentas`); el resto de la tienda sigue funcionando.

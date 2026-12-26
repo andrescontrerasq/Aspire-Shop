@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 // Pedido (W5): apagado por configuración hasta que exista el pago. Encendido necesita el ERP, que el
-// build de producción solo acepta por https: esos casos se prueban a mano con `next dev`.
+// build de producción solo acepta por https: esos casos van en `e2e-pago/`, con `next dev`.
 
 test("apagado, la pantalla del pedido no existe", async ({ page }) => {
   const respuesta = await page.goto("/checkout");
