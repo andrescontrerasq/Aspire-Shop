@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { lugarDeUbigeo } from "@/ubigeo/ubigeo";
 import { normalizarTelefono } from "./telefono";
 
 // Dirección de entrega de la cuenta. Entrada externa: se valida todo y se descartan los campos
@@ -13,13 +14,14 @@ const referencia = z
   )
   .transform((v) => v ?? null);
 
-export const esquemaDireccion = z.object({
+const campos = z.object({
   destinatario: texto(2, 120),
   linea: texto(5, 200),
   referencia,
-  distrito: texto(2, 60),
-  provincia: texto(2, 60),
-  departamento: texto(2, 60),
+  // Con la lista deshabilitada el campo no llega: el mismo mensaje.
+  ubigeo: z
+    .string({ error: "Elige el distrito." })
+    .refine((v) => lugarDeUbigeo(v) !== null, { message: "Elige el distrito." }),
   telefono: z
     .string()
     .trim()
@@ -36,5 +38,8 @@ export const esquemaDireccion = z.object({
     .optional()
     .transform((v) => v === "on"),
 });
+
+/** Solo llega el ubigeo: los nombres del distrito, la provincia y el departamento salen de él. */
+export const esquemaDireccion = campos.transform((d) => ({ ...d, ...lugarDeUbigeo(d.ubigeo)! }));
 
 export type DatosDireccion = z.infer<typeof esquemaDireccion>;

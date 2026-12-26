@@ -354,6 +354,8 @@ export const direcciones = pgTable(
     distrito: text("distrito").notNull(),
     provincia: text("provincia").notNull(),
     departamento: text("departamento").notNull(),
+    // Distrito según el INEI. Nulo solo en las direcciones anteriores a la W5: la clienta lo elige.
+    ubigeo: text("ubigeo"),
     telefono: text("telefono").notNull(),
     predeterminada: boolean("predeterminada").notNull().default(false),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
@@ -364,6 +366,7 @@ export const direcciones = pgTable(
     uniqueIndex("direcciones_una_predeterminada_idx")
       .on(tabla.clienteId)
       .where(sql`${tabla.predeterminada}`),
+    check("direcciones_ubigeo_valido", sql`${tabla.ubigeo} ~ '^[0-9]{6}$'`),
   ],
 );
 

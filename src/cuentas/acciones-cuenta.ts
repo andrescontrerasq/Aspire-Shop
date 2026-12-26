@@ -103,16 +103,7 @@ export async function guardarDireccion(
   const cliente = await requerirSesion();
   const id = textoDe(formData, "id");
   const valores: Record<string, string> = {};
-  for (const campo of [
-    "id",
-    "destinatario",
-    "linea",
-    "referencia",
-    "distrito",
-    "provincia",
-    "departamento",
-    "telefono",
-  ]) {
+  for (const campo of ["id", "destinatario", "linea", "referencia", "ubigeo", "telefono"]) {
     valores[campo] = textoDe(formData, campo);
   }
 
@@ -123,7 +114,7 @@ export async function guardarDireccion(
       for (const problema of entrada.error.issues) {
         const campo = String(problema.path[0] ?? "general");
         errores[campo] ??=
-          campo === "telefono" ? "Escribe un celular peruano de 9 dígitos." : "Revisa este campo.";
+          campo === "telefono" || campo === "ubigeo" ? problema.message : "Revisa este campo.";
       }
     }
     return { ...ESTADO_CUENTA_INICIAL, errores, valores };

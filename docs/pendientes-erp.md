@@ -27,6 +27,10 @@ Los encontró el trabajo de la tienda; la spec los menciona sin cerrarlos.
 
 Ya resueltos en la spec (secciones 9 y 10, decididos 2026-11-28), solo falta construirlos en la W5: **cupones y descuentos** y **costo de envío**.
 
+### Ubigeos de provincia (2026-12-25)
+
+El contrato (`ubigeos.ts`) solo trae los distritos de Lima y Callao. La tienda usa la lista del INEI 2022 (1891 distritos, `src/ubigeo/`) y manda en el pedido el distrito real. El ERP hoy solo valida el departamento fuera de Lima y Callao y no tiene de dónde sacar el nombre del distrito para mostrar el pedido (`pedido-web.md` 7.1 dice «desde su tabla de ubigeos»). Decidir si la lista pasa a `packages/contratos` para que los dos usen la misma.
+
 ## 3. Configuración compartida entre los dos
 
 - **Secreto de firma de eventos:** un secreto compartido (mínimo 32 caracteres) distinto del token de la API. La tienda lo lee de `EVENTOS_SECRETO_ACTUAL` y acepta `EVENTOS_SECRETO_ANTERIOR` durante la rotación. El ERP firma con `Aspire-Firma: t=<segundos>,v1=<hex>` (HMAC-SHA256 de `t + "." + cuerpo`).

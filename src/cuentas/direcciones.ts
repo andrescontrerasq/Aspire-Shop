@@ -57,6 +57,7 @@ export async function crearDireccion(
         distrito: datos.distrito,
         provincia: datos.provincia,
         departamento: datos.departamento,
+        ubigeo: datos.ubigeo,
         telefono: datos.telefono,
         predeterminada,
       })
@@ -94,6 +95,7 @@ export async function actualizarDireccion(
         distrito: datos.distrito,
         provincia: datos.provincia,
         departamento: datos.departamento,
+        ubigeo: datos.ubigeo,
         telefono: datos.telefono,
         // Desmarcar desde el formulario no deja a la cliente sin predeterminada: solo se promueve.
         ...(datos.predeterminada ? { predeterminada: true } : {}),

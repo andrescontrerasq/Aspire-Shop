@@ -32,7 +32,7 @@ function datos(cambios: Record<string, unknown> = {}) {
     destinatario: "Ana Pérez",
     linea: "Av. Arequipa 1234, dpto. 502",
     referencia: "Frente al parque",
-    distrito: "Lince",
+    ubigeo: "150116",
     provincia: "Lima",
     departamento: "Lima",
     telefono: "987654321",
@@ -84,7 +84,7 @@ describe("direcciones de la cuenta", () => {
   it("actualiza una dirección propia", async () => {
     await crearDireccion(db, ANA, datos());
     const [dir] = await listarDirecciones(db, ANA);
-    const r = await actualizarDireccion(db, ANA, dir!.id, datos({ distrito: "Miraflores" }));
+    const r = await actualizarDireccion(db, ANA, dir!.id, datos({ ubigeo: "150122" }));
     expect(r).toBe(true);
     expect((await listarDirecciones(db, ANA))[0]!.distrito).toBe("Miraflores");
   });

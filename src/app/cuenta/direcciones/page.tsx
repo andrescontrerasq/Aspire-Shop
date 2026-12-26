@@ -37,6 +37,11 @@ export default async function PaginaDirecciones() {
               <p className="text-sm text-noche-4">
                 {d.distrito}, {d.provincia}, {d.departamento} · {d.telefono}
               </p>
+              {d.ubigeo ? null : (
+                <p className="mt-2 text-sm font-bold text-red-700">
+                  Elige el distrito de esta dirección (botón Editar) para poder usarla en un pedido.
+                </p>
+              )}
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <Link href={`/cuenta/direcciones/${d.id}`} prefetch={false} className={BOTON_CHICO}>
                   Editar
