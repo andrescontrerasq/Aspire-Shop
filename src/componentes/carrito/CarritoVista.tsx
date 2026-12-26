@@ -140,6 +140,17 @@ export function CarritoVista({
         Tu carrito
       </h1>
 
+      {carrito.retiradas > 0 ? (
+        <p
+          role="status"
+          className="mb-6 rounded-xl bg-aspire-lavanda p-4 text-sm text-aspire-noche"
+        >
+          {carrito.retiradas === 1
+            ? "1 producto de tu carrito ya no está a la venta y no se incluye."
+            : `${carrito.retiradas} productos de tu carrito ya no están a la venta y no se incluyen.`}
+        </p>
+      ) : null}
+
       {carrito.lineas.length === 0 ? (
         <div className="flex flex-col items-start gap-4 rounded-xl bg-aspire-lavanda p-8 text-aspire-noche">
           <p className="text-lg font-bold">Tu carrito está vacío</p>

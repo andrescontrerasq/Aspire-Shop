@@ -183,3 +183,22 @@ test.describe("envío en el carrito", () => {
     await expect(page.getByLabel("¿Dónde lo recibes?")).toHaveValue("");
   });
 });
+
+test.describe("carrito con un producto que ya no existe", () => {
+  test.beforeEach(async ({ context, baseURL }) => {
+    const valor = encodeURIComponent(
+      JSON.stringify([
+        ["NO-EXISTE-1", 2],
+        [SKU, 1],
+      ]),
+    );
+    await context.addCookies([{ name: "carrito", value: valor, url: baseURL! }]);
+  });
+
+  test("la cabecera cuenta solo lo que se ve y el carrito avisa", async ({ page }) => {
+    await page.goto("/carrito");
+    await expect(page.getByRole("link", { name: "Carrito, 1 producto" })).toBeVisible();
+    await expect(page.getByText("2 productos de tu carrito ya no están a la venta")).toBeVisible();
+    await expect(page.getByText("Negro · Talla 40")).toBeVisible();
+  });
+});

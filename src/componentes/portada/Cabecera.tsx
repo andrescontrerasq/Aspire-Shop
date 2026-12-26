@@ -11,6 +11,7 @@ import {
   IconoMenu,
 } from "@/componentes/iconos";
 import { catalogoActual } from "@/catalogo/actual";
+import { buscarSku } from "@/catalogo/catalogo";
 import { enlacesDelMenu } from "@/portada/menu";
 
 // El menú sale de los deportes del catálogo del ERP. Ofertas aún no tiene página y
@@ -21,8 +22,14 @@ const BOTON_ICONO =
   "size-11 items-center justify-center rounded-full text-aspire-noche hover:bg-aspire-lavanda focus-visible:outline-2 focus-visible:outline-ring";
 
 export async function Cabecera({ consulta }: { consulta?: string }) {
-  const unidades = cantidadTotal(leerCarrito((await cookies()).get(NOMBRE_COOKIE)?.value));
-  const enlacesMenu = enlacesDelMenu(await catalogoActual());
+  const catalogo = await catalogoActual();
+  // Solo se cuenta lo que el carrito muestra: un producto retirado del catálogo no suma.
+  const unidades = cantidadTotal(
+    leerCarrito((await cookies()).get(NOMBRE_COOKIE)?.value).filter((linea) =>
+      buscarSku(catalogo, linea.sku),
+    ),
+  );
+  const enlacesMenu = enlacesDelMenu(catalogo);
   return (
     <header className="relative border-b border-border bg-white">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-8 xl:h-19 xl:flex-nowrap xl:gap-8 xl:px-14 xl:py-0 lg:px-14">
