@@ -77,7 +77,7 @@ La lista completa para llevar a una sesión del ERP está en [`pendientes-erp.md
 ## Decisiones de Andrés que bloquean
 
 - Credenciales de prueba de Izipay (la pasarela ya está decidida).
-- Dominio y correo transaccional (antes de W2).
+- Correo transaccional con Resend (el dominio `aspire.com.pe` ya está comprado y en Cloudflare).
 - Preguntas de puntos (antes de E7) y pedidos por mensaje (antes de la spec de E5b).
 
 ## Puertas

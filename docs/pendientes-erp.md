@@ -46,7 +46,7 @@ La API admite, para toda la tienda, 20 formularios de pago y 120 consultas de es
 ## 4. Decisiones de Andrés que siguen abiertas
 
 - **Credenciales de prueba de Izipay** (pasarela decidida el 2026-12-09): para el formulario real.
-- **Dominio y correo transaccional:** antes de la W2 publicada.
+- **Correo transaccional:** antes de la W2 publicada (el dominio `aspire.com.pe` ya está comprado y en Cloudflare).
 - **Número de WhatsApp** de la tienda: los botones son marcadores.
 - **Fotografía profesional** y **logo en SVG**: la maqueta usa marcadores.
 - **Preguntas de puntos:** antes de la E7.
