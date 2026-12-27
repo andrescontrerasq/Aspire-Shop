@@ -1,6 +1,6 @@
 # Estado
 
-**Actualizado:** 2026-12-25 · **Etapa:** catálogo, reconciliación, fotos, cuentas (W4), cupón y envío en el carrito, pedido con despacho (W5) y pago con el simulador (W6) hechos en local. El pedido sigue apagado.
+**Actualizado:** 2026-12-27 · **Etapa:** catálogo, reconciliación, fotos, cuentas (W4), cupón y envío en el carrito, pedido con despacho (W5) y pago con el simulador (W6) hechos en local. El pedido sigue apagado.
 
 ## Hecho
 
@@ -26,7 +26,7 @@
 
 - Evento `cliente_anonimizado` del ERP (2026-12-16, **revisión manual**): cuando el ERP anonimiza a un titular (derecho de cancelación, `clientes.md` sección 14, CA-P5), la tienda borra su cuenta (`entidad_id` = id de la cuenta) con sus sesiones, acceso, consentimientos, direcciones, documento, enlaces de recuperación pendientes y contadores de intentos por correo (`src/cuentas/anonimizar.ts`). Idempotente; una cuenta que no existe se acepta igual. El registro de pedidos (`pedidos_web`) no guarda documento ni dirección y se borra junto con la cuenta.
 - Contrato copiado del ERP (`fc5b27b`, en paridad): pedido, cancelación, envío, pago, «Mis compras», ubigeos.
-- Carrito con ERP (**revisión manual**): cliente de `POST /v1/disponibilidad` y `POST /v1/envio/cotizacion`, cupón (cookie, límite por IP, montos solo del ERP) y envío o recojo con plazo y total estimado. Sin tarifas guardadas aquí. **Probado solo con un ERP simulado**, falta la prueba con el ERP real.
+- Carrito con ERP (**revisión manual**): cliente de `POST /v1/disponibilidad` y `POST /v1/envio/cotizacion`, cupón (cookie, límite por IP, montos solo del ERP) y envío o recojo con plazo y total estimado. Sin tarifas guardadas aquí. El cupón se probó contra el ERP real el 2026-12-27 (abajo).
 
 ## W5: pedido y reserva (2026-12-25, **revisión manual**)
 
@@ -36,7 +36,7 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 - Registro del pedido (`pedidos_web`, sin documento, dirección ni montos).
 - Direcciones con el distrito real (lista INEI 2022, `src/ubigeo/`).
 - Pantalla `/checkout`, **apagada** con `PEDIDOS_WEB_ACTIVOS=false` hasta que exista el pago (W6). Solo despacho; falta el recojo en tienda.
-- Probado a mano con un ERP simulado (cambio de precio, reserva y cancelación). Sin probar: ERP real, móvil, factura y cupón en la pantalla.
+- Probado a mano con un ERP simulado (cambio de precio, reserva y cancelación). Factura y cupón probados contra el ERP real el 2026-12-27 (abajo).
 - Antes de encenderla: tener el pago, probar contra el ERP real, revisar el texto de `/privacidad` (no menciona los pedidos) y resolver los ubigeos de provincia en el ERP (`pendientes-erp.md`).
 
 ## W6: pago con el simulador (2026-12-25, **revisión manual**)
@@ -48,6 +48,17 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 - Probado también contra una copia desechable del ERP real (API, worker y base): rechazado y luego aprobado, cobro doble en dos pestañas (el ERP pide la devolución), reserva vencida, y pago tardío con y sin stock.
 - **Falta para encender el pedido:** formulario real de Izipay (credenciales de prueba, su script y los permisos de la CSP), recojo en tienda, texto de `/privacidad` sobre pedidos y pagos, y los ubigeos de provincia en el ERP.
 
+## Cupón y factura contra el ERP real (2026-12-27)
+
+Contra una copia desechable del ERP (API, worker y base), con productos y cupones de prueba:
+
+- Factura con RUC y razón social (serie F004) y boleta (B004): los tres comprobantes pagados cuadran con el total visto en pantalla.
+- Cupones de porcentaje, monto fijo con compra mínima y envío gratis: aplicados y consumidos. Inexistente, vencido, solo de tienda, bajo el mínimo y segundo uso con el mismo documento: cada uno muestra su motivo.
+- En móvil solo se revisó la pantalla del pedido con envío gratis.
+- Corregido: un código mal escrito ocultaba que el cupón anterior seguía aplicado.
+- Visto una vez, al arrancar: la API del ERP tardó de 12 a 15 s (un 504) y la tienda mostró «No pudimos revisar tu cupón». No se repitió.
+- Sin probar: cupones por categoría o marca, recojo en tienda y formulario real de Izipay.
+
 ## Pendientes de la maqueta
 
 - Número de WhatsApp (el botón es un marcador).
@@ -56,10 +67,9 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 
 ## Siguiente
 
-1. Probar el cupón y la factura contra el ERP real en local.
-2. W5, lo que falta: recojo en tienda. Necesita el id de los locales de recojo (ver [`pendientes-erp.md`](pendientes-erp.md)).
-3. W6: formulario de Izipay en modo de pruebas, cuando haya credenciales. Después, W8 «Mis compras» y W9 puntos.
-4. Medir cobertura (ADR 0001) y presupuesto de rendimiento en la CI (ADR 0002).
+1. W5, lo que falta: recojo en tienda. Necesita el id de los locales de recojo (ver [`pendientes-erp.md`](pendientes-erp.md)).
+2. W6: formulario de Izipay en modo de pruebas, cuando haya credenciales. Después, W8 «Mis compras» y W9 puntos.
+3. Medir cobertura (ADR 0001) y presupuesto de rendimiento en la CI (ADR 0002).
 
 ## Decisiones técnicas tomadas
 
