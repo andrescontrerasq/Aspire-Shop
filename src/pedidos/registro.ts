@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { and, eq, gt, inArray, isNull, lte, ne, notInArray } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import type { BaseDeDatos } from "@/db/cliente";
 import { clientesWeb, pedidosWeb } from "@/db/esquema";
 
@@ -13,6 +13,8 @@ const RESERVA_MS = 30 * 60_000;
  * quedó en revisión y no debe impedir comprar.
  */
 const PAGO_EN_PROCESO_MS = 30 * 60_000;
+
+const SIN_CANJE = { canjePuntos: null, canjeMonto: null, canjeTotal: null };
 
 export type Intento =
   | { estado: "por_enviar"; pedidoTiendaId: string; clave: string; consentimientoEn: Date }
@@ -59,7 +61,7 @@ export async function prepararIntento(
     }
     await tx
       .update(pedidosWeb)
-      .set({ estado: "vencido", actualizadoEn: ahora })
+      .set({ estado: "vencido", ...SIN_CANJE, actualizadoEn: ahora })
       .where(
         and(
           eq(pedidosWeb.clienteId, clienteId),
@@ -167,7 +169,26 @@ const pagoEnProceso = (clienteId: string, ahora: Date) =>
     gt(pedidosWeb.pagoEnviadoEn, new Date(ahora.getTime() - PAGO_EN_PROCESO_MS)),
   );
 
-export type PedidoVigente = { numero: string; venceEn: Date; pagoEnProceso?: true };
+/** Los puntos reservados en el pedido, con los montos que dio el ERP. */
+export type Canje = { puntos: number; monto: string; total: string };
+
+export type PedidoVigente = {
+  numero: string;
+  venceEn: Date;
+  pagoEnProceso?: true;
+  /** Ya se abrió un pago: los puntos no se pueden cambiar. */
+  pagoAbierto?: true;
+  canje?: Canje;
+};
+
+function canjeDe(fila: {
+  canjePuntos: number | null;
+  canjeMonto: string | null;
+  canjeTotal: string | null;
+}): Canje | null {
+  const { canjePuntos: puntos, canjeMonto: monto, canjeTotal: total } = fila;
+  return puntos !== null && monto !== null && total !== null ? { puntos, monto, total } : null;
+}
 
 /** El pedido con un pago en proceso o, si no hay, el reservado que aún lo espera. */
 export async function pedidoVigente(
@@ -184,7 +205,7 @@ export async function pedidoVigente(
     return { numero: enProceso.numero!, venceEn: enProceso.venceEn!, pagoEnProceso: true };
   }
   const [fila] = await db
-    .select(campos)
+    .select()
     .from(pedidosWeb)
     .where(
       and(
@@ -193,7 +214,14 @@ export async function pedidoVigente(
         gt(pedidosWeb.venceEn, ahora),
       ),
     );
-  return fila ? { numero: fila.numero!, venceEn: fila.venceEn! } : null;
+  if (!fila) return null;
+  const canje = canjeDe(fila);
+  return {
+    numero: fila.numero!,
+    venceEn: fila.venceEn!,
+    ...(fila.pagoAbiertoEn ? { pagoAbierto: true as const } : {}),
+    ...(canje ? { canje } : {}),
+  };
 }
 
 export async function pedidoPropio(
@@ -239,7 +267,7 @@ export async function registrarCierre(
 ): Promise<void> {
   await db
     .update(pedidosWeb)
-    .set({ estado, actualizadoEn: new Date() })
+    .set({ estado, ...SIN_CANJE, actualizadoEn: new Date() })
     .where(
       and(
         eq(pedidosWeb.clienteId, clienteId),
@@ -249,4 +277,110 @@ export async function registrarCierre(
         ...(estado === "pagado" ? [ne(pedidosWeb.estado, "despachado")] : []),
       ),
     );
+}
+
+/**
+ * Más que lo que puede tardar un cambio de puntos con sus reintentos. Si el proceso muere a la
+ * mitad, el turno vence solo.
+ */
+const TURNO_CANJE_MS = 60_000;
+
+const suyo = (clienteId: string, numero: string) =>
+  and(eq(pedidosWeb.clienteId, clienteId), eq(pedidosWeb.numero, numero));
+
+const turnoLibre = (ahora: Date) =>
+  or(isNull(pedidosWeb.canjeTurnoHasta), lte(pedidosWeb.canjeTurnoHasta, ahora));
+
+export type Turno =
+  | { estado: "tomado"; hasta: Date; canje: Canje | null }
+  | { estado: "no_encontrado" | "cerrado" | "pago_abierto" | "ocupado" };
+
+/**
+ * Un solo cambio de puntos a la vez por pedido, y ninguno desde que se abre un pago: si el total
+ * bajara con el formulario abierto, la clienta podría pagar el monto anterior.
+ */
+export async function tomarTurnoDeCanje(
+  db: BaseDeDatos,
+  clienteId: string,
+  numero: string,
+  ahora: Date,
+): Promise<Turno> {
+  const hasta = new Date(ahora.getTime() + TURNO_CANJE_MS);
+  const [tomado] = await db
+    .update(pedidosWeb)
+    .set({ canjeTurnoHasta: hasta })
+    .where(
+      and(
+        suyo(clienteId, numero),
+        eq(pedidosWeb.estado, "esperando_pago"),
+        isNull(pedidosWeb.pagoAbiertoEn),
+        turnoLibre(ahora),
+      ),
+    )
+    .returning();
+  if (tomado) return { estado: "tomado", hasta, canje: canjeDe(tomado) };
+  const [fila] = await db
+    .select({ estado: pedidosWeb.estado, pagoAbiertoEn: pedidosWeb.pagoAbiertoEn })
+    .from(pedidosWeb)
+    .where(suyo(clienteId, numero));
+  if (!fila) return { estado: "no_encontrado" };
+  if (fila.estado !== "esperando_pago") return { estado: "cerrado" };
+  return { estado: fila.pagoAbiertoEn ? "pago_abierto" : "ocupado" };
+}
+
+/** Suelta solo el turno propio: uno vencido pudo pasar a otro cambio. */
+export async function soltarTurnoDeCanje(
+  db: BaseDeDatos,
+  clienteId: string,
+  numero: string,
+  hasta: Date,
+): Promise<void> {
+  await db
+    .update(pedidosWeb)
+    .set({ canjeTurnoHasta: null })
+    .where(and(suyo(clienteId, numero), eq(pedidosWeb.canjeTurnoHasta, hasta)));
+}
+
+/** `false` si hay un cambio de puntos en curso: aún no se sabe cuánto hay que pagar. */
+export async function marcarPagoAbierto(
+  db: BaseDeDatos,
+  clienteId: string,
+  numero: string,
+  ahora: Date,
+): Promise<boolean> {
+  const filas = await db
+    .update(pedidosWeb)
+    .set({ pagoAbiertoEn: sql`coalesce(${pedidosWeb.pagoAbiertoEn}, ${ahora.toISOString()})` })
+    .where(and(suyo(clienteId, numero), turnoLibre(ahora)))
+    .returning({ numero: pedidosWeb.numero });
+  return filas.length > 0;
+}
+
+export async function registrarCanje(
+  db: BaseDeDatos,
+  clienteId: string,
+  numero: string,
+  canje: Canje | null,
+): Promise<void> {
+  await db
+    .update(pedidosWeb)
+    .set(
+      canje
+        ? { canjePuntos: canje.puntos, canjeMonto: canje.monto, canjeTotal: canje.total }
+        : SIN_CANJE,
+    )
+    .where(suyo(clienteId, numero));
+}
+
+/** El pago lo cobra el ERP: si el total no es el que se guardó con el canje, esa copia no sirve. */
+export async function olvidarCanjeSiNoCuadra(
+  db: BaseDeDatos,
+  clienteId: string,
+  numero: string,
+  totalDelErp: string,
+): Promise<void> {
+  await db
+    .update(pedidosWeb)
+    .set(SIN_CANJE)
+    .where(and(suyo(clienteId, numero), ne(pedidosWeb.canjeTotal, totalDelErp)));
 }

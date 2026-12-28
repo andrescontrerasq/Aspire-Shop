@@ -3,6 +3,9 @@
 import { redirect } from "next/navigation";
 import { ESTADO_CUENTA_INICIAL, type EstadoCuenta } from "@/cuentas/estado";
 import { requerirSesion } from "@/cuentas/sesion";
+import { baseDeDatos } from "@/db/servidor";
+import { soltarCanjeVigente } from "@/puntos/canje";
+import { clienteErpDePuntos } from "@/puntos/servidor";
 import { cabecerasConIp, dentroDelLimite, textoDe } from "@/cuentas/solicitud";
 import { ESTADO_PEDIR_INICIAL, type EstadoPedirCodigo } from "./estado";
 import { esquemaCodigo, esquemaDocumentoDeCompras } from "./formulario";
@@ -102,6 +105,22 @@ export async function desvincularCompras(): Promise<EstadoCuenta> {
   const erp = clienteErpDeCompras();
   if (!erp) return { ...ESTADO_CUENTA_INICIAL, general: MENSAJE_ERP_NO_RESPONDE };
   if (!puedeDesvincular(cliente.id)) return { ...ESTADO_CUENTA_INICIAL, general: MENSAJE_LIMITE };
+  // Sin vínculo el ERP ya no deja soltar los puntos de un pedido sin pagar.
+  const puntos = clienteErpDePuntos();
+  if (
+    puntos &&
+    !(await soltarCanjeVigente({
+      db: baseDeDatos(),
+      erp: puntos,
+      clienteId: cliente.id,
+      ahora: new Date(),
+    }))
+  ) {
+    return {
+      ...ESTADO_CUENTA_INICIAL,
+      general: "Tienes un pedido sin pagar que usa tus puntos. Págalo o cancélalo primero.",
+    };
+  }
   if (!(await quitarVinculo(erp, cliente.id))) {
     return {
       ...ESTADO_CUENTA_INICIAL,

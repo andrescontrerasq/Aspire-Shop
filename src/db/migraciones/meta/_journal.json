@@ -99,6 +99,13 @@
       "when": 1798249741593,
       "tag": "0013_pago_enviado",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798432240083,
+      "tag": "0014_canje_puntos",
+      "breakpoints": true
     }
   ]
 }

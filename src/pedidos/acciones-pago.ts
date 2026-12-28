@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { NumeroPedidoWeb, solicitudConfirmarPago } from "../../contratos/esquemas";
@@ -45,6 +46,8 @@ export async function abrirPago(numeroRecibido: string): Promise<EstadoFormulari
   const { llave_publica, monto } = resultado.formulario;
   // El formulario incrustado de Izipay necesita sus credenciales de prueba (entrega aparte).
   if (!usaSimulador(llave_publica, process.env.NODE_ENV)) return { estado: "no_disponible" };
+  // Con el pago abierto los puntos ya no se cambian: la pantalla deja de ofrecerlo.
+  revalidatePath("/checkout");
   return {
     estado: "simulador",
     monto: Dinero.desde(monto).formatearSoles(),

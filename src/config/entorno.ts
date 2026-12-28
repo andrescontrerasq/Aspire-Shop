@@ -67,6 +67,8 @@ const esquema = z
     PAGO_LIMITE_GLOBAL_POR_MINUTO: entero(20, 1, 100_000),
     // Consultas de «Mis compras» y «Mis puntos» por minuto en total, cada una (el ERP admite 60).
     HISTORIAL_LIMITE_GLOBAL_POR_MINUTO: entero(50, 1, 100_000),
+    // Códigos de canje de puntos pedidos o quitados por minuto en total (el ERP admite 20).
+    CANJE_LIMITE_GLOBAL_POR_MINUTO: entero(18, 1, 100_000),
     // Cuentas de clientes (ADR 0007). El secreto firma cookies y enlaces; el correo sale por Resend o,
     // solo fuera de producción, por un simulador. Si falta algo en producción, las cuentas no se
     // habilitan (ver `configurarCuentas`); el resto de la tienda sigue funcionando.

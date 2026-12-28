@@ -44,6 +44,7 @@ export default defineConfig({
         CHECKOUT_LIMITE_GLOBAL_POR_MINUTO: "1000",
         PAGO_LIMITE_GLOBAL_POR_MINUTO: "1000",
         HISTORIAL_LIMITE_GLOBAL_POR_MINUTO: "1000",
+        CANJE_LIMITE_GLOBAL_POR_MINUTO: "1000",
         AUTH_SECRETO: "e2e-secreto-de-prueba-solo-para-este-servidor-0000",
         CORREO_PROVEEDOR: "simulador",
       },
