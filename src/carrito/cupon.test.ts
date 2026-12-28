@@ -7,7 +7,7 @@ import {
   type RespuestaDisponibilidad,
 } from "@/reconciliacion/cliente-erp";
 import { resolver, type Carrito } from "./carrito";
-import { consultarCupon, normalizarCupon } from "./cupon";
+import { avisoDeCupon, consultarCupon, normalizarCupon, type ResumenCupon } from "./cupon";
 
 const catalogo: Catalogo = {
   productos: PRODUCTOS_CATALOGO,
@@ -198,5 +198,33 @@ describe("consultarCupon", () => {
     });
     expect(resumen).toBeNull();
     expect(consultar).not.toHaveBeenCalled();
+  });
+});
+
+describe("avisoDeCupon", () => {
+  const INVALIDO = "Ese código no es válido. Usa solo letras, números y guiones.";
+  const rechazado: ResumenCupon = {
+    estado: "rechazado",
+    codigo: "VIEJO",
+    mensaje: "Este cupón ya venció",
+  };
+  const aplicado = { estado: "aplicado", codigo: "VERANO10" } as ResumenCupon;
+
+  it("sin cupón no dice nada", () => {
+    expect(avisoDeCupon(null, false)).toBe("");
+  });
+
+  it("dice que se aplicó o por qué no", () => {
+    expect(avisoDeCupon(aplicado, false)).toBe("Cupón VERANO10 aplicado.");
+    expect(avisoDeCupon(rechazado, false)).toBe("Este cupón ya venció");
+  });
+
+  it("con un código mal escrito aclara que el anterior sigue aplicado", () => {
+    expect(avisoDeCupon(aplicado, true)).toBe(`${INVALIDO} Sigue aplicado el cupón VERANO10.`);
+  });
+
+  it("no lo dice si el anterior no estaba aplicado", () => {
+    expect(avisoDeCupon(null, true)).toBe(INVALIDO);
+    expect(avisoDeCupon(rechazado, true)).toBe(INVALIDO);
   });
 });

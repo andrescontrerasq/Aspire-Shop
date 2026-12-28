@@ -1,6 +1,6 @@
 # Pendientes en el ERP (para una sesión del ERP)
 
-**Actualizado:** 2026-12-25. Desde `Aspire-Shop` el ERP es solo de lectura: nada de esto se hace aquí. Es la lista para llevar a una sesión de `Aspire-ERP`.
+**Actualizado:** 2026-12-27. Desde `Aspire-Shop` el ERP es solo de lectura: nada de esto se hace aquí. Es la lista para llevar a una sesión de `Aspire-ERP`.
 
 ## 1. Lo que falta
 
@@ -34,6 +34,10 @@ El contrato (`ubigeos.ts`) solo trae los distritos de Lima y Callao. La tienda u
 ### Límites del pago (2026-12-25)
 
 La API admite, para toda la tienda, 20 formularios de pago y 120 consultas de estado por minuto. La tienda espacia sus consultas (hasta 6 por pago en 51 segundos), así que unas 20 personas pagando en el mismo minuto llegan al tope. Revisar antes de una campaña.
+
+### Línea de envío gratis en la venta web (2026-12-27)
+
+Con un cupón de envío gratis, la venta web **no** guarda la línea de envío en S/ 0.00 (visto en la prueba local; `servicio-pago-web.ts`). `pago-web.md` (P11) lo pide así, pero `cupones.md` (P23, P24 y CU-11) y `tienda.md` 9.2 dicen que la venta la guarda con motivo `cupon`. El comprobante sale bien y `pedido_web` conserva `costo_envio` y `descuento_envio`; un reporte hecho desde `venta_linea` no vería ese envío regalado. Decidir cuál vale y alinear documentos o código.
 
 ## 3. Configuración compartida entre los dos
 

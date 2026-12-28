@@ -104,3 +104,17 @@ export async function consultarCupon({
     return { estado: "no_verificado", codigo, mensaje: MENSAJE_SIN_VERIFICAR };
   }
 }
+
+const CODIGO_MAL_ESCRITO = "Ese código no es válido. Usa solo letras, números y guiones.";
+
+/** Lo que se lee bajo el campo del cupón. Un código mal escrito no reemplaza al anterior. */
+export function avisoDeCupon(cupon: ResumenCupon | null, codigoInvalido: boolean): string {
+  const aplicado = cupon?.estado === "aplicado" ? cupon.codigo : null;
+  if (codigoInvalido) {
+    return aplicado
+      ? `${CODIGO_MAL_ESCRITO} Sigue aplicado el cupón ${aplicado}.`
+      : CODIGO_MAL_ESCRITO;
+  }
+  if (aplicado) return `Cupón ${aplicado} aplicado.`;
+  return cupon && cupon.estado !== "aplicado" ? cupon.mensaje : "";
+}

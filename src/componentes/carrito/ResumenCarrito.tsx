@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { aplicarCupon, quitarCupon } from "@/carrito/acciones";
-import type { ResumenCupon } from "@/carrito/cupon";
+import { avisoDeCupon, type ResumenCupon } from "@/carrito/cupon";
 import type { Entrega, ResumenEnvio } from "@/carrito/envio";
 import type { Dinero } from "@/dinero/dinero";
 import { EnvioCarrito } from "./EnvioCarrito";
@@ -26,11 +26,6 @@ function Cupon({
   codigo: string | null;
   codigoInvalido: boolean;
 }) {
-  const aviso = codigoInvalido
-    ? "Ese código no es válido. Usa solo letras, números y guiones."
-    : cupon && cupon.estado !== "aplicado"
-      ? cupon.mensaje
-      : null;
   return (
     <div className="flex flex-col gap-2">
       <form action={aplicarCupon} className="flex flex-col gap-2">
@@ -59,7 +54,7 @@ function Cupon({
         </div>
       </form>
       <p role="status" className="text-sm font-bold">
-        {aviso ?? (cupon?.estado === "aplicado" ? `Cupón ${cupon.codigo} aplicado.` : "")}
+        {avisoDeCupon(cupon, codigoInvalido)}
       </p>
       {codigo ? (
         <form action={quitarCupon}>
