@@ -65,6 +65,8 @@ const esquema = z
     // Formularios de pago por minuto: por cuenta y en total (el ERP admite 20 por minuto).
     PAGO_LIMITE_POR_MINUTO: entero(10, 1, 1_000),
     PAGO_LIMITE_GLOBAL_POR_MINUTO: entero(20, 1, 100_000),
+    // Consultas de «Mis compras» y «Mis puntos» por minuto en total, cada una (el ERP admite 60).
+    HISTORIAL_LIMITE_GLOBAL_POR_MINUTO: entero(50, 1, 100_000),
     // Cuentas de clientes (ADR 0007). El secreto firma cookies y enlaces; el correo sale por Resend o,
     // solo fuera de producción, por un simulador. Si falta algo en producción, las cuentas no se
     // habilitan (ver `configurarCuentas`); el resto de la tienda sigue funcionando.

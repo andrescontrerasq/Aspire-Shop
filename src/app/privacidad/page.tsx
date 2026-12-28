@@ -7,7 +7,7 @@ import { datosDeLaEmpresa } from "@/legal/empresa";
 
 // BORRADOR para revisión manual (PR): el texto describe lo que la tienda hace hoy y debe revisarlo
 // un abogado antes de publicar. Actualizada con
-// las cuentas (W4) y «Mis compras» (W8); faltan los pedidos y pagos (W5 y W6).
+// las cuentas (W4), «Mis compras» (W8) y los puntos (W9); faltan los pedidos y pagos (W5 y W6).
 
 export const metadata: Metadata = {
   title: "Política de privacidad",
@@ -64,6 +64,11 @@ export default function PaginaPrivacidad() {
               las consulta cada vez que entras. Puedes dejar de verlas cuando quieras.
             </li>
             <li>
+              <strong>Mis puntos:</strong> si te inscribes en el programa, el sistema de gestión de
+              la empresa registra cuándo aceptaste los términos y tu saldo de puntos. La tienda web
+              consulta ese saldo cada vez que entras.
+            </li>
+            <li>
               <strong>Cuando habilitemos las compras:</strong> los datos del pedido. Esta política
               se actualizará antes.
             </li>
@@ -77,10 +82,11 @@ export default function PaginaPrivacidad() {
         <Seccion titulo="Para qué los usamos">
           <p>
             Usamos tus datos para atender tu reclamo o queja y responderte, para crear y mantener tu
-            cuenta, para mostrarte tus compras si lo pides, y para cumplir las obligaciones que la
-            ley nos impone. Solo te escribimos para ofrecerte novedades si marcaste esa opción, y
-            puedes retirarla cuando quieras desde «Mi cuenta». No los usamos para publicidad y no
-            los vendemos. Para cada uso distinto te pediremos tu consentimiento de forma expresa.
+            cuenta, para mostrarte tus compras y tus puntos si lo pides, y para cumplir las
+            obligaciones que la ley nos impone. Solo te escribimos para ofrecerte novedades si
+            marcaste esa opción, y puedes retirarla cuando quieras desde «Mi cuenta». No los usamos
+            para publicidad y no los vendemos. Para cada uso distinto te pediremos tu consentimiento
+            de forma expresa.
           </p>
         </Seccion>
 

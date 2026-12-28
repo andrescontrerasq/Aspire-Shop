@@ -9,7 +9,7 @@ import { crearClienteErp, type ClienteCompras } from "@/reconciliacion/cliente-e
 const limitador = (maxPorClave: number, maxGlobal: number) =>
   crearLimitador({ ventanaMs: 60_000, maxPorClave, maxGlobal, maxClaves: 10_000 });
 
-const lecturas = limitador(20, 50);
+const lecturas = limitador(20, entorno.HISTORIAL_LIMITE_GLOBAL_POR_MINUTO);
 const codigos = limitador(3, 25);
 const confirmaciones = limitador(8, 25);
 const desvinculos = limitador(3, 15);

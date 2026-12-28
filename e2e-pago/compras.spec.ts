@@ -1,7 +1,7 @@
-import { randomInt } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { CODIGO_E2E, compraDe, estaVinculada, sembrarFicha } from "../e2e/datos-compras";
-import { ingresarComo, sembrarCliente, type ClienteDePrueba } from "../e2e/datos-cuentas";
+import type { ClienteDePrueba } from "../e2e/datos-cuentas";
+import { entrarConCuentaNueva, vincular } from "../e2e/vincular";
 
 // «Mis compras» (W8; mis-compras.md del ERP) contra el ERP falso. Va con las e2e del pago porque
 // necesita un ERP que responda.
@@ -11,10 +11,7 @@ const alerta = (page: Page) => page.locator("main").getByRole("alert");
 const principal = (page: Page) => page.locator("main");
 
 async function entrar(page: Page): Promise<ClienteDePrueba> {
-  const ip = `10.${randomInt(255)}.${randomInt(255)}.${randomInt(1, 255)}`;
-  await page.setExtraHTTPHeaders({ "x-forwarded-for": ip });
-  const cliente = await sembrarCliente("Ana Compras");
-  await ingresarComo(page, cliente);
+  const cliente = await entrarConCuentaNueva(page, "Ana Compras");
   await page.goto("/cuenta/compras");
   return cliente;
 }
@@ -22,13 +19,6 @@ async function entrar(page: Page): Promise<ClienteDePrueba> {
 async function pedirCodigo(page: Page, dni: string) {
   await principal(page).getByLabel("Número de documento").fill(dni);
   await boton(page, "Enviarme un código").click();
-}
-
-async function vincular(page: Page, dni: string) {
-  await pedirCodigo(page, dni);
-  await page.getByLabel("Código de 6 dígitos").fill(CODIGO_E2E);
-  await boton(page, "Ver mis compras").click();
-  await expect(page.getByText("Dejar de ver mis compras aquí")).toBeVisible();
 }
 
 async function otraPersona(browser: Browser) {

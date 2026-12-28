@@ -29,5 +29,5 @@ Puertos propios para no chocar con el ERP: 3010 (desarrollo), 3110 (e2e) y 5433 
 pnpm format:check && pnpm lint && pnpm typecheck && pnpm test
 pnpm test:integracion     # con la base encendida
 pnpm test:e2e             # build de producción en el puerto 3110
-pnpm test:e2e:pago        # pago y «Mis compras»: next dev (3210) y un ERP falso (3211)
+pnpm test:e2e:pago        # pago, «Mis compras» y puntos: next dev (3210) y un ERP falso (3211)
 ```
