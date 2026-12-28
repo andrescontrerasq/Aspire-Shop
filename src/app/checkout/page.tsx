@@ -9,6 +9,7 @@ import { catalogoActual } from "@/catalogo/actual";
 import { buscarSku } from "@/catalogo/catalogo";
 import { MarcoCuenta } from "@/componentes/cuenta/MarcoCuenta";
 import { ENLACE } from "@/componentes/cuenta/piezas";
+import { AvisoPagoPorAclarar } from "@/componentes/pedido/AvisoPagoPorAclarar";
 import { FormularioPedido } from "@/componentes/pedido/FormularioPedido";
 import { PedidoReservado } from "@/componentes/pedido/PedidoReservado";
 import { listarDirecciones } from "@/cuentas/direcciones";
@@ -16,7 +17,7 @@ import { obtenerPerfil } from "@/cuentas/perfil";
 import { requerirSesion } from "@/cuentas/sesion";
 import { baseDeDatos } from "@/db/servidor";
 import { cotizarPedido } from "@/pedidos/cotizar";
-import { pedidoVigente } from "@/pedidos/registro";
+import { pagoPorAclarar, pedidoVigente } from "@/pedidos/registro";
 import { opcionesDeCanje } from "@/puntos/opciones";
 import { clienteErpDePedidos, exigirPedidosActivos, puedeCotizar } from "@/pedidos/servidor";
 
@@ -34,6 +35,13 @@ function Aviso({ texto, href, enlace }: { texto: string; href: string; enlace: s
       </Link>
     </>
   );
+}
+
+/** Va antes de todo, también con el carrito vacío: evita que se pague dos veces la misma compra. */
+async function PagoAnterior() {
+  const cliente = await requerirSesion();
+  const anterior = await pagoPorAclarar(baseDeDatos(), cliente.id, new Date());
+  return anterior ? <AvisoPagoPorAclarar {...anterior} /> : null;
 }
 
 async function Contenido({ direccionPedida }: { direccionPedida: string | undefined }) {
@@ -144,6 +152,7 @@ export default async function PaginaPedido({
   const { direccion } = await searchParams;
   return (
     <MarcoCuenta titulo="Tu pedido" ancho="medio">
+      <PagoAnterior />
       <Contenido direccionPedida={typeof direccion === "string" ? direccion : undefined} />
     </MarcoCuenta>
   );

@@ -1,5 +1,18 @@
 import { createHash, randomUUID } from "node:crypto";
-import { and, eq, gt, inArray, isNull, lte, ne, notInArray, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { BaseDeDatos } from "@/db/cliente";
 import { clientesWeb, pedidosWeb } from "@/db/esquema";
 
@@ -13,6 +26,9 @@ const RESERVA_MS = 30 * 60_000;
  * quedó en revisión y no debe impedir comprar.
  */
 const PAGO_EN_PROCESO_MS = 30 * 60_000;
+
+/** Después de un día ya no se avisa: quien pagó tuvo tiempo de verlo y quien no, sigue comprando. */
+const AVISO_PAGO_MS = 24 * 60 * 60_000;
 
 const SIN_CANJE = { canjePuntos: null, canjeMonto: null, canjeTotal: null };
 
@@ -190,20 +206,15 @@ function canjeDe(fila: {
   return puntos !== null && monto !== null && total !== null ? { puntos, monto, total } : null;
 }
 
-/** El pedido con un pago en proceso o, si no hay, el reservado que aún lo espera. */
+/**
+ * El pedido reservado que espera el pago o, si no hay, el que tiene un pago en proceso. En ese orden:
+ * el pago tardío de un pedido anterior no esconde el que la clienta ya reservó.
+ */
 export async function pedidoVigente(
   db: BaseDeDatos,
   clienteId: string,
   ahora: Date,
 ): Promise<PedidoVigente | null> {
-  const campos = { numero: pedidosWeb.numero, venceEn: pedidosWeb.venceEn };
-  const [enProceso] = await db
-    .select(campos)
-    .from(pedidosWeb)
-    .where(pagoEnProceso(clienteId, ahora));
-  if (enProceso) {
-    return { numero: enProceso.numero!, venceEn: enProceso.venceEn!, pagoEnProceso: true };
-  }
   const [fila] = await db
     .select()
     .from(pedidosWeb)
@@ -212,9 +223,18 @@ export async function pedidoVigente(
         eq(pedidosWeb.clienteId, clienteId),
         eq(pedidosWeb.estado, "esperando_pago"),
         gt(pedidosWeb.venceEn, ahora),
+        isNull(pedidosWeb.pagoEnviadoEn),
       ),
     );
-  if (!fila) return null;
+  if (!fila) {
+    const [enProceso] = await db
+      .select({ numero: pedidosWeb.numero, venceEn: pedidosWeb.venceEn })
+      .from(pedidosWeb)
+      .where(pagoEnProceso(clienteId, ahora));
+    return enProceso
+      ? { numero: enProceso.numero!, venceEn: enProceso.venceEn!, pagoEnProceso: true }
+      : null;
+  }
   const canje = canjeDe(fila);
   return {
     numero: fila.numero!,
@@ -224,13 +244,49 @@ export async function pedidoVigente(
   };
 }
 
+export type PagoPorAclarar = {
+  numero: string;
+  /** La tienda le pasó al ERP un pago aprobado; si no, solo se sabe que el pago se abrió. */
+  enviado: boolean;
+};
+
+/**
+ * El último pedido que venció con el pago abierto y sin confirmar. La pasarela avisa del cobro al ERP
+ * y no a la tienda: aquí no se puede afirmar que no se pagó.
+ */
+export async function pagoPorAclarar(
+  db: BaseDeDatos,
+  clienteId: string,
+  ahora: Date,
+): Promise<PagoPorAclarar | null> {
+  const [fila] = await db
+    .select({ numero: pedidosWeb.numero, pagoEnviadoEn: pedidosWeb.pagoEnviadoEn })
+    .from(pedidosWeb)
+    .where(
+      and(
+        eq(pedidosWeb.clienteId, clienteId),
+        inArray(pedidosWeb.estado, ["esperando_pago", "vencido"]),
+        isNotNull(pedidosWeb.pagoAbiertoEn),
+        lte(pedidosWeb.venceEn, ahora),
+        gt(pedidosWeb.venceEn, new Date(ahora.getTime() - AVISO_PAGO_MS)),
+      ),
+    )
+    .orderBy(desc(pedidosWeb.creadoEn))
+    .limit(1);
+  return fila ? { numero: fila.numero!, enviado: fila.pagoEnviadoEn !== null } : null;
+}
+
 export async function pedidoPropio(
   db: BaseDeDatos,
   clienteId: string,
   numero: string,
-): Promise<{ estado: string; pagoEnviadoEn: Date | null } | null> {
+): Promise<{ estado: string; pagoEnviadoEn: Date | null; pagoAbiertoEn: Date | null } | null> {
   const [fila] = await db
-    .select({ estado: pedidosWeb.estado, pagoEnviadoEn: pedidosWeb.pagoEnviadoEn })
+    .select({
+      estado: pedidosWeb.estado,
+      pagoEnviadoEn: pedidosWeb.pagoEnviadoEn,
+      pagoAbiertoEn: pedidosWeb.pagoAbiertoEn,
+    })
     .from(pedidosWeb)
     .where(and(eq(pedidosWeb.clienteId, clienteId), eq(pedidosWeb.numero, numero)));
   return fila ?? null;
