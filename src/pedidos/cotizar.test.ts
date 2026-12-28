@@ -22,6 +22,7 @@ const disponibilidad: RespuestaDisponibilidad = {
     { sku_id: B, precio: "19.90", nivel: "ultimas" },
   ],
   cabe_en_un_almacen: true,
+  recojo: [{ local_id: "0197a1b2-c3d4-7e5f-8a6b-1c2d3e4f5a6b", disponible: true }],
 };
 const envio: RespuestaCotizacionEnvio = { envio: "10.00", motivo: "tarifa", plazo: null };
 

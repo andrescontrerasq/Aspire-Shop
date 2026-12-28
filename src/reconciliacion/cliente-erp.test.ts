@@ -132,6 +132,7 @@ describe("consultarDisponibilidad", () => {
   const respuesta = {
     lineas: [{ sku_id: SKU, precio: "59.90", nivel: "disponible" }],
     cabe_en_un_almacen: true,
+    recojo: [{ local_id: "0197a1b2-c3d4-7e5f-8a6b-1c2d3e4f5a6b", disponible: true }],
   };
 
   it("manda las líneas (y el cupón) y valida la respuesta", async () => {

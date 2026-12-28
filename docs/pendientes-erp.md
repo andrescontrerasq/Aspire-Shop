@@ -4,10 +4,9 @@
 
 ## 1. Lo que falta
 
-Ya entregados por el ERP: contrato, eventos, API (disponibilidad, instantánea, fotos, reconciliación, envío, pedidos, pago, «Mis compras» y puntos).
+Ya entregados por el ERP: contrato, eventos, API (disponibilidad, instantánea, fotos, reconciliación, envío, pedidos, pago, «Mis compras», puntos y locales de recojo).
 
-1. **Id de los locales de recojo.** `POST /v1/pedidos` exige `entrega.local_id` (UUID) en un recojo, y ningún evento ni ruta se lo da a la tienda. Hace falta publicarlos (evento o `GET /v1/locales`, con nombre, dirección y horario) o acordar que se configuren a mano.
-2. **Al publicar:** ERP en el VPS con comprobantes reales y una semana estable.
+1. **Al publicar:** ERP en el VPS con comprobantes reales y una semana estable.
 
 ## 2. Aclaraciones o cambios que la tienda necesita en la spec
 

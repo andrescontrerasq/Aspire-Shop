@@ -55,6 +55,7 @@ const respuesta: RespuestaDisponibilidad = {
     },
   ],
   cabe_en_un_almacen: true,
+  recojo: [{ local_id: "0197a1b2-c3d4-7e5f-8a6b-1c2d3e4f5a6b", disponible: true }],
   cupon: { tipo: "descuento", descuento: "11.98" },
 };
 

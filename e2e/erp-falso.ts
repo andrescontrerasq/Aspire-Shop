@@ -296,6 +296,7 @@ async function responder(req: IncomingMessage): Promise<unknown> {
     return respuestaDisponibilidad.parse({
       lineas: s.lineas.map((l) => ({ sku_id: l.sku_id, precio: PRECIO, nivel: "disponible" })),
       cabe_en_un_almacen: true,
+      recojo: [],
     });
   }
   if (ruta === "/v1/envio/cotizacion") {
