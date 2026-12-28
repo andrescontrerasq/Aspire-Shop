@@ -3,17 +3,24 @@ import { createServer, type IncomingMessage } from "node:http";
 import { z } from "zod";
 import {
   errorApi,
+  respuestaComprasCliente,
   respuestaConfirmarPago,
+  respuestaConfirmarVerificacion,
   respuestaCotizacionEnvio,
+  respuestaDesvinculo,
   respuestaDisponibilidad,
   respuestaEstadoPedido,
   respuestaFormularioPago,
   respuestaPedidoCreado,
+  respuestaVerificacion,
   solicitudConfirmarPago,
+  solicitudConfirmarVerificacion,
   solicitudCotizacionEnvio,
   solicitudDisponibilidad,
   solicitudPedido,
+  solicitudVerificacion,
 } from "../contratos/esquemas";
+import { CODIGO_E2E, controlFicha, type ControlFicha } from "./datos-compras";
 import { controlPedido, type ControlPedido } from "./datos-pago";
 
 // ERP falso para las e2e del pago: valida lo que manda la tienda y lo que responde con el contrato, y
@@ -40,8 +47,15 @@ class Fallo extends Error {
     super(`HTTP ${status}`);
   }
 }
-const falla = (status: number, error: string): never => {
-  throw new Fallo(status, errorApi.parse({ error, mensaje: "Rechazado por el ERP falso" }));
+const falla = (status: number, error: string, detalle?: unknown): never => {
+  throw new Fallo(
+    status,
+    errorApi.parse({
+      error,
+      mensaje: "Rechazado por el ERP falso",
+      ...(detalle ? { detalle } : {}),
+    }),
+  );
 };
 
 async function leer(req: IncomingMessage): Promise<unknown> {
@@ -113,8 +127,51 @@ function crearPedido(cuerpo: unknown) {
   });
 }
 
+// «Mis compras»: fichas por documento, código pendiente y vínculo por cuenta de la tienda.
+const fichas = new Map<string, ControlFicha>();
+const pendientes = new Map<string, string>();
+const vinculos = new Map<string, string>();
+
+function compras(req: IncomingMessage, url: URL, cuerpo: unknown): unknown {
+  if (url.pathname === "/v1/clientes/verificacion") {
+    const s = solicitudVerificacion.parse(cuerpo);
+    const ficha = fichas.get(s.numero_documento);
+    if (!ficha?.correo) return respuestaVerificacion.parse({ enviado: false });
+    pendientes.set(s.cliente_web_id, s.numero_documento);
+    return respuestaVerificacion.parse({ enviado: true, correo: ficha.correo });
+  }
+  if (url.pathname === "/v1/clientes/verificacion/confirmar") {
+    const s = solicitudConfirmarVerificacion.parse(cuerpo);
+    const documento = pendientes.get(s.cliente_web_id);
+    if (!documento) return falla(422, "codigo_invalido", { motivo: "sin_codigo" });
+    if (s.codigo !== CODIGO_E2E) falla(422, "codigo_invalido", { motivo: "incorrecto" });
+    pendientes.delete(s.cliente_web_id);
+    // Una ficha tiene una sola cuenta: el vínculo pasa a la última que la verificó (M3).
+    for (const [cuenta, suyo] of vinculos) if (suyo === documento) vinculos.delete(cuenta);
+    vinculos.set(s.cliente_web_id, documento);
+    return respuestaConfirmarVerificacion.parse({ vinculado: true });
+  }
+  const [, cuenta = "", accion] =
+    /^\/v1\/clientes\/([0-9a-f-]{36})\/(compras|vinculo)$/.exec(url.pathname) ?? [];
+  if (accion === "vinculo" && req.method === "DELETE") {
+    vinculos.delete(cuenta);
+    return respuestaDesvinculo.parse({ vinculado: false });
+  }
+  const ficha = fichas.get(vinculos.get(cuenta) ?? "");
+  if (accion !== "compras" || !ficha) return falla(404, "no_encontrado");
+  if (ficha.caido) falla(500, "error_interno");
+  const desde = Number(url.searchParams.get("cursor") ?? 0);
+  if (!Number.isInteger(desde)) falla(422, "solicitud_invalida");
+  const hasta = desde + 20;
+  return respuestaComprasCliente.parse({
+    compras: ficha.compras.slice(desde, hasta),
+    siguiente: ficha.compras.length > hasta ? String(hasta) : null,
+  });
+}
+
 async function responder(req: IncomingMessage): Promise<unknown> {
-  const ruta = new URL(req.url ?? "/", "http://erp").pathname;
+  const url = new URL(req.url ?? "/", "http://erp");
+  const ruta = url.pathname;
   const cuerpo = await leer(req);
   if (ruta === "/salud") return { estado: "ok" };
 
@@ -125,7 +182,14 @@ async function responder(req: IncomingMessage): Promise<unknown> {
     return { cobros: p?.transacciones.size ?? 0, formularios: p?.formularios ?? 0 };
   }
 
+  const documento = /^\/control-compras\/(\w+)$/.exec(ruta)?.[1];
+  if (documento) {
+    if (req.method === "PUT") fichas.set(documento, controlFicha.parse(cuerpo));
+    return { vinculada: [...vinculos.values()].includes(documento) };
+  }
+
   if (!/^Bearer \S{32,}$/.test(req.headers.authorization ?? "")) falla(401, "no_autorizado");
+  if (ruta.startsWith("/v1/clientes/")) return compras(req, url, cuerpo);
   if (ruta === "/v1/disponibilidad") {
     const s = solicitudDisponibilidad.parse(cuerpo);
     return respuestaDisponibilidad.parse({

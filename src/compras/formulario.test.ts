@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { solicitudVerificacion } from "../../contratos/esquemas";
-import { esquemaCodigo, esquemaDocumentoDeCompras } from "./formulario";
+import { esquemaCodigo, esquemaDocumentoDeCompras, esquemaParametros } from "./formulario";
 
 const documento = (tipoDocumento: string, numeroDocumento: string) =>
   esquemaDocumentoDeCompras.safeParse({ tipoDocumento, numeroDocumento });
@@ -41,5 +41,18 @@ describe("código", () => {
   });
   it.each(["", "12345", "1234567", "12a456"])("rechaza %j", (codigo) => {
     expect(esquemaCodigo.safeParse({ codigo }).success).toBe(false);
+  });
+});
+
+describe("parámetros de la página", () => {
+  it("lee el cursor y el paso del código, e ignora lo mal formado", () => {
+    expect(esquemaParametros.parse({ cursor: "abc", codigo: "1" })).toEqual({
+      cursor: "abc",
+      codigo: true,
+    });
+    for (const malo of [{}, { cursor: "", codigo: "2" }, { cursor: ["a", "b"] }]) {
+      expect(esquemaParametros.parse(malo)).toEqual({ cursor: null, codigo: false });
+    }
+    expect(esquemaParametros.parse({ cursor: "x".repeat(201) }).cursor).toBeNull();
   });
 });

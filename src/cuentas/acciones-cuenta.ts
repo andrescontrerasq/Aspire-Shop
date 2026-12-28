@@ -1,6 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { clienteErpDeCompras } from "@/compras/servidor";
+import { quitarVinculo } from "@/compras/vinculo";
 import { baseDeDatos } from "@/db/servidor";
 import {
   actualizarDireccion,
@@ -154,7 +157,7 @@ export async function eliminarCuenta(
   _anterior: EstadoCuenta,
   formData: FormData,
 ): Promise<EstadoCuenta> {
-  await requerirSesion();
+  const cliente = await requerirSesion();
   if (!cuentasDisponibles()) return { ...ESTADO_CUENTA_INICIAL, general: MENSAJE_NO_DISPONIBLE };
   const contrasena = textoDe(formData, "contrasena");
   if (contrasena === "" || contrasena.length > 128) {
@@ -176,5 +179,11 @@ export async function eliminarCuenta(
           : MENSAJE_FALLO_GENERAL,
     };
   }
+  // Con la cuenta ya borrada, se quita su vínculo con la ficha del ERP. Si el ERP no responde, la
+  // cuenta queda eliminada igual: nadie puede volver a usar ese id desde la tienda.
+  after(async () => {
+    const erp = clienteErpDeCompras();
+    if (erp) await quitarVinculo(erp, cliente.id);
+  });
   redirect("/cuenta/eliminada");
 }

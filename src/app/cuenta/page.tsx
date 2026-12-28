@@ -9,6 +9,11 @@ export const metadata: Metadata = { title: "Mi cuenta" };
 
 const OPCIONES = [
   {
+    href: "/cuenta/compras",
+    titulo: "Mis compras",
+    detalle: "Lo que compraste en tienda, por mensaje y en la web",
+  },
+  {
     href: "/cuenta/datos",
     titulo: "Mis datos",
     detalle: "Nombre, documento y preferencias de contacto",

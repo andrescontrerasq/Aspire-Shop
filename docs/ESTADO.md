@@ -1,6 +1,6 @@
 # Estado
 
-**Actualizado:** 2026-12-27 · **Etapa:** catálogo, reconciliación, fotos, cuentas (W4), cupón y envío en el carrito, pedido con despacho (W5) y pago con el simulador (W6) hechos en local. El pedido sigue apagado.
+**Actualizado:** 2026-12-27 · **Etapa:** catálogo, reconciliación, fotos, cuentas (W4), cupón y envío en el carrito, pedido con despacho (W5), pago con el simulador (W6) y «Mis compras» (W8) hechos en local. El pedido sigue apagado.
 
 ## Hecho
 
@@ -17,8 +17,8 @@
 - Búsqueda (`/buscar`): sin tildes ni mayúsculas, por inicio de palabra, con sinónimos del uso común y orden por relevancia (nombre, código, marca, deporte, color, descripción); `q` validado y acotado; no se guarda ni se registra lo buscado; resultados con `noindex` y en `robots.txt`. Límite de 30 búsquedas por minuto por IP y 600 en total, con `429` y `Retry-After` (en `src/proxy.ts`). Hoy sobre el catálogo de ejemplo; en la W2 pasa a la base.
 - Páginas legales (borrador, **revisión manual**): `/privacidad` (Ley 29733) y `/libro-de-reclamaciones` con formulario (campos del formato de INDECOPI, consentimiento explícito, validación con Zod, tabla `reclamos` con número correlativo `R-AAAA-NNNNNN` y constancia sin datos personales ni indexación). Límite de 3 envíos por minuto por IP y 30 en total (`RECLAMOS_LIMITE_*`). Los datos de la empresa (`EMPRESA_RAZON_SOCIAL`, `EMPRESA_RUC`, `EMPRESA_DOMICILIO`, `EMPRESA_CORREO`) salen del entorno; si faltan, las páginas lo avisan. Falta: revisión legal del texto, correo con copia del reclamo (espera el correo transaccional) y plazo de respuesta exacto en la constancia.
 - Maqueta de la portada (PR #3): cabecera con menú plegable en móvil, hero, compra por deporte, lo más buscado, banner de WhatsApp y pie con Libro de Reclamaciones. Datos de ejemplo en `src/portada/ejemplo.ts`, sin precios («Precio por confirmar»), marcadores visibles en vez de fotos.
-- Fotos de producto, PR 1 (ADR 0008): la tienda descarga la foto principal con `GET /v1/fotos/{id}` (JPEG, SHA-256 igual al del evento, hasta 8 MB), la guarda en una carpeta (`FOTOS_CARPETA`, por defecto `./.datos/fotos`) detrás de una interfaz y la sincroniza en segundo plano al llegar un evento `producto`, en la reconciliación nocturna y con `pnpm fotos:sincronizar`. Se muestran en la ficha, las tarjetas y el carrito (PR 2, ruta `/fotos/<id>-<hash>.jpg` con caché inmutable; el catálogo solo une las fotos ya descargadas, tabla `fotos_en_tienda`). Sin foto sigue el marcador. **Falta el adaptador de bucket para producción** (PR 3).
-- Cuentas de clientes, W4 (**revisión manual**): ADR 0007; reglas puras en `src/cuentas` (contraseña, documento, teléfono, dirección, registro); núcleo con Better Auth (`src/cuentas/auth.ts`: verificación de correo, recuperación, sesión en servidor, límites por IP y por correo) y correo detrás de una interfaz con simulador (`src/correo`). Tablas de la migración 0006. Pantallas (entrega 3b): `/cuenta/registrarse`, `/cuenta/ingresar`, `/cuenta/olvide-mi-contrasena`, `/cuenta/nueva-contrasena`, `/cuenta/revisa-tu-correo` y un `/cuenta` mínimo con cierre de sesión; consentimientos en la migración 0007; ruta `/api/auth` acotada a los enlaces del correo. Área «Mi cuenta» (entrega 4): `/cuenta/datos` (nombre, documento DNI/RUC y preferencia de contacto), `/cuenta/direcciones` (alta, edición, predeterminada y eliminar; máximo 10), `/cuenta/eliminar` (con contraseña) y prueba de aislamiento entre cuentas en integración y e2e. La política de privacidad ya describe los datos de la cuenta (versión del texto `2026-12-11`; **falta la revisión legal**). `AUTH_SECRETO` y el correo se configuran en `.env` (ver `.env.example`); en producción hace falta Resend, que espera al dominio.
+- Fotos de producto, PR 1 (ADR 0008): la tienda descarga la foto principal con `GET /v1/fotos/{id}` (JPEG, SHA-256 igual al del evento, hasta 8 MB), la guarda en una carpeta (`FOTOS_CARPETA`, por defecto `./.datos/fotos`) detrás de una interfaz y la sincroniza en segundo plano al llegar un evento `producto`, en la reconciliación nocturna y con `pnpm fotos:sincronizar`. Se muestran en la ficha, las tarjetas y el carrito (PR 2, ruta `/fotos/<id>-<hash>.jpg` con caché inmutable; el catálogo solo une las fotos ya descargadas, tabla `fotos_en_tienda`). Sin foto sigue el marcador. El adaptador de bucket R2 (`src/fotos/almacen-r2.ts`, PR 3) está hecho; falta configurarlo al publicar.
+- Cuentas de clientes, W4 (**revisión manual**): ADR 0007; reglas puras en `src/cuentas` (contraseña, documento, teléfono, dirección, registro); núcleo con Better Auth (`src/cuentas/auth.ts`: verificación de correo, recuperación, sesión en servidor, límites por IP y por correo) y correo detrás de una interfaz con simulador (`src/correo`). Tablas de la migración 0006. Pantallas (entrega 3b): `/cuenta/registrarse`, `/cuenta/ingresar`, `/cuenta/olvide-mi-contrasena`, `/cuenta/nueva-contrasena`, `/cuenta/revisa-tu-correo` y un `/cuenta` mínimo con cierre de sesión; consentimientos en la migración 0007; ruta `/api/auth` acotada a los enlaces del correo. Área «Mi cuenta» (entrega 4): `/cuenta/datos` (nombre, documento DNI/RUC y preferencia de contacto), `/cuenta/direcciones` (alta, edición, predeterminada y eliminar; máximo 10), `/cuenta/eliminar` (con contraseña) y prueba de aislamiento entre cuentas en integración y e2e. La política de privacidad ya describe los datos de la cuenta (versión del texto `2026-12-27`; **falta la revisión legal**). `AUTH_SECRETO` y el correo se configuran en `.env` (ver `.env.example`); en producción hace falta Resend, que espera al dominio.
 - Favicon, icono de Apple e imagen para compartir (`src/app/icon.tsx`, `apple-icon.tsx`, `opengraph-image.tsx`): isotipo y logo blancos oficiales sobre el azul de marca, sin texto añadido. Provisionales hasta tener el logo en SVG.
 - La ficha muestra «También te puede gustar» (hasta 4): mismo deporte primero, mismo público (lo unisex vale para todos), sin repetir el producto. Sin galería ni guía de tallas aún.
 - Accesibilidad: contraste, listas sin `role` que rompa su semántica, encabezados sin saltos y prueba e2e que lo vigila (`e2e/accesibilidad.spec.ts`).
@@ -59,16 +59,25 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 - Visto una vez, al arrancar: la API del ERP tardó de 12 a 15 s (un 504) y la tienda mostró «No pudimos revisar tu cupón». No se repitió.
 - Sin probar: cupones por categoría o marca, recojo en tienda y formulario real de Izipay.
 
+## W8: «Mis compras» (2026-12-27, **revisión manual**)
+
+- `/cuenta/compras`: la clienta escribe su documento (DNI, carné de extranjería o RUC), recibe un código en el correo que ya tenía en el ERP y ve sus compras de tienda, por mensaje y en la web, con devoluciones y anuladas, 20 por página. Puede quitar el vínculo.
+- La tienda no guarda el vínculo, el documento, el código ni las compras: pregunta al ERP en cada visita con el id de la sesión. Pedir y confirmar el código no se reintentan solos.
+- Al eliminar la cuenta se quita el vínculo en el ERP. Si el ERP no responde, la cuenta se elimina igual y el vínculo queda suelto (nadie puede usarlo desde la tienda).
+- Un documento sin ficha y uno sin correo reciben el mismo mensaje.
+- e2e con el ERP falso en `pnpm test:e2e:pago` (`e2e-pago/compras.spec.ts`), con la prueba de que nadie ve compras ajenas.
+- `/privacidad` describe el historial (borrador; falta la revisión legal).
+
 ## Pendientes de la maqueta
 
 - Número de WhatsApp (el botón es un marcador).
 - Fotografía de campaña, de deportes y de productos.
-- Rutas enlazadas que aún dan 404: favoritos y el pie: `/ayuda/envios`, `/ayuda/cambios`, `/ayuda/tallas` y `/tiendas` (esperan el texto de negocio). Faltan también términos y condiciones (antes de cobrar) y el número de WhatsApp.
+- Favoritos no existe todavía. `/ayuda/envios`, `/ayuda/cambios`, `/ayuda/tallas`, `/tiendas` y `/terminos-y-condiciones` existen con datos por confirmar; los términos son un borrador y esperan la revisión legal (antes de cobrar).
 
 ## Siguiente
 
 1. W5, lo que falta: recojo en tienda. Necesita el id de los locales de recojo (ver [`pendientes-erp.md`](pendientes-erp.md)).
-2. W6: formulario de Izipay en modo de pruebas, cuando haya credenciales. Después, W8 «Mis compras» y W9 puntos.
+2. W6: formulario de Izipay en modo de pruebas, cuando haya credenciales. Después, W9 puntos (la API del ERP y el contrato ya están).
 3. Medir cobertura (ADR 0001) y presupuesto de rendimiento en la CI (ADR 0002).
 
 ## Decisiones técnicas tomadas
