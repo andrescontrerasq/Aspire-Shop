@@ -1,6 +1,7 @@
 import { catalogoCambio } from "@/catalogo/actual";
 import { entorno } from "@/config/servidor";
 import { baseDeDatos } from "@/db/servidor";
+import { reportarError } from "@/monitoreo/servidor";
 import type { AlmacenDeFotos } from "./almacen";
 import { crearAlmacenDeCarpeta } from "./almacen";
 import { crearAlmacenDeR2 } from "./almacen-r2";
@@ -54,12 +55,7 @@ export function sincronizadorDeFotos(): Sincronizador {
       }
     },
     {
-      // Solo el tipo del error: el mensaje podría traer la URL o datos.
-      alFallar: (error) =>
-        console.error(
-          "[fotos] fallo al sincronizar",
-          error instanceof Error ? error.name : "error",
-        ),
+      alFallar: (error) => reportarError("fotos", error),
     },
   );
   return sincronizador;

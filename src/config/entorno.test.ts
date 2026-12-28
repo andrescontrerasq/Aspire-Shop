@@ -135,6 +135,7 @@ describe("límites de la búsqueda y proxies de confianza", () => {
     ["BUSQUEDA_LIMITE_POR_MINUTO", "0"],
     ["BUSQUEDA_LIMITE_POR_MINUTO", "1.5"],
     ["BUSQUEDA_LIMITE_GLOBAL_POR_MINUTO", "-3"],
+    ["SENTRY_DSN", "http://abc@ejemplo.com/42"],
   ])("rechazan %s=%s y nombran la variable", (variable, valor) => {
     expect(() => leerEntorno({ ...valido, [variable]: valor })).toThrow(new RegExp(variable));
   });

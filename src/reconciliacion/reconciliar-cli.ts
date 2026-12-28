@@ -3,6 +3,7 @@ import { crearConexion } from "@/db/cliente";
 import { crearAlmacenDeCarpeta } from "@/fotos/almacen";
 import { descargarFoto } from "@/fotos/cliente-fotos";
 import { sincronizarFotos } from "@/fotos/sincronizar";
+import { crearAvisador } from "@/monitoreo/avisador";
 import { crearClienteErp } from "./cliente-erp";
 import { total } from "./comparar";
 import { reconciliar } from "./reconciliar";
@@ -61,6 +62,10 @@ try {
       ? error.message
       : "error inesperado";
   console.error(JSON.stringify({ reconciliacion: "fallo", error: nombre, mensaje }));
+  await crearAvisador({ dsn: entorno.SENTRY_DSN, entorno: entorno.NODE_ENV })(
+    error,
+    "reconciliacion",
+  );
   process.exitCode = 1;
 } finally {
   await cerrar();

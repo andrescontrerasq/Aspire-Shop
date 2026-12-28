@@ -10,6 +10,7 @@ const FUERA_DEL_DOMINIO = [
   "src/app/**",
   "src/componentes/**",
   "src/proxy.ts",
+  "src/instrumentation.ts",
   // Comandos.
   "**/*-cli.ts",
   "src/db/migrar.ts",

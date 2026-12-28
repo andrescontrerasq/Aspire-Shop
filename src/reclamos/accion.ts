@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { entorno } from "@/config/servidor";
 import { crearConexion, TIEMPO_MAXIMO_CONSULTA_MS } from "@/db/cliente";
+import { reportarError } from "@/monitoreo/servidor";
 import { esquemaReclamo } from "./esquema";
 import type { EstadoReclamo } from "./estado";
 import { registrarReclamo } from "./registrar";
@@ -79,8 +80,7 @@ export async function enviarReclamo(
   try {
     ({ numero } = await registrarReclamo(baseDeDatos(), entrada.data));
   } catch (error) {
-    // Solo el tipo de error: el mensaje podría traer datos del formulario.
-    console.error("No se pudo guardar un reclamo:", error instanceof Error ? error.name : "error");
+    reportarError("reclamos", error);
     return {
       errores: {},
       general: "No pudimos registrar tu reclamo. Inténtalo de nuevo en unos minutos.",

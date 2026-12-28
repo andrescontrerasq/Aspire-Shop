@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { baseDeDatos } from "@/db/servidor";
+import { reportarError } from "@/monitoreo/servidor";
 import type { Catalogo } from "./catalogo";
 import { crearMemoria, type Memoria } from "./memoria";
 import { leerCatalogo } from "./repositorio";
@@ -20,9 +21,7 @@ const memoria = (global[CLAVE] ??= crearMemoria({
   vigenciaMs: VIGENCIA_MS,
   esperaMs: 1_000,
   reintentoMs: 5_000,
-  // Solo el nombre: el mensaje puede traer la dirección de la base.
-  alFallar: (error) =>
-    console.error("[catalogo] no se pudo leer:", error instanceof Error ? error.name : "error"),
+  alFallar: (error) => reportarError("catalogo", error),
 }));
 
 /** El catálogo de esta solicitud: el mismo aunque varios componentes lo pidan. */

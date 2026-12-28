@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { leerDsn } from "@/monitoreo/aviso";
 import { RED_SOCIAL, normalizarCelular, urlDeRed } from "../contacto/contacto";
 import { PATRON_BUCKET_R2, PATRON_CUENTA_R2 } from "../fotos/patrones-r2";
 import { esRucValido } from "../legal/ruc";
@@ -101,6 +102,12 @@ const esquema = z
     // Cotizaciones de envío al ERP por minuto: por visitante y en total, y lo mismo para `/checkout`.
     ENVIO_LIMITE_POR_MINUTO: entero(30, 1, 10_000),
     ENVIO_LIMITE_GLOBAL_POR_MINUTO: entero(30, 1, 1_000_000),
+    // Avisos de errores a Sentry (docs/guias/monitoreo.md). Sin él no se envía nada.
+    SENTRY_DSN: textoOpcional(
+      z
+        .string()
+        .refine((v) => leerDsn(v) !== null, "debe ser https://<clave>@<servidor>/<proyecto>"),
+    ),
     // Datos de la empresa para las páginas legales. Los da la empresa; si faltan, las páginas lo
     // avisan y no se publica.
     EMPRESA_RAZON_SOCIAL: textoOpcional(z.string().max(200)),

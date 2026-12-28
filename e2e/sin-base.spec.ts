@@ -66,9 +66,19 @@ test.describe("con la base caída @escritorio", () => {
     });
   }
 
-  test("una página del catálogo muestra el error propio, sin detalles", async ({ page }) => {
-    await page.goto(`${URL_SIN_BASE}/productos`);
-    await expect(page.getByRole("button", { name: "Intentar de nuevo" })).toBeVisible();
-    await expect(page.getByText(/postgres|ECONNREFUSED|127\.0\.0\.1/)).toHaveCount(0);
+  test("/api/salud avisa que la base falla, sin decir por qué", async ({ request }) => {
+    const respuesta = await request.get(`${URL_SIN_BASE}/api/salud`);
+    expect(respuesta.status()).toBe(503);
+    expect(await respuesta.json()).toEqual({ base: "falla", reconciliacion: "desconocida" });
   });
+
+  // La ficha no puede decir «no encontrado» (404): un buscador retiraría el producto.
+  for (const ruta of ["/productos", "/producto/EJ-ZAP-001"]) {
+    test(`${ruta} muestra el error propio, sin detalles`, async ({ page }) => {
+      const respuesta = await page.goto(`${URL_SIN_BASE}${ruta}`);
+      expect(respuesta?.status()).not.toBe(404);
+      await expect(page.getByRole("button", { name: "Intentar de nuevo" })).toBeVisible();
+      await expect(page.getByText(/postgres|ECONNREFUSED|127\.0\.0\.1/)).toHaveCount(0);
+    });
+  }
 });
