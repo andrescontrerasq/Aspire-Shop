@@ -38,6 +38,18 @@ export async function sembrarPedido(
   return numero;
 }
 
+/** Adelanta el reloj de ese pedido en la tienda, como si hubieran pasado esos minutos. */
+export async function pasarMinutos(numero: string, minutos: number) {
+  await conBase((db) =>
+    db.execute(
+      sql`update pedidos_web set vence_en = vence_en - make_interval(mins => ${minutos}),
+            pago_abierto_en = pago_abierto_en - make_interval(mins => ${minutos}),
+            pago_enviado_en = pago_enviado_en - make_interval(mins => ${minutos})
+          where numero = ${numero}`,
+    ),
+  );
+}
+
 export async function cambiarPedido(numero: string, cambios: Partial<ControlPedido>) {
   const control: ControlPedido = {
     total: "289.80",

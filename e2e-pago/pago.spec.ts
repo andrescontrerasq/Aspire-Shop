@@ -8,7 +8,7 @@ import {
   sembrarDireccion,
   type ClienteDePrueba,
 } from "../e2e/datos-cuentas";
-import { cambiarPedido, contarEnErp, sembrarPedido } from "../e2e/datos-pago";
+import { cambiarPedido, contarEnErp, pasarMinutos, sembrarPedido } from "../e2e/datos-pago";
 
 // Pago del pedido web con el simulador (ERP: pago-web.md, sección 5.1).
 
@@ -118,6 +118,52 @@ test("vence con el pago abierto: sigue en proceso y no deja pagar otra vez", asy
   // El ERP volvió a reservar y lo confirma.
   await cambiarPedido(numero, { estado: "pagado" });
   await expect(titulo(page, "Pago confirmado")).toBeVisible();
+});
+
+test("vence con el pago abierto y sin respuesta: no dice que no pagó y avisa antes de otro pedido", async ({
+  page,
+  cliente,
+}) => {
+  const numero = await sembrarPedido(cliente.id);
+  await page.goto("/checkout");
+  await boton(page, "Pagar").click();
+  await expect(boton(page, "Simular pago aprobado")).toBeVisible();
+  // Cerró la página: solo la pasarela le avisó al ERP, que dejó el cobro «a revisar».
+  await cambiarPedido(numero, { estado: "vencido" });
+  await pasarMinutos(numero, 26);
+  await page.goto("/checkout");
+  await expect(page.getByText("Si ya pagaste, no pagues otra vez")).toBeVisible();
+  await page.getByRole("link", { name: `Ver el pedido ${numero}` }).click();
+  await expect(titulo(page, "La reserva venció")).toBeVisible();
+  await expect(page.getByText("no pagues otra vez")).toBeVisible();
+  await expect(page.getByText("No recibimos un pago")).toHaveCount(0);
+});
+
+test("pago tardío en revisión: lo dice y no esconde el segundo pedido", async ({
+  page,
+  context,
+  cliente,
+}) => {
+  const primero = await sembrarPedido(cliente.id, { alPagar: "vencido" });
+  await page.goto("/checkout");
+  await boton(page, "Pagar").click();
+  await expect(boton(page, "Simular pago aprobado")).toBeVisible();
+  await pasarMinutos(primero, 26);
+  await conBase((db) =>
+    db.execute(sql`update pedidos_web set estado = 'vencido' where numero = ${primero}`),
+  );
+  const segundo = await sembrarPedido(cliente.id);
+
+  await boton(page, "Simular pago aprobado").click();
+  await expect(titulo(page, "Estamos procesando tu pago")).toBeVisible();
+  await pasarMinutos(primero, 2);
+  await page.reload();
+  await expect(titulo(page, "Tu pago está en revisión")).toBeVisible();
+
+  const otra = await context.newPage();
+  await otra.goto("/checkout");
+  await expect(otra.getByText(`Pedido ${segundo} reservado`)).toBeVisible();
+  await expect(otra.getByRole("link", { name: `Ver el pedido ${primero}` })).toBeVisible();
 });
 
 test("pago tardío sin stock: el ERP cancela", async ({ page, cliente }) => {

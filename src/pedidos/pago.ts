@@ -18,6 +18,12 @@ import {
 // pasarela y decide si está pagado; la tienda pide el formulario, reenvía la respuesta firmada y
 // muestra el estado. La respuesta firmada nunca se guarda ni se registra en logs.
 
+/**
+ * Lo normal es que el ERP confirme en segundos. Si pasa más, el cobro quedó en revisión: la API no lo
+ * dice (docs/pendientes-erp.md) y se deduce por el tiempo.
+ */
+const PAGO_EN_REVISION_MS = 45_000;
+
 type Contexto<K extends keyof ClienteCheckout> = {
   db: BaseDeDatos;
   erp: Pick<ClienteCheckout, K>;
@@ -119,9 +125,17 @@ export async function confirmarPagoWeb({
 
 export type EstadoDelPedido =
   | { estado: "pagado" | "despachado"; comprobante?: string }
-  | { estado: "cancelado"; conPago: boolean }
+  /** `pudoPagar`: se abrió el pago, así que pudo haber un cobro del que la tienda no se enteró. */
+  | { estado: "vencido"; pudoPagar: boolean }
+  | { estado: "cancelado"; conPago: boolean; pudoPagar: boolean }
   | {
-      estado: "esperando_pago" | "procesando" | "vencido" | "no_encontrado" | "sin_respuesta";
+      estado:
+        | "esperando_pago"
+        | "procesando"
+        /** El ERP recibió el pago y no lo confirma: lo mira una persona. */
+        | "en_revision"
+        | "no_encontrado"
+        | "sin_respuesta";
     };
 
 export async function consultarPedidoWeb({
@@ -129,6 +143,7 @@ export async function consultarPedidoWeb({
   erp,
   clienteId,
   numero,
+  ahora,
 }: Contexto<"consultarPedido">): Promise<EstadoDelPedido> {
   const pedido = await pedidoPropio(db, clienteId, numero);
   if (!pedido) return { estado: "no_encontrado" };
@@ -136,14 +151,17 @@ export async function consultarPedidoWeb({
   if (!actual) return { estado: "sin_respuesta" };
 
   const { estado } = actual;
-  const conPago = pedido.pagoEnviadoEn !== null;
+  const { pagoEnviadoEn } = pedido;
+  const conPago = pagoEnviadoEn !== null;
+  const pudoPagar = conPago || pedido.pagoAbiertoEn !== null;
   // Un pago que llegó tarde: el ERP aún puede reservar de nuevo o devolverlo (pago-web.md, regla 6).
-  if (conPago && (estado === "esperando_pago" || estado === "vencido")) {
-    return { estado: "procesando" };
+  if (pagoEnviadoEn && (estado === "esperando_pago" || estado === "vencido")) {
+    const espera = ahora.getTime() - pagoEnviadoEn.getTime();
+    return { estado: espera > PAGO_EN_REVISION_MS ? "en_revision" : "procesando" };
   }
   if (estado === "esperando_pago") return { estado };
   await registrarCierre(db, clienteId, numero, estado);
-  if (estado === "vencido") return { estado };
-  if (estado === "cancelado") return { estado, conPago };
+  if (estado === "vencido") return { estado, pudoPagar };
+  if (estado === "cancelado") return { estado, conPago, pudoPagar };
   return { estado, ...(actual.comprobante ? { comprobante: actual.comprobante } : {}) };
 }

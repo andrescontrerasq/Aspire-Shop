@@ -9,7 +9,7 @@ import {
 } from "@/reconciliacion/cliente-erp";
 import { cancelarPedidoWeb } from "./enviar";
 import { confirmarPagoWeb, consultarPedidoWeb, pedirFormularioDePago } from "./pago";
-import { pedidoVigente, prepararIntento } from "./registro";
+import { pagoPorAclarar, pedidoVigente, prepararIntento } from "./registro";
 
 // Integración contra PostgreSQL real. Pago del pedido web (ERP: pago-web.md, secciones 3 a 5). El ERP
 // es un doble: aquí se prueba lo que la tienda recuerda y muestra, nunca decide si algo está pagado.
@@ -207,11 +207,30 @@ describe("consultarPedidoWeb", () => {
   });
 
   it.each(["esperando_pago", "vencido"] as const)(
-    "pago tardío: con el pago enviado y el ERP en %s, sigue en proceso",
+    "pago tardío: con el pago enviado y el ERP en %s, primero en proceso y luego en revisión",
     async (estado) => {
       await confirmar({}, enMinutos(31));
-      await expect(consultarPedidoWeb(base({ estado }, ANA, enMinutos(32)))).resolves.toEqual({
-        estado: "procesando",
+      const a = (ahora: Date) => consultarPedidoWeb(base({ estado }, ANA, ahora));
+      await expect(a(enMinutos(31.5))).resolves.toEqual({ estado: "procesando" });
+      await expect(a(enMinutos(32))).resolves.toEqual({ estado: "en_revision" });
+    },
+  );
+
+  it("en revisión, pasa a pagado si el ERP lo confirma", async () => {
+    await confirmar({}, enMinutos(31));
+    await consultarPedidoWeb(base({ estado: "vencido" }, ANA, enMinutos(40)));
+    await expect(
+      consultarPedidoWeb(base({ estado: "pagado" }, ANA, enMinutos(41))),
+    ).resolves.toMatchObject({ estado: "pagado" });
+  });
+
+  it.each(["vencido", "cancelado"] as const)(
+    "%s con el pago abierto: no afirma que no hubo pago",
+    async (estado) => {
+      await pedirFormularioDePago(base());
+      await expect(consultarPedidoWeb(base({ estado }))).resolves.toMatchObject({
+        estado,
+        pudoPagar: true,
       });
     },
   );
@@ -221,12 +240,14 @@ describe("consultarPedidoWeb", () => {
     await expect(consultarPedidoWeb(base({ estado: "cancelado" }))).resolves.toEqual({
       estado: "cancelado",
       conPago: true,
+      pudoPagar: true,
     });
   });
 
   it("vencido sin pago", async () => {
     await expect(consultarPedidoWeb(base({ estado: "vencido" }))).resolves.toEqual({
       estado: "vencido",
+      pudoPagar: false,
     });
     expect((await fila())?.estado).toBe("vencido");
   });
@@ -283,5 +304,45 @@ describe("con un pago en proceso", () => {
     );
     expect(f!.texto).not.toContain("orderStatus");
     expect(f!.texto).not.toContain("aaaaaaaa");
+  });
+});
+
+describe("un pago por aclarar", () => {
+  const SEGUNDO = "PW-000002";
+  const reservarOtro = () =>
+    db.execute(
+      sql`insert into pedidos_web (cliente_id, clave_idempotencia, consentimiento_en, numero, estado, vence_en, creado_en)
+          values (${ANA}, gen_random_uuid(), ${enMinutos(31).toISOString()}, ${SEGUNDO}, 'esperando_pago', ${enMinutos(61).toISOString()}, ${enMinutos(31).toISOString()})`,
+    );
+
+  it("venció con el pago abierto: se avisa hasta un día después", async () => {
+    await pedirFormularioDePago(base());
+    await expect(pagoPorAclarar(db, ANA, enMinutos(29))).resolves.toBeNull();
+    const aviso = { numero: NUMERO, enviado: false };
+    await expect(pagoPorAclarar(db, ANA, enMinutos(31))).resolves.toEqual(aviso);
+    await expect(pagoPorAclarar(db, LUIS, enMinutos(31))).resolves.toBeNull();
+    await expect(pagoPorAclarar(db, ANA, enMinutos(31 + 24 * 60))).resolves.toBeNull();
+  });
+
+  it("venció sin abrir el pago, o ya se pagó: no hay nada que aclarar", async () => {
+    await expect(pagoPorAclarar(db, ANA, enMinutos(31))).resolves.toBeNull();
+    await pedirFormularioDePago(base());
+    await consultarPedidoWeb(base({ estado: "pagado" }));
+    await expect(pagoPorAclarar(db, ANA, enMinutos(31))).resolves.toBeNull();
+  });
+
+  it("el pago tardío del primero no esconde el segundo pedido", async () => {
+    await pedirFormularioDePago(base());
+    await consultarPedidoWeb(base({ estado: "vencido" }));
+    await reservarOtro();
+    await confirmar({}, enMinutos(32));
+    await expect(pedidoVigente(db, ANA, enMinutos(33))).resolves.toEqual({
+      numero: SEGUNDO,
+      venceEn: enMinutos(61),
+    });
+    await expect(pagoPorAclarar(db, ANA, enMinutos(33))).resolves.toEqual({
+      numero: NUMERO,
+      enviado: true,
+    });
   });
 });

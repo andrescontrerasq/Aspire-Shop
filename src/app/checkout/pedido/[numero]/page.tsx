@@ -34,6 +34,12 @@ function textoDe(pedido: EstadoDelPedido): Texto {
       return { titulo: "Pedido despachado", detalle: "Tu pedido ya salió." };
     case "procesando":
       return { titulo: "Estamos procesando tu pago", detalle: "No pagues otra vez." };
+    case "en_revision":
+      return {
+        titulo: "Tu pago está en revisión",
+        detalle:
+          "Recibimos tu pago, pero todavía no podemos confirmar el pedido. No pagues otra vez. Vuelve a abrir esta página más tarde o escríbenos con el número de pedido.",
+      };
     case "esperando_pago":
       return {
         titulo: "Tu pedido espera el pago",
@@ -41,11 +47,18 @@ function textoDe(pedido: EstadoDelPedido): Texto {
         enlace: { href: "/checkout", texto: "Ir a pagar" },
       };
     case "vencido":
-      return {
-        titulo: "La reserva venció",
-        detalle: "No recibimos un pago a tiempo y soltamos los productos.",
-        enlace: carrito,
-      };
+      return pedido.pudoPagar
+        ? {
+            titulo: "La reserva venció",
+            detalle:
+              "No tenemos un pago confirmado de este pedido. Si ya pagaste o ves un cargo, no pagues otra vez: escríbenos con el número de pedido.",
+            enlace: { href: "/carrito", texto: "No pagué: volver al carrito" },
+          }
+        : {
+            titulo: "La reserva venció",
+            detalle: "No recibimos un pago a tiempo y soltamos los productos.",
+            enlace: carrito,
+          };
     case "cancelado":
       return pedido.conPago
         ? {
@@ -55,7 +68,9 @@ function textoDe(pedido: EstadoDelPedido): Texto {
           }
         : {
             titulo: "Pedido cancelado",
-            detalle: "Tus productos ya no están reservados.",
+            detalle: pedido.pudoPagar
+              ? "Tus productos ya no están reservados. Si ves un cargo, escríbenos con el número de pedido."
+              : "Tus productos ya no están reservados.",
             enlace: carrito,
           };
     case "no_encontrado":
