@@ -550,3 +550,137 @@ describe("«Mis compras»", () => {
     expect(llamadas).toHaveLength(0);
   });
 });
+
+describe("puntos", () => {
+  const CUENTA = "019b0000-0000-7000-8000-000000000001";
+  const PEDIDO = "PW-000007";
+  const saldo = {
+    inscrito: "si",
+    disponible: 300,
+    por_liberar: 95,
+    valor_disponible: "6.00",
+    minimo: 100,
+    multiplo: 5,
+    valor_punto: "0.02",
+    tope_porcentaje: 30,
+    terminos: { version: "v1", parrafos: ["Ganas 1 punto por cada sol."] },
+  };
+  type Cliente = ReturnType<typeof cliente>["c"];
+
+  it("PT-43: trae el saldo de la cuenta", async () => {
+    const { c, llamadas } = cliente([json(saldo)]);
+    await expect(c.puntosDeCliente(CUENTA)).resolves.toEqual(saldo);
+    expect(llamadas[0]?.url).toBe(`http://localhost:3200/v1/clientes/${CUENTA}/puntos`);
+  });
+
+  it("PT-42: sin vínculo (404) devuelve null; otra falla sigue siendo una falla", async () => {
+    const sinVinculo = cliente([json({ error: "no_encontrado", mensaje: "m" }, 404)]);
+    await expect(sinVinculo.c.puntosDeCliente(CUENTA)).resolves.toBeNull();
+    const sinPermiso = cliente([json({ error: "no_autorizado", mensaje: "m" }, 401)]);
+    await expect(sinPermiso.c.puntosDeCliente(CUENTA)).rejects.toMatchObject({ estado: 401 });
+  });
+
+  it("rechaza un saldo con datos de más", async () => {
+    const { c } = cliente([json({ ...saldo, movimientos: [] })]);
+    await expect(c.puntosDeCliente(CUENTA)).rejects.toBeInstanceOf(ErrorErp);
+  });
+
+  it("PT-44: inscribe con la versión de los términos que se mostró", async () => {
+    const { c, llamadas } = cliente([json({ inscrito: true })]);
+    await expect(c.inscribirEnPuntos(CUENTA, "v1")).resolves.toEqual({
+      ok: true,
+      datos: { inscrito: true },
+    });
+    expect(llamadas[0]?.url).toBe(`http://localhost:3200/v1/clientes/${CUENTA}/puntos/inscripcion`);
+    expect(JSON.parse(llamadas[0]?.init.body as string)).toEqual({
+      acepta_terminos: true,
+      terminos_version: "v1",
+    });
+  });
+
+  it("PT-45: pide el código, lo confirma y quita el canje", async () => {
+    const pedido = { enviado: true, correo: "a**@x.pe", puntos: 250, monto: "5.00" };
+    const reservado = { puntos: 250, monto: "5.00", total_a_pagar: "105.00" };
+    const { c, llamadas } = cliente([json(pedido), json(reservado), json({ quitado: true })]);
+    await expect(c.pedirCodigoDeCanje(PEDIDO, CUENTA, 250)).resolves.toEqual({
+      ok: true,
+      datos: pedido,
+    });
+    await expect(c.confirmarCodigoDeCanje(PEDIDO, CUENTA, "012345")).resolves.toEqual({
+      ok: true,
+      datos: reservado,
+    });
+    await expect(c.quitarCanje(PEDIDO, CUENTA)).resolves.toEqual({
+      ok: true,
+      datos: { quitado: true },
+    });
+    const base = `http://localhost:3200/v1/pedidos/${PEDIDO}/puntos`;
+    expect(llamadas.map((l) => [l.init.method, l.url])).toEqual([
+      ["POST", base],
+      ["POST", `${base}/confirmar`],
+      ["DELETE", `${base}?cliente_web_id=${CUENTA}`],
+    ]);
+    expect(JSON.parse(llamadas[0]?.init.body as string)).toEqual({
+      cliente_web_id: CUENTA,
+      puntos: 250,
+    });
+    expect(JSON.parse(llamadas[1]?.init.body as string)).toEqual({
+      cliente_web_id: CUENTA,
+      codigo: "012345",
+    });
+    expect(llamadas[2]?.init.body).toBeUndefined();
+  });
+
+  it.each([
+    ["puntos_tope", 422, (c: Cliente) => c.pedirCodigoDeCanje(PEDIDO, CUENTA, 250)],
+    [
+      "puntos_codigo_incorrecto",
+      422,
+      (c: Cliente) => c.confirmarCodigoDeCanje(PEDIDO, CUENTA, "012345"),
+    ],
+    ["pedido_no_editable", 409, (c: Cliente) => c.quitarCanje(PEDIDO, CUENTA)],
+    ["puntos_terminos", 422, (c: Cliente) => c.inscribirEnPuntos(CUENTA, "v0")],
+  ] as const)("%s es un resultado de negocio", async (codigo, estado, llamar) => {
+    const error = { error: codigo, mensaje: "m" };
+    const { c } = cliente([json(error, estado)]);
+    await expect(llamar(c)).resolves.toEqual({ ok: false, error });
+  });
+
+  it("PT-46: el pedido de otra cuenta es un 404, no un resultado de negocio", async () => {
+    const { c } = cliente([json({ error: "no_encontrado", mensaje: "m" }, 404)]);
+    await expect(c.pedirCodigoDeCanje(PEDIDO, CUENTA, 250)).rejects.toMatchObject({ estado: 404 });
+  });
+
+  // Repetir mandaría otro correo o gastaría otro intento del código.
+  it.each([
+    ["un corte de red", () => new Error("red")],
+    ["un 500", () => json({ error: "error_interno", mensaje: "m" }, 500)],
+    ["un 429", () => json({ error: "limite_excedido", mensaje: "m" }, 429, { "retry-after": "9" })],
+  ])("ni pedir ni confirmar el código se reintentan tras %s", async (_caso, respuesta) => {
+    for (const llamar of [
+      (c: Cliente) => c.pedirCodigoDeCanje(PEDIDO, CUENTA, 250),
+      (c: Cliente) => c.confirmarCodigoDeCanje(PEDIDO, CUENTA, "012345"),
+    ]) {
+      const { c, llamadas, esperas } = cliente([respuesta(), respuesta()]);
+      await expect(llamar(c)).rejects.toBeInstanceOf(ErrorErp);
+      expect(llamadas).toHaveLength(1);
+      expect(esperas).toEqual([]);
+    }
+  });
+
+  it("quitar el canje sí se reintenta: repetirlo responde igual", async () => {
+    const { c, llamadas } = cliente([new Error("red"), json({ quitado: true })]);
+    await expect(c.quitarCanje(PEDIDO, CUENTA)).resolves.toMatchObject({ ok: true });
+    expect(llamadas).toHaveLength(2);
+  });
+
+  it("no llama al ERP con datos mal formados", async () => {
+    const { c, llamadas } = cliente([]);
+    await expect(c.puntosDeCliente("../x")).rejects.toThrow();
+    await expect(c.pedirCodigoDeCanje("PW-1", CUENTA, 100)).rejects.toThrow();
+    await expect(c.pedirCodigoDeCanje(PEDIDO, CUENTA, 1.5)).rejects.toThrow();
+    await expect(c.confirmarCodigoDeCanje(PEDIDO, CUENTA, "12")).rejects.toThrow();
+    await expect(c.quitarCanje(PEDIDO, "../x")).rejects.toThrow();
+    expect(llamadas).toHaveLength(0);
+  });
+});

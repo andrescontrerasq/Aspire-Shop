@@ -1,9 +1,12 @@
 import {
+  consultaQuitarCanjePuntos,
   errorApi,
   NumeroPedidoWeb,
   paginaInstantanea,
   respuestaCancelacion,
+  respuestaCanjePuntos,
   respuestaComprasCliente,
+  respuestaConfirmarCanjePuntos,
   respuestaConfirmarPago,
   respuestaConfirmarVerificacion,
   respuestaCotizacionEnvio,
@@ -11,14 +14,20 @@ import {
   respuestaDisponibilidad,
   respuestaEstadoPedido,
   respuestaFormularioPago,
+  respuestaInscripcionPuntos,
   respuestaPedidoCreado,
+  respuestaPuntosCliente,
+  respuestaQuitarCanjePuntos,
   respuestaReconciliacion,
   respuestaVerificacion,
   solicitudCancelacion,
+  solicitudCanjePuntos,
+  solicitudConfirmarCanjePuntos,
   solicitudConfirmarPago,
   solicitudConfirmarVerificacion,
   solicitudCotizacionEnvio,
   solicitudDisponibilidad,
+  solicitudInscripcionPuntos,
   solicitudPedido,
   solicitudReconciliacion,
   solicitudVerificacion,
@@ -47,6 +56,9 @@ export type EstadoPedidoErp = z.infer<typeof respuestaEstadoPedido>;
 export type SolicitudVerificacion = z.input<typeof solicitudVerificacion>;
 export type RespuestaVerificacion = z.infer<typeof respuestaVerificacion>;
 export type PaginaCompras = z.infer<typeof respuestaComprasCliente>;
+export type PuntosCliente = z.infer<typeof respuestaPuntosCliente>;
+export type CodigoDeCanje = z.infer<typeof respuestaCanjePuntos>;
+export type CanjeReservado = z.infer<typeof respuestaConfirmarCanjePuntos>;
 export type ErrorDeNegocio = z.infer<typeof errorApi>;
 
 /**
@@ -152,7 +164,35 @@ export type ClienteCompras = {
   desvincularCompras: (clienteWebId: string) => Promise<void>;
 };
 
-export type ClienteErp = ClienteReconciliacion & ClienteCheckout & ClienteCompras;
+/**
+ * Puntos (puntos.md del ERP, sección 10). Solo con la cuenta vinculada por «Mis compras»: sin
+ * vínculo, o con el pedido de otra cuenta, el ERP responde 404 (`ErrorErp` con `estado` 404).
+ */
+export type ClientePuntos = {
+  /** `GET /v1/clientes/{id}/puntos`, o null si la cuenta no está vinculada. */
+  puntosDeCliente: (clienteWebId: string) => Promise<PuntosCliente | null>;
+  /** `POST /v1/clientes/{id}/puntos/inscripcion`, con la versión de los términos que se mostró. */
+  inscribirEnPuntos: (
+    clienteWebId: string,
+    terminosVersion: string,
+  ) => Promise<ResultadoApi<{ inscrito: true }>>;
+  /** `POST /v1/pedidos/{id}/puntos`. No se reintenta: repetir manda otro correo. */
+  pedirCodigoDeCanje: (
+    pedidoId: string,
+    clienteWebId: string,
+    puntos: number,
+  ) => Promise<ResultadoApi<CodigoDeCanje>>;
+  /** `POST /v1/pedidos/{id}/puntos/confirmar`. No se reintenta: repetir gasta otro intento. */
+  confirmarCodigoDeCanje: (
+    pedidoId: string,
+    clienteWebId: string,
+    codigo: string,
+  ) => Promise<ResultadoApi<CanjeReservado>>;
+  /** `DELETE /v1/pedidos/{id}/puntos`: suelta el código o la reserva. Repetirlo responde igual. */
+  quitarCanje: (pedidoId: string, clienteWebId: string) => Promise<ResultadoApi<{ quitado: true }>>;
+};
+
+export type ClienteErp = ClienteReconciliacion & ClienteCheckout & ClienteCompras & ClientePuntos;
 
 const ESPERA_ENTRE_INTENTOS_MS = [2_000, 10_000, 30_000];
 const ESPERA_MAXIMA_429_MS = 60_000;
@@ -183,16 +223,21 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
     cuerpo: unknown,
     esquema: z.ZodType<T>,
     {
+      metodo = "POST",
       cabeceras = {},
       intentosMaximos,
-    }: { cabeceras?: Record<string, string>; intentosMaximos?: number } = {},
+    }: {
+      metodo?: "POST" | "DELETE";
+      cabeceras?: Record<string, string>;
+      intentosMaximos?: number;
+    } = {},
   ): Promise<ResultadoApi<T>> {
     let respuesta: unknown;
     try {
       respuesta = await solicitar(
         ruta,
         {
-          method: "POST",
+          method: metodo,
           headers: { ...cabeceras, "content-type": "application/json" },
           body: JSON.stringify(cuerpo),
         },
@@ -398,6 +443,62 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
       if (!respuestaDesvinculo.safeParse(cuerpo).success) {
         throw new ErrorErp("La respuesta del ERP no cumple el contrato.", 200, false);
       }
+    },
+
+    async puntosDeCliente(clienteWebId) {
+      let cuerpo: unknown;
+      try {
+        cuerpo = await solicitar(`/v1/clientes/${Uuid.parse(clienteWebId)}/puntos`, {
+          method: "GET",
+        });
+      } catch (error) {
+        if (error instanceof ErrorErp && error.estado === 404) return null;
+        throw error;
+      }
+      const puntos = respuestaPuntosCliente.safeParse(cuerpo);
+      if (!puntos.success) {
+        throw new ErrorErp("Los puntos del ERP no cumplen el contrato.", 200, false);
+      }
+      return puntos.data;
+    },
+
+    async inscribirEnPuntos(clienteWebId, terminosVersion) {
+      return solicitarNegocio(
+        `/v1/clientes/${Uuid.parse(clienteWebId)}/puntos/inscripcion`,
+        solicitudInscripcionPuntos.parse({
+          acepta_terminos: true,
+          terminos_version: terminosVersion,
+        }),
+        respuestaInscripcionPuntos,
+      );
+    },
+
+    async pedirCodigoDeCanje(pedidoId, clienteWebId, puntos) {
+      return solicitarNegocio(
+        `/v1/pedidos/${NumeroPedidoWeb.parse(pedidoId)}/puntos`,
+        solicitudCanjePuntos.parse({ cliente_web_id: clienteWebId, puntos }),
+        respuestaCanjePuntos,
+        { intentosMaximos: 1 },
+      );
+    },
+
+    async confirmarCodigoDeCanje(pedidoId, clienteWebId, codigo) {
+      return solicitarNegocio(
+        `/v1/pedidos/${NumeroPedidoWeb.parse(pedidoId)}/puntos/confirmar`,
+        solicitudConfirmarCanjePuntos.parse({ cliente_web_id: clienteWebId, codigo }),
+        respuestaConfirmarCanjePuntos,
+        { intentosMaximos: 1 },
+      );
+    },
+
+    async quitarCanje(pedidoId, clienteWebId) {
+      const consulta = consultaQuitarCanjePuntos.parse({ cliente_web_id: clienteWebId });
+      return solicitarNegocio(
+        `/v1/pedidos/${NumeroPedidoWeb.parse(pedidoId)}/puntos?${new URLSearchParams(consulta)}`,
+        undefined,
+        respuestaQuitarCanjePuntos,
+        { metodo: "DELETE" },
+      );
     },
   };
 }
