@@ -25,7 +25,7 @@
 - Contacto público opcional por entorno (`WHATSAPP_NUMERO`, `INSTAGRAM_URL`, `FACEBOOK_URL`, `TIKTOK_URL`): el pie muestra WhatsApp, redes y los datos de la empresa (`EMPRESA_*`) solo si están completos; los botones de WhatsApp de la ficha y la portada abren el chat con un mensaje escrito. Sin datos, quedan como marcadores y nada se inventa.
 
 - Evento `cliente_anonimizado` del ERP (2026-12-16, **revisión manual**): cuando el ERP anonimiza a un titular (derecho de cancelación, `clientes.md` sección 14, CA-P5), la tienda borra su cuenta (`entidad_id` = id de la cuenta) con sus sesiones, acceso, consentimientos, direcciones, documento, enlaces de recuperación pendientes y contadores de intentos por correo (`src/cuentas/anonimizar.ts`). Idempotente; una cuenta que no existe se acepta igual. El registro de pedidos (`pedidos_web`) no guarda documento ni dirección y se borra junto con la cuenta.
-- Contrato copiado del ERP (`fc5b27b`, en paridad): pedido, cancelación, envío, pago, «Mis compras», ubigeos.
+- Contrato copiado del ERP (`8f1c403`, en paridad): pedido, cancelación, envío, pago, «Mis compras», ubigeos y locales de recojo. La disponibilidad trae `recojo` por tienda; la tienda aún no lo usa.
 - Carrito con ERP (**revisión manual**): cliente de `POST /v1/disponibilidad` y `POST /v1/envio/cotizacion`, cupón (cookie, límite por IP, montos solo del ERP) y envío o recojo con plazo y total estimado. Sin tarifas guardadas aquí. El cupón se probó contra el ERP real el 2026-12-27 (abajo).
 
 ## W5: pedido y reserva (2026-12-25, **revisión manual**)
@@ -91,7 +91,7 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 
 ## Siguiente
 
-1. W5, lo que falta: recojo en tienda. Necesita el id de los locales de recojo (ver [`pendientes-erp.md`](pendientes-erp.md)).
+1. W5, lo que falta: recojo en tienda. El ERP ya lo tiene listo (`GET /v1/locales`, `recojo-tienda.md`); falta la pantalla en la tienda.
 2. W6: formulario de Izipay en modo de pruebas, cuando haya credenciales.
 3. Rendimiento: definir el tope del TBT cuando haya varias corridas de la CI (la primera dio 105–121 ms en todas las páginas; en local la búsqueda tardó más, unos 400 ms, y la CI no lo confirma). Ver [`guias/rendimiento.md`](guias/rendimiento.md).
 
