@@ -59,7 +59,9 @@ export default defineConfig({
         AUTH_SECRETO: "e2e-secreto-de-prueba-solo-para-este-servidor-0000",
         CORREO_PROVEEDOR: "simulador",
       },
-      url,
+      // Un archivo fijo: el servidor arranca antes de la siembra y una página dejaría en memoria el
+      // catálogo de antes (ADR 0009).
+      url: `${url}/marca/logo-negro.png`,
       reuseExistingServer: false,
       timeout: 180_000,
     },
