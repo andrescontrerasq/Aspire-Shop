@@ -5,6 +5,7 @@ import tseslint from "typescript-eslint";
 
 export default defineConfig([
   globalIgnores([
+    ".claude/worktrees/",
     "**/node_modules/",
     "**/.next/",
     "**/coverage/",

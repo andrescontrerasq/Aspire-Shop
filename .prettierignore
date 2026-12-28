@@ -6,3 +6,4 @@ test-results/
 src/db/migraciones/
 docs/marca/
 src/ubigeo/datos.json
+.claude/worktrees/
