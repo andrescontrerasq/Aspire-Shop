@@ -43,10 +43,10 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
-      - name: Pruebas unitarias
-        run: pnpm test
-      - name: Migraciones y pruebas de integración
-        run: pnpm db:migrate && pnpm test:integracion
+      - name: Migraciones
+        run: pnpm db:migrate
+      - name: Pruebas unitarias y de integración con cobertura
+        run: pnpm test:cobertura
       - name: Navegador para e2e
         run: pnpm exec playwright install --with-deps chromium chromium-headless-shell
       - name: Pruebas e2e (build de producción)
