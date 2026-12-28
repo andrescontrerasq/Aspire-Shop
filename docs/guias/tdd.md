@@ -44,6 +44,15 @@ Regla: prueba en el nivel más bajo que detecte el fallo.
 pnpm lint && pnpm typecheck && pnpm test
 ```
 
-En verde antes del PR. La descripción del PR lista qué se corrió y qué no. Cobertura mínima del 80 % en lógica de dominio.
+En verde antes del PR. La descripción del PR lista qué se corrió y qué no. La CI corre además la integración, la cobertura y las e2e.
 
-> Los scripts existirán cuando llegue el esqueleto (W2); esta guía define el estándar al que se ajusta.
+## Cobertura
+
+`pnpm test:cobertura` (con la base encendida) corre unitarias e integración y falla por debajo de los topes de `vitest.config.ts`:
+
+- **Dominio completo:** 90 % de líneas y 85 % de ramas. El ADR 0001 pide 80 %; el tope es mayor porque ya se cumple y evita retroceder.
+- **Dinero, pedidos, puntos, cuentas, eventos y reconciliación:** 80 % de líneas cada uno.
+
+**Dominio** es todo `src` menos la lista `FUERA_DEL_DOMINIO` de `vitest.config.ts`: pantallas, comandos, acciones de servidor y archivos de conexión. Un archivo nuevo cuenta por defecto. **Lo excluido no tiene cobertura medida:** se prueba con las e2e, sin saber cuántas líneas recorren. Por eso una acción de servidor solo valida, llama al dominio y responde; si decide algo, esa regla va en un archivo del dominio con su prueba.
+
+No se bajan los topes ni se amplía la lista para que pase un PR. Un porcentaje alto no sustituye los casos que importan.

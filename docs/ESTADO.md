@@ -91,7 +91,7 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 
 1. W5, lo que falta: recojo en tienda. Necesita el id de los locales de recojo (ver [`pendientes-erp.md`](pendientes-erp.md)).
 2. W6: formulario de Izipay en modo de pruebas, cuando haya credenciales.
-3. Medir cobertura (ADR 0001) y presupuesto de rendimiento en la CI (ADR 0002).
+3. Presupuesto de rendimiento en la CI (ADR 0002).
 
 ## Decisiones técnicas tomadas
 
