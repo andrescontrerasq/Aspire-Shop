@@ -1,6 +1,6 @@
 # Estado
 
-**Actualizado:** 2026-12-27 · **Etapa:** catálogo, reconciliación, fotos, cuentas (W4), cupón y envío en el carrito, pedido con despacho (W5), pago con el simulador (W6) y «Mis compras» (W8) hechos en local. El pedido sigue apagado.
+**Actualizado:** 2026-12-27 · **Etapa:** catálogo, reconciliación, fotos, cuentas (W4), cupón y envío en el carrito, pedido con despacho (W5), pago con el simulador (W6) «Mis compras» (W8) y puntos (W9) hechos en local. El pedido sigue apagado.
 
 ## Hecho
 
@@ -73,6 +73,12 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 
 - `/cuenta/puntos`: saldo, valor y puntos por liberar. Sin vínculo invita a «Mis compras»; sin inscripción (o retirada) muestra los términos que manda el ERP y pide aceptarlos con una casilla sin marcar. Si los términos cambian mientras se leen, los vuelve a mostrar.
 - La tienda no guarda el saldo ni la inscripción: pregunta al ERP en cada visita.
+- En `/checkout`, con el pedido reservado: elegir cuántos puntos usar, recibir el código por correo, confirmarlo y ver el total que da el ERP, o quitarlos.
+- **Canje y pago nunca a la vez.** Desde que se abre el pago (`pago_abierto_en`) los puntos de ese pedido no se cambian, en ninguna pestaña; y mientras corre un cambio de puntos (`canje_turno_hasta`, vence a los 60 segundos) no se abre el pago. Así no se paga un monto viejo. Para cambiar los puntos con el pago abierto se cancela el pedido y se hace otro.
+- `pedidos_web` guarda los puntos, el descuento y el total que dijo el ERP solo para mostrarlos al recargar (migración 0014). Se borran cuando la tienda sabe que el pedido se cerró. El monto que se cobra sale siempre del ERP.
+- Si se pierde la respuesta al confirmar el código, la tienda suelta los puntos y pide empezar otra vez.
+- «Dejar de ver mis compras» quita primero los puntos del pedido; si el pago ya se abrió, pide pagarlo o cancelarlo antes.
+- Probado contra una copia desechable del ERP real (API, worker y base), del carrito a la venta: S/ 110.00 que baja a S/ 105.00 con 250 puntos (quedan 250 y gana 95), mínimo, múltiplo, saldo, tope, código errado, quitar, cancelar, otro documento, inscripción por la web, RUC rechazado y desvincular. Sin probar en la tienda: pago tardío de un pedido vencido con canje (PT-49) y el correo por Resend.
 - **Antes de publicar:** los términos del programa están en borrador en el ERP y esperan la revisión de Andrés o de un abogado.
 
 ## Pendientes de la maqueta
@@ -84,7 +90,7 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 ## Siguiente
 
 1. W5, lo que falta: recojo en tienda. Necesita el id de los locales de recojo (ver [`pendientes-erp.md`](pendientes-erp.md)).
-2. W6: formulario de Izipay en modo de pruebas, cuando haya credenciales. Después, W9 puntos (la API del ERP y el contrato ya están).
+2. W6: formulario de Izipay en modo de pruebas, cuando haya credenciales.
 3. Medir cobertura (ADR 0001) y presupuesto de rendimiento en la CI (ADR 0002).
 
 ## Decisiones técnicas tomadas
