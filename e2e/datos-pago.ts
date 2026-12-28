@@ -16,6 +16,8 @@ export const controlPedido = z.strictObject({
   alPagar: z.enum(["esperando_pago", "pagado", "vencido", "cancelado"]),
   caidasAlConfirmar: z.number().int(),
   llavePublica: z.string().optional(),
+  /** Confirmar el canje reserva los puntos, pero responde 500 esta cantidad de veces. */
+  caidasAlCanjear: z.number().int().optional(),
 });
 export type ControlPedido = z.infer<typeof controlPedido>;
 
@@ -46,6 +48,12 @@ export async function cambiarPedido(numero: string, cambios: Partial<ControlPedi
   };
   const r = await fetch(`${CONTROL}/${numero}`, { method: "PUT", body: JSON.stringify(control) });
   if (!r.ok) throw new Error(`El ERP falso respondió ${r.status}`);
+}
+
+/** Los puntos reservados para ese pedido en el ERP falso. */
+export async function puntosReservados(numero: string): Promise<number> {
+  const r = await fetch(`${CONTROL}-canje/${numero}`);
+  return ((await r.json()) as { puntos: number }).puntos;
 }
 
 /** Cuántos cobros distintos y formularios vio el ERP falso. */

@@ -66,7 +66,8 @@ export default function PaginaPrivacidad() {
             <li>
               <strong>Mis puntos:</strong> si te inscribes en el programa, el sistema de gestión de
               la empresa registra cuándo aceptaste los términos y tu saldo de puntos. La tienda web
-              consulta ese saldo cada vez que entras.
+              consulta ese saldo cada vez que entras y, si usas puntos en un pedido, guarda cuántos
+              usaste solo hasta que ese pedido se paga, vence o se cancela.
             </li>
             <li>
               <strong>Cuando habilitemos las compras:</strong> los datos del pedido. Esta política

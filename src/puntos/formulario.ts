@@ -15,3 +15,13 @@ const marca = z
 
 /** Parámetros de `/cuenta/puntos`. Uno mal formado se ignora. */
 export const esquemaParametros = z.object({ listo: marca, terminos: marca });
+
+/** El mínimo, el múltiplo, el saldo y el tope los revisa el ERP. */
+export const esquemaPuntosACanjear = z.object({
+  puntos: z
+    .string()
+    .trim()
+    .regex(/^\d{1,7}$/)
+    .transform(Number)
+    .pipe(z.number().int().positive()),
+});

@@ -421,6 +421,14 @@ export const pedidosWeb = pgTable(
     venceEn: timestamp("vence_en", { withTimezone: true }),
     // Cuándo el ERP recibió un pago aprobado que aún confirma. Nada más del pago se guarda aquí.
     pagoEnviadoEn: timestamp("pago_enviado_en", { withTimezone: true }),
+    // Canje de puntos. Desde que se abre un pago, el monto del formulario ya no puede cambiar.
+    pagoAbiertoEn: timestamp("pago_abierto_en", { withTimezone: true }),
+    // Mientras corre un cambio de puntos no se abre un pago (y al revés). Vence solo.
+    canjeTurnoHasta: timestamp("canje_turno_hasta", { withTimezone: true }),
+    // Copia de lo que dijo el ERP al reservar los puntos, para mostrarlo al recargar.
+    canjePuntos: integer("canje_puntos"),
+    canjeMonto: numeric("canje_monto", { precision: 14, scale: 2 }),
+    canjeTotal: numeric("canje_total", { precision: 14, scale: 2 }),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
     actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -433,6 +441,10 @@ export const pedidosWeb = pgTable(
     check(
       "pedidos_web_estado_valido",
       sql`${tabla.estado} in ('por_enviar', 'esperando_pago', 'pagado', 'despachado', 'vencido', 'cancelado')`,
+    ),
+    check(
+      "pedidos_web_canje_completo",
+      sql`num_nonnulls(${tabla.canjePuntos}, ${tabla.canjeMonto}, ${tabla.canjeTotal}) in (0, 3)`,
     ),
     check(
       "pedidos_web_creado_completo",

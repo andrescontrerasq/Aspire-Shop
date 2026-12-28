@@ -42,6 +42,13 @@ Con un cupón de envío gratis, la venta web **no** guarda la línea de envío e
 
 El worker envía los correos una vez por minuto, así que el código puede tardar hasta un minuto en salir y vence a los 10. La pantalla lo avisa. Si se quiere más rápido, el correo del código tendría que salir apenas se pide.
 
+### Puntos en la web (2026-12-27)
+
+1. **Retirarse del programa.** Los términos dicen «Puedes retirarte cuando quieras», pero la API no tiene cómo hacerlo desde la web. Agregar la ruta o aclarar en los términos por dónde se pide.
+2. **Estado del canje.** `GET /v1/pedidos/{id}` no dice si el pedido tiene puntos reservados ni el total con el canje. La tienda guarda una copia para mostrarla al recargar; si se pierde una respuesta no puede averiguarlo y suelta los puntos. Bastaría con agregar `canje` y `total_a_pagar` a esa respuesta o a una propia del canje.
+3. **Canje con el pago abierto.** El ERP deja reservar o quitar puntos después de entregar un formulario de pago con el monto anterior; un cobro así quedaría «a revisar». La tienda lo impide de su lado; conviene que el ERP también lo rechace.
+4. **Términos del programa:** siguen como borrador (`borrador-2026-12-15`).
+
 ## 3. Configuración compartida entre los dos
 
 - **Secreto de firma de eventos:** un secreto compartido (mínimo 32 caracteres) distinto del token de la API. La tienda lo lee de `EVENTOS_SECRETO_ACTUAL` y acepta `EVENTOS_SECRETO_ANTERIOR` durante la rotación. El ERP firma con `Aspire-Firma: t=<segundos>,v1=<hex>` (HMAC-SHA256 de `t + "." + cuerpo`).

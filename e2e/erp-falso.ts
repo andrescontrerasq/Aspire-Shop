@@ -2,8 +2,11 @@ import { createHmac, randomInt, randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
 import { z } from "zod";
 import {
+  consultaQuitarCanjePuntos,
   errorApi,
+  respuestaCanjePuntos,
   respuestaComprasCliente,
+  respuestaConfirmarCanjePuntos,
   respuestaConfirmarPago,
   respuestaConfirmarVerificacion,
   respuestaCotizacionEnvio,
@@ -14,7 +17,10 @@ import {
   respuestaInscripcionPuntos,
   respuestaPedidoCreado,
   respuestaPuntosCliente,
+  respuestaQuitarCanjePuntos,
   respuestaVerificacion,
+  solicitudCanjePuntos,
+  solicitudConfirmarCanjePuntos,
   solicitudConfirmarPago,
   solicitudConfirmarVerificacion,
   solicitudCotizacionEnvio,
@@ -33,13 +39,19 @@ import { controlPedido, type ControlPedido } from "./datos-pago";
 const CLAVE_HMAC = "simulador-clave-hmac-de-prueba";
 const PRECIO = "199.90";
 
-type Pedido = ControlPedido & { transacciones: Set<string>; formularios: number };
+type Canje = { puntos: number; reservado: boolean };
+type Pedido = ControlPedido & {
+  transacciones: Set<string>;
+  formularios: number;
+  canje: Canje | null;
+};
 const pedidos = new Map<string, Pedido>();
 
 const crear = (control: ControlPedido): Pedido => ({
   ...control,
   transacciones: new Set(),
   formularios: 0,
+  canje: null,
 });
 
 class Fallo extends Error {
@@ -55,7 +67,7 @@ const falla = (status: number, error: string, detalle?: unknown): never => {
     status,
     errorApi.parse({
       error,
-      mensaje: "Rechazado por el ERP falso",
+      mensaje: `Rechazado por el ERP falso: ${error}`,
       ...(detalle ? { detalle } : {}),
     }),
   );
@@ -87,7 +99,7 @@ function confirmar(numero: string, pedido: Pedido, cuerpo: unknown) {
   const r = esquemaRespuesta.parse(JSON.parse(campos["kr-answer"]));
   const [t] = r.transactions;
   if (r.orderDetails.orderId !== numero) falla(422, "solicitud_invalida");
-  if (t.amount !== Number(pedido.total.replace(".", ""))) falla(422, "solicitud_invalida");
+  if (t.amount !== Number(aPagar(pedido).replace(".", ""))) falla(422, "solicitud_invalida");
   if (r.orderStatus === "PAID" && !pedido.transacciones.has(t.uuid)) {
     pedido.transacciones.add(t.uuid);
     // El worker del ERP confirma después, no en la misma respuesta.
@@ -202,6 +214,56 @@ function inscribir({ puntos: p }: ControlFicha, cuerpo: unknown) {
   return respuestaInscripcionPuntos.parse({ inscrito: true });
 }
 
+/** Un punto vale 2 céntimos. Se resta en céntimos enteros. */
+function aPagar({ total, canje }: Pedido): string {
+  const centimos = Number(total.replace(".", "")) - (canje?.reservado ? canje.puntos * 2 : 0);
+  return (centimos / 100).toFixed(2);
+}
+
+function canjear(req: IncomingMessage, url: URL, pedido: Pedido, cuerpo: unknown) {
+  const confirmando = url.pathname.endsWith("/confirmar");
+  const cuenta =
+    req.method === "DELETE"
+      ? consultaQuitarCanjePuntos.parse(Object.fromEntries(url.searchParams)).cliente_web_id
+      : z.object({ cliente_web_id: z.string() }).parse(cuerpo).cliente_web_id;
+  const ficha = fichas.get(vinculos.get(cuenta) ?? "");
+  if (!ficha) return falla(404, "no_encontrado");
+  if (pedido.estado !== "esperando_pago") falla(409, "pedido_no_editable");
+  if (req.method === "DELETE") {
+    pedido.canje = null;
+    return respuestaQuitarCanjePuntos.parse({ quitado: true });
+  }
+  if (confirmando) {
+    const { codigo } = solicitudConfirmarCanjePuntos.parse(cuerpo);
+    if (!pedido.canje) return falla(422, "puntos_sin_codigo");
+    if (pedido.canje.reservado) falla(422, "puntos_codigo_usado");
+    if (codigo !== CODIGO_E2E) falla(422, "puntos_codigo_incorrecto");
+    pedido.canje.reservado = true;
+    if (pedido.caidasAlCanjear) {
+      pedido.caidasAlCanjear--;
+      falla(500, "error_interno");
+    }
+    const { puntos } = pedido.canje;
+    return respuestaConfirmarCanjePuntos.parse({
+      puntos,
+      monto: solesDe(puntos),
+      total_a_pagar: aPagar(pedido),
+    });
+  }
+  const { puntos } = solicitudCanjePuntos.parse(cuerpo);
+  if (pedido.canje?.reservado) falla(422, "puntos_ya_canjeado");
+  if (puntos < 100) falla(422, "puntos_minimo");
+  if (puntos > ficha.puntos.disponible) falla(422, "puntos_saldo_insuficiente");
+  if (puntos * 2 * 100 > Number(pedido.total.replace(".", "")) * 30) falla(422, "puntos_tope");
+  pedido.canje = { puntos, reservado: false };
+  return respuestaCanjePuntos.parse({
+    enviado: true,
+    correo: ficha.correo,
+    puntos,
+    monto: solesDe(puntos),
+  });
+}
+
 async function responder(req: IncomingMessage): Promise<unknown> {
   const url = new URL(req.url ?? "/", "http://erp");
   const ruta = url.pathname;
@@ -213,6 +275,12 @@ async function responder(req: IncomingMessage): Promise<unknown> {
     if (req.method === "PUT") pedidos.set(control, crear(controlPedido.parse(cuerpo)));
     const p = pedidos.get(control);
     return { cobros: p?.transacciones.size ?? 0, formularios: p?.formularios ?? 0 };
+  }
+
+  const canje = /^\/control-canje\/(PW-\d{6})$/.exec(ruta)?.[1];
+  if (canje) {
+    const c = pedidos.get(canje)?.canje;
+    return { puntos: c?.reservado ? c.puntos : 0 };
   }
 
   const documento = /^\/control-compras\/(\w+)$/.exec(ruta)?.[1];
@@ -237,9 +305,12 @@ async function responder(req: IncomingMessage): Promise<unknown> {
   if (ruta === "/v1/pedidos" && req.method === "POST") return crearPedido(cuerpo);
 
   const [, numero = "", accion = ""] =
-    /^\/v1\/pedidos\/(PW-\d{6})(\/pago|\/pago\/confirmar)?$/.exec(ruta) ?? [];
+    /^\/v1\/pedidos\/(PW-\d{6})(\/pago|\/pago\/confirmar|\/puntos|\/puntos\/confirmar)?$/.exec(
+      ruta,
+    ) ?? [];
   const pedido = pedidos.get(numero);
   if (!pedido) return falla(404, "no_encontrado");
+  if (accion.startsWith("/puntos")) return canjear(req, url, pedido, cuerpo);
   if (accion === "/pago/confirmar") {
     return respuestaConfirmarPago.parse(confirmar(numero, pedido, cuerpo));
   }
@@ -249,7 +320,7 @@ async function responder(req: IncomingMessage): Promise<unknown> {
     return respuestaFormularioPago.parse({
       form_token: `sim-${randomUUID()}`,
       llave_publica: pedido.llavePublica ?? "simulador:llave-publica-de-prueba",
-      monto: pedido.total,
+      monto: aPagar(pedido),
     });
   }
   return respuestaEstadoPedido.parse({

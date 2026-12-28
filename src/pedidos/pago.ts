@@ -6,7 +6,13 @@ import {
   type FormularioPago,
   type SolicitudConfirmarPago,
 } from "@/reconciliacion/cliente-erp";
-import { pedidoPropio, registrarCierre, registrarPagoEnviado } from "./registro";
+import {
+  marcarPagoAbierto,
+  olvidarCanjeSiNoCuadra,
+  pedidoPropio,
+  registrarCierre,
+  registrarPagoEnviado,
+} from "./registro";
 
 // Pago del pedido web (ERP: pago-web.md, sección 3). El ERP fija el monto, verifica la firma de la
 // pasarela y decide si está pagado; la tienda pide el formulario, reenvía la respuesta firmada y
@@ -41,22 +47,38 @@ async function oSinRespuesta<T>(promesa: Promise<T>): Promise<T | null> {
 
 export type ResultadoFormulario =
   | { estado: "listo"; formulario: FormularioPago }
-  | { estado: Cerrado | "procesando" | "no_encontrado" | "sin_respuesta" };
+  | {
+      estado:
+        | Cerrado
+        | "procesando"
+        | "no_encontrado"
+        | "sin_respuesta"
+        /** Un cambio de puntos sin terminar: el total aún puede bajar o subir. */
+        | "canje_en_curso";
+    };
 
 export async function pedirFormularioDePago({
   db,
   erp,
   clienteId,
   numero,
+  ahora,
 }: Contexto<"pedirFormularioPago">): Promise<ResultadoFormulario> {
   const pedido = await pedidoPropio(db, clienteId, numero);
   if (!pedido) return { estado: "no_encontrado" };
   // Otro formulario podría cobrar dos veces mientras el ERP confirma el primero.
   if (pedido.pagoEnviadoEn) return { estado: "procesando" };
 
+  // Antes de pedirlo, y sin deshacerlo si falla: otra pestaña pudo recibir ya un formulario.
+  if (!(await marcarPagoAbierto(db, clienteId, numero, ahora))) {
+    return { estado: "canje_en_curso" };
+  }
   const resultado = await oSinRespuesta(erp.pedirFormularioPago(numero));
   if (!resultado) return { estado: "sin_respuesta" };
-  if (resultado.ok) return { estado: "listo", formulario: resultado.datos };
+  if (resultado.ok) {
+    await olvidarCanjeSiNoCuadra(db, clienteId, numero, resultado.datos.monto);
+    return { estado: "listo", formulario: resultado.datos };
+  }
   const cierre = CIERRE[resultado.error.error];
   if (!cierre) return { estado: "sin_respuesta" };
   await registrarCierre(db, clienteId, numero, cierre);

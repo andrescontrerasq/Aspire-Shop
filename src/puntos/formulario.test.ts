@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esquemaInscripcion, esquemaParametros } from "./formulario";
+import { esquemaInscripcion, esquemaParametros, esquemaPuntosACanjear } from "./formulario";
 
 describe("esquemaInscripcion", () => {
   it("exige la casilla marcada y la versión mostrada", () => {
@@ -21,4 +21,11 @@ it("los parámetros mal formados se ignoran", () => {
     terminos: false,
   });
   expect(esquemaParametros.parse({})).toEqual({ listo: false, terminos: false });
+});
+
+it("los puntos a canjear son un entero positivo", () => {
+  expect(esquemaPuntosACanjear.parse({ puntos: " 250 " })).toEqual({ puntos: 250 });
+  for (const puntos of ["", "0", "-5", "1.5", "1e3", "12345678", "abc"]) {
+    expect(esquemaPuntosACanjear.safeParse({ puntos }).success).toBe(false);
+  }
 });

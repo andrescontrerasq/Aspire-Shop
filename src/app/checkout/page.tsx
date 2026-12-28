@@ -17,6 +17,7 @@ import { requerirSesion } from "@/cuentas/sesion";
 import { baseDeDatos } from "@/db/servidor";
 import { cotizarPedido } from "@/pedidos/cotizar";
 import { pedidoVigente } from "@/pedidos/registro";
+import { opcionesDeCanje } from "@/puntos/opciones";
 import { clienteErpDePedidos, exigirPedidosActivos, puedeCotizar } from "@/pedidos/servidor";
 
 export const metadata: Metadata = {
@@ -40,7 +41,15 @@ async function Contenido({ direccionPedida }: { direccionPedida: string | undefi
   const db = baseDeDatos();
   const vigente = await pedidoVigente(db, cliente.id, new Date());
   if (vigente?.pagoEnProceso) redirect(`/checkout/pedido/${vigente.numero}`);
-  if (vigente) return <PedidoReservado numero={vigente.numero} venceEn={vigente.venceEn} />;
+  if (vigente) {
+    return (
+      <PedidoReservado
+        numero={vigente.numero}
+        venceEn={vigente.venceEn}
+        puntos={await opcionesDeCanje(cliente.id, vigente)}
+      />
+    );
+  }
 
   const catalogo = await catalogoActual();
   const jar = await cookies();

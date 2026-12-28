@@ -17,6 +17,7 @@ const AVISO_FORMULARIO: Record<Exclude<EstadoFormulario["estado"], "simulador">,
   sin_respuesta: "No pudimos abrir el pago. Inténtalo de nuevo.",
   limite: "Demasiados intentos. Espera un minuto y vuelve a probar.",
   no_disponible: "El pago en línea no está disponible ahora.",
+  canje_en_curso: "Estamos terminando de aplicar tus puntos. Espera un momento y vuelve a probar.",
 };
 
 const AVISO_RESPUESTA: Record<EstadoRespuesta, string> = {
