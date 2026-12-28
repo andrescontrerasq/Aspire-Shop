@@ -30,6 +30,7 @@
     "src",
     "e2e",
     "e2e-pago",
+    "e2e-rendimiento",
     "contratos",
     "*.ts",
     ".next/types/**/*.ts",

@@ -34,7 +34,7 @@ Las versiones siguen el catálogo del ERP para no desalinear; el lockfile las fi
 - **`next/image`** para fotos de producto en tamaño y formato óptimos.
 - **Server Components por defecto**; JavaScript en el navegador solo para lo interactivo (talla, carrito, filtros).
 - Animaciones con CSS respetando `prefers-reduced-motion`.
-- **Presupuesto de rendimiento** (Core Web Vitals) vigilado en la CI. **Pendiente:** se configura con el catálogo (W2) y se mide a fondo en la W10.
+- **Presupuesto de rendimiento** (Core Web Vitals) vigilado en la CI desde el 2026-12-28 con Playwright; páginas, topes y límites en [`../guias/rendimiento.md`](../guias/rendimiento.md). Se descartó Lighthouse: unos 20 MB más de dependencias y un puntaje que varía entre corridas. El peso de las fotos se mide a fondo en la W10.
 
 ### Escalabilidad
 

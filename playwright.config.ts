@@ -30,6 +30,15 @@ export default defineConfig({
     { name: "escritorio", use: { ...devices["Desktop Chrome"] } },
     // Las pruebas de teclado (@escritorio) no aplican a un celular táctil.
     { name: "movil", use: { ...devices["Pixel 7"] }, grepInvert: /@escritorio/ },
+    // Al final y de a una página: midiendo a la vez que otras pruebas, los tiempos no valdrían. Sin
+    // reintentos, para que un tope superado no pase por suerte.
+    {
+      name: "rendimiento",
+      testDir: "./e2e-rendimiento",
+      dependencies: ["escritorio", "movil"],
+      fullyParallel: false,
+      retries: 0,
+    },
   ],
   webServer: {
     command: `pnpm build && pnpm exec next start --port ${puerto}`,

@@ -30,5 +30,6 @@ pnpm format:check && pnpm lint && pnpm typecheck && pnpm test
 pnpm test:integracion     # con la base encendida
 pnpm test:cobertura       # unitarias + integración con los topes de cobertura (lo que corre la CI)
 pnpm test:e2e             # build de producción en el puerto 3110
+pnpm test:e2e:rendimiento # solo el presupuesto de rendimiento (test:e2e ya lo incluye)
 pnpm test:e2e:pago        # pago, «Mis compras» y puntos: next dev (3210) y un ERP falso (3211)
 ```
