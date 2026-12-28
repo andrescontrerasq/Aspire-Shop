@@ -84,6 +84,7 @@ test("del documento al historial: código errado, correcto y detalle", async ({ 
   await page.getByLabel("Código de 6 dígitos").fill("012 345");
   await boton(page, "Ver mis compras").click();
 
+  await expect(page.getByText("Listo: aquí están las compras")).toBeInViewport();
   // Las 03:00 UTC del 20 son todavía el 19 en Lima.
   await expect(page.getByRole("heading", { name: "19 de diciembre de 2026" })).toHaveCount(2);
   await expect(page.getByText("Boleta B001-00000245")).toBeVisible();

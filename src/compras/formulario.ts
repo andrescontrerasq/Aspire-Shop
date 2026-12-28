@@ -33,11 +33,14 @@ export const esquemaCodigo = z.object({
     .pipe(z.string().regex(/^\d{6}$/)),
 });
 
+const marca = z
+  .literal("1")
+  .transform(() => true)
+  .catch(false);
+
 /** Parámetros de `/cuenta/compras`. Uno mal formado se ignora. */
 export const esquemaParametros = z.object({
   cursor: z.string().min(1).max(200).nullable().catch(null),
-  codigo: z
-    .literal("1")
-    .transform(() => true)
-    .catch(false),
+  codigo: marca,
+  listo: marca,
 });

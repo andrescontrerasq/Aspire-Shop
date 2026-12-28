@@ -23,19 +23,18 @@ export default async function PaginaCompras({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const cliente = await requerirSesion();
-  const { cursor, codigo } = esquemaParametros.parse(await searchParams);
+  const parametros = esquemaParametros.parse(await searchParams);
   return (
     <MarcoCuenta titulo="Mis compras" ancho="medio">
       <VolverACuenta />
-      {await contenido(cliente.id, cursor, codigo)}
+      {await contenido(cliente.id, parametros)}
     </MarcoCuenta>
   );
 }
 
 async function contenido(
   clienteId: string,
-  cursor: string | null,
-  conCodigo: boolean,
+  { cursor, codigo, listo }: ReturnType<typeof esquemaParametros.parse>,
 ): Promise<ReactNode> {
   if (!puedeVerCompras(clienteId)) return <Aviso>{MENSAJE_LIMITE}</Aviso>;
   const erp = clienteErpDeCompras();
@@ -50,7 +49,7 @@ async function contenido(
           Mira aquí lo que compraste en nuestras tiendas, por mensaje y en la web. Para cuidar tus
           datos, enviaremos un código al correo que registraste al comprar en tienda.
         </p>
-        <FormularioVincular documento={perfil?.documento ?? null} conCodigo={conCodigo} />
+        <FormularioVincular documento={perfil?.documento ?? null} conCodigo={codigo} />
       </>
     );
   }
@@ -58,6 +57,11 @@ async function contenido(
   const { compras, siguiente } = r.pagina;
   return (
     <div className="flex flex-col gap-6">
+      {listo ? (
+        <p role="status" className="text-base font-bold text-aspire-azul">
+          Listo: aquí están las compras de tu documento.
+        </p>
+      ) : null}
       {compras.length > 0 ? (
         <ListaDeCompras compras={compras} />
       ) : (

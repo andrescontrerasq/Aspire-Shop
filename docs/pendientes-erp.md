@@ -38,6 +38,10 @@ La API admite, para toda la tienda, 20 formularios de pago y 120 consultas de es
 
 Con un cupón de envío gratis, la venta web **no** guarda la línea de envío en S/ 0.00 (visto en la prueba local; `servicio-pago-web.ts`). `pago-web.md` (P11) lo pide así, pero `cupones.md` (P23, P24 y CU-11) y `tienda.md` 9.2 dicen que la venta la guarda con motivo `cupon`. El comprobante sale bien y `pedido_web` conserva `costo_envio` y `descuento_envio`; un reporte hecho desde `venta_linea` no vería ese envío regalado. Decidir cuál vale y alinear documentos o código.
 
+### Espera del código de «Mis compras» (2026-12-27)
+
+El worker envía los correos una vez por minuto, así que el código puede tardar hasta un minuto en salir y vence a los 10. La pantalla lo avisa. Si se quiere más rápido, el correo del código tendría que salir apenas se pide.
+
 ## 3. Configuración compartida entre los dos
 
 - **Secreto de firma de eventos:** un secreto compartido (mínimo 32 caracteres) distinto del token de la API. La tienda lo lee de `EVENTOS_SECRETO_ACTUAL` y acepta `EVENTOS_SECRETO_ANTERIOR` durante la rotación. El ERP firma con `Aspire-Firma: t=<segundos>,v1=<hex>` (HMAC-SHA256 de `t + "." + cuerpo`).

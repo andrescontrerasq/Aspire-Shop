@@ -81,7 +81,7 @@ function FormularioCodigo({ enviadoA }: { enviadoA: string | null }) {
       </h2>
       <p role="status" className="text-sm text-aspire-noche">
         {enviadoA
-          ? `Enviamos un código a ${enviadoA}. Vence en 10 minutos.`
+          ? `Enviamos un código a ${enviadoA}. Puede tardar un par de minutos en llegar y vence a los 10 minutos.`
           : "Usa el último código que te enviamos. Vence a los 10 minutos."}
       </p>
       <form action={accion} className="flex flex-col gap-4" noValidate>

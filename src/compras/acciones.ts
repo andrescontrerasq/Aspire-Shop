@@ -93,7 +93,8 @@ export async function confirmarCodigoDeCompras(
   }
   const r = await confirmarCodigo(erp, cliente.id, entrada.data.codigo);
   if (r !== "vinculado") return { ...ESTADO_CUENTA_INICIAL, general: mensajeDeCodigo(r) };
-  redirect("/cuenta/compras");
+  // Con otra dirección la página empieza desde arriba, no a la altura del botón.
+  redirect("/cuenta/compras?listo=1");
 }
 
 export async function desvincularCompras(): Promise<EstadoCuenta> {

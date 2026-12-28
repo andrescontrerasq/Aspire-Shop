@@ -46,12 +46,17 @@ describe("código", () => {
 
 describe("parámetros de la página", () => {
   it("lee el cursor y el paso del código, e ignora lo mal formado", () => {
-    expect(esquemaParametros.parse({ cursor: "abc", codigo: "1" })).toEqual({
+    expect(esquemaParametros.parse({ cursor: "abc", codigo: "1", listo: "1" })).toEqual({
       cursor: "abc",
       codigo: true,
+      listo: true,
     });
     for (const malo of [{}, { cursor: "", codigo: "2" }, { cursor: ["a", "b"] }]) {
-      expect(esquemaParametros.parse(malo)).toEqual({ cursor: null, codigo: false });
+      expect(esquemaParametros.parse(malo)).toEqual({
+        cursor: null,
+        codigo: false,
+        listo: false,
+      });
     }
     expect(esquemaParametros.parse({ cursor: "x".repeat(201) }).cursor).toBeNull();
   });

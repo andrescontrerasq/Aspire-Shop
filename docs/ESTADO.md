@@ -67,6 +67,7 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 - Un documento sin ficha y uno sin correo reciben el mismo mensaje.
 - e2e con el ERP falso en `pnpm test:e2e:pago` (`e2e-pago/compras.spec.ts`), con la prueba de que nadie ve compras ajenas.
 - `/privacidad` describe el historial (borrador; falta la revisión legal).
+- Probado contra una copia desechable del ERP real (API, worker y base): código por correo, DNI y carné de extranjería, 22 compras con anulada y devolución, vínculo que pasa a otra cuenta, 5 intentos, límite por documento, desvincular, y eliminar la cuenta con el ERP encendido y apagado. Sin probar: compras por mensaje o web con datos reales y el correo por Resend.
 
 ## Pendientes de la maqueta
 
