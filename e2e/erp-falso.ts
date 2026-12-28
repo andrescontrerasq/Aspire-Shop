@@ -11,12 +11,15 @@ import {
   respuestaDisponibilidad,
   respuestaEstadoPedido,
   respuestaFormularioPago,
+  respuestaInscripcionPuntos,
   respuestaPedidoCreado,
+  respuestaPuntosCliente,
   respuestaVerificacion,
   solicitudConfirmarPago,
   solicitudConfirmarVerificacion,
   solicitudCotizacionEnvio,
   solicitudDisponibilidad,
+  solicitudInscripcionPuntos,
   solicitudPedido,
   solicitudVerificacion,
 } from "../contratos/esquemas";
@@ -152,14 +155,18 @@ function compras(req: IncomingMessage, url: URL, cuerpo: unknown): unknown {
     return respuestaConfirmarVerificacion.parse({ vinculado: true });
   }
   const [, cuenta = "", accion] =
-    /^\/v1\/clientes\/([0-9a-f-]{36})\/(compras|vinculo)$/.exec(url.pathname) ?? [];
+    /^\/v1\/clientes\/([0-9a-f-]{36})\/(compras|vinculo|puntos|puntos\/inscripcion)$/.exec(
+      url.pathname,
+    ) ?? [];
   if (accion === "vinculo" && req.method === "DELETE") {
     vinculos.delete(cuenta);
     return respuestaDesvinculo.parse({ vinculado: false });
   }
   const ficha = fichas.get(vinculos.get(cuenta) ?? "");
-  if (accion !== "compras" || !ficha) return falla(404, "no_encontrado");
+  if (!accion || !ficha) return falla(404, "no_encontrado");
   if (ficha.caido) falla(500, "error_interno");
+  if (accion === "puntos") return saldoDe(ficha);
+  if (accion === "puntos/inscripcion") return inscribir(ficha, cuerpo);
   const desde = Number(url.searchParams.get("cursor") ?? 0);
   if (!Number.isInteger(desde)) falla(422, "solicitud_invalida");
   const hasta = desde + 20;
@@ -167,6 +174,32 @@ function compras(req: IncomingMessage, url: URL, cuerpo: unknown): unknown {
     compras: ficha.compras.slice(desde, hasta),
     siguiente: ficha.compras.length > hasta ? String(hasta) : null,
   });
+}
+
+// Puntos: 1 punto = S/ 0.02, desde 100, de 5 en 5 y hasta el 30 % (puntos.md, reglas 12 y 13).
+const solesDe = (puntos: number) => (puntos / 50).toFixed(2);
+
+function saldoDe({ puntos: p }: ControlFicha) {
+  const disponible = p.inscrito === "si" ? p.disponible : 0;
+  return respuestaPuntosCliente.parse({
+    inscrito: p.inscrito,
+    disponible,
+    por_liberar: p.porLiberar,
+    valor_disponible: solesDe(disponible),
+    minimo: 100,
+    multiplo: 5,
+    valor_punto: "0.02",
+    tope_porcentaje: 30,
+    terminos: { version: p.terminos, parrafos: [`Términos ${p.terminos} de prueba.`] },
+  });
+}
+
+function inscribir({ puntos: p }: ControlFicha, cuerpo: unknown) {
+  const s = solicitudInscripcionPuntos.parse(cuerpo);
+  if (!s.acepta_terminos || s.terminos_version !== p.terminos) falla(422, "puntos_terminos");
+  if (p.inscrito === "si") falla(422, "puntos_ya_inscrito");
+  p.inscrito = "si";
+  return respuestaInscripcionPuntos.parse({ inscrito: true });
 }
 
 async function responder(req: IncomingMessage): Promise<unknown> {

@@ -69,6 +69,12 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 - `/privacidad` describe el historial (borrador; falta la revisión legal).
 - Probado contra una copia desechable del ERP real (API, worker y base): código por correo, DNI y carné de extranjería, 22 compras con anulada y devolución, vínculo que pasa a otra cuenta, 5 intentos, límite por documento, desvincular, y eliminar la cuenta con el ERP encendido y apagado. Sin probar: compras por mensaje o web con datos reales y el correo por Resend.
 
+## W9: puntos (2026-12-27, **revisión manual**)
+
+- `/cuenta/puntos`: saldo, valor y puntos por liberar. Sin vínculo invita a «Mis compras»; sin inscripción (o retirada) muestra los términos que manda el ERP y pide aceptarlos con una casilla sin marcar. Si los términos cambian mientras se leen, los vuelve a mostrar.
+- La tienda no guarda el saldo ni la inscripción: pregunta al ERP en cada visita.
+- **Antes de publicar:** los términos del programa están en borrador en el ERP y esperan la revisión de Andrés o de un abogado.
+
 ## Pendientes de la maqueta
 
 - Número de WhatsApp (el botón es un marcador).

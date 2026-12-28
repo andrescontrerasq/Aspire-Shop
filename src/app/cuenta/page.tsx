@@ -14,6 +14,11 @@ const OPCIONES = [
     detalle: "Lo que compraste en tienda, por mensaje y en la web",
   },
   {
+    href: "/cuenta/puntos",
+    titulo: "Mis puntos",
+    detalle: "Tu saldo y cómo usarlo como descuento",
+  },
+  {
     href: "/cuenta/datos",
     titulo: "Mis datos",
     detalle: "Nombre, documento y preferencias de contacto",

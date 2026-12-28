@@ -112,8 +112,8 @@ export function Desvincular() {
       <form action={accion} className="mt-4 flex flex-col gap-4">
         <Avisos estado={estado} />
         <p>
-          Quitaremos tu historial de esta cuenta. No se borra ninguna compra, y puedes volver a
-          verlo con un código nuevo.
+          Quitaremos tu historial y tus puntos de esta cuenta. No se borra ninguna compra ni ningún
+          punto, y puedes volver a verlos con un código nuevo.
         </p>
         <button type="submit" disabled={enviando} className={BOTON}>
           {enviando ? "Quitando…" : "Sí, dejar de verlas"}

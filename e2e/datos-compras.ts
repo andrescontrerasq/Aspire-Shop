@@ -12,16 +12,37 @@ export const controlFicha = z.strictObject({
   /** Correo enmascarado, o null si la ficha no tiene uno verificable. */
   correo: z.string().nullable(),
   compras: z.array(compraCliente),
-  /** Leer las compras responde 500. */
+  /** El programa de puntos de la ficha. */
+  puntos: z.strictObject({
+    inscrito: z.enum(["no", "si", "retirado"]),
+    disponible: z.number().int(),
+    porLiberar: z.number().int(),
+    /** Versión vigente de los términos. */
+    terminos: z.string(),
+  }),
+  /** Leer las compras o los puntos responde 500. */
   caido: z.boolean(),
 });
 export type ControlFicha = z.infer<typeof controlFicha>;
+
+export const SIN_PUNTOS: ControlFicha["puntos"] = {
+  inscrito: "no",
+  disponible: 0,
+  porLiberar: 0,
+  terminos: "v1",
+};
 
 export async function sembrarFicha(
   cambios: Partial<ControlFicha> = {},
   dni = String(randomInt(10_000_000, 100_000_000)),
 ): Promise<string> {
-  const ficha: ControlFicha = { correo: "a**@x.pe", compras: [], caido: false, ...cambios };
+  const ficha: ControlFicha = {
+    correo: "a**@x.pe",
+    compras: [],
+    puntos: SIN_PUNTOS,
+    caido: false,
+    ...cambios,
+  };
   const r = await fetch(`${CONTROL}/${dni}`, { method: "PUT", body: JSON.stringify(ficha) });
   if (!r.ok) throw new Error(`El ERP falso respondió ${r.status}`);
   return dni;
