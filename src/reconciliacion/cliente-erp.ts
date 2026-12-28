@@ -3,19 +3,25 @@ import {
   NumeroPedidoWeb,
   paginaInstantanea,
   respuestaCancelacion,
+  respuestaComprasCliente,
   respuestaConfirmarPago,
+  respuestaConfirmarVerificacion,
   respuestaCotizacionEnvio,
+  respuestaDesvinculo,
   respuestaDisponibilidad,
   respuestaEstadoPedido,
   respuestaFormularioPago,
   respuestaPedidoCreado,
   respuestaReconciliacion,
+  respuestaVerificacion,
   solicitudCancelacion,
   solicitudConfirmarPago,
+  solicitudConfirmarVerificacion,
   solicitudCotizacionEnvio,
   solicitudDisponibilidad,
   solicitudPedido,
   solicitudReconciliacion,
+  solicitudVerificacion,
   Uuid,
 } from "../../contratos/esquemas";
 import type { z } from "zod";
@@ -38,6 +44,9 @@ export type FormularioPago = z.infer<typeof respuestaFormularioPago>;
 export type SolicitudConfirmarPago = z.infer<typeof solicitudConfirmarPago>;
 export type RespuestaConfirmarPago = z.infer<typeof respuestaConfirmarPago>;
 export type EstadoPedidoErp = z.infer<typeof respuestaEstadoPedido>;
+export type SolicitudVerificacion = z.input<typeof solicitudVerificacion>;
+export type RespuestaVerificacion = z.infer<typeof respuestaVerificacion>;
+export type PaginaCompras = z.infer<typeof respuestaComprasCliente>;
 export type ErrorDeNegocio = z.infer<typeof errorApi>;
 
 /**
@@ -123,7 +132,27 @@ export type ClienteCheckout = {
   consultarPedido: (pedidoId: string) => Promise<EstadoPedidoErp>;
 };
 
-export type ClienteErp = ClienteReconciliacion & ClienteCheckout;
+/** «Mis compras» (mis-compras.md del ERP). La cuenta siempre es la de la sesión. */
+export type ClienteCompras = {
+  /**
+   * `POST /v1/clientes/verificacion`: el ERP manda un código al correo que ya tenía la ficha. No se
+   * reintenta: repetir manda otro correo.
+   */
+  pedirCodigoDeCompras: (
+    solicitud: SolicitudVerificacion,
+  ) => Promise<ResultadoApi<RespuestaVerificacion>>;
+  /** `POST /v1/clientes/verificacion/confirmar`. No se reintenta: repetir gasta otro intento. */
+  confirmarCodigoDeCompras: (
+    clienteWebId: string,
+    codigo: string,
+  ) => Promise<ResultadoApi<{ vinculado: true }>>;
+  /** `GET /v1/clientes/{id}/compras`: 20 por página, o null si la cuenta no está vinculada. */
+  comprasDeCliente: (clienteWebId: string, cursor: string | null) => Promise<PaginaCompras | null>;
+  /** `DELETE /v1/clientes/{id}/vinculo`: repetirlo responde igual. */
+  desvincularCompras: (clienteWebId: string) => Promise<void>;
+};
+
+export type ClienteErp = ClienteReconciliacion & ClienteCheckout & ClienteCompras;
 
 const ESPERA_ENTRE_INTENTOS_MS = [2_000, 10_000, 30_000];
 const ESPERA_MAXIMA_429_MS = 60_000;
@@ -153,7 +182,10 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
     ruta: string,
     cuerpo: unknown,
     esquema: z.ZodType<T>,
-    cabeceras: Record<string, string> = {},
+    {
+      cabeceras = {},
+      intentosMaximos,
+    }: { cabeceras?: Record<string, string>; intentosMaximos?: number } = {},
   ): Promise<ResultadoApi<T>> {
     let respuesta: unknown;
     try {
@@ -164,7 +196,7 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
           headers: { ...cabeceras, "content-type": "application/json" },
           body: JSON.stringify(cuerpo),
         },
-        true,
+        { leerNegocio: true, intentosMaximos },
       );
     } catch (error) {
       if (error instanceof ErrorErp && error.negocio) return { ok: false, error: error.negocio };
@@ -177,7 +209,14 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
     return { ok: true, datos: datos.data };
   }
 
-  async function solicitar(ruta: string, init: RequestInit, leerNegocio = false): Promise<unknown> {
+  async function solicitar(
+    ruta: string,
+    init: RequestInit,
+    {
+      leerNegocio = false,
+      intentosMaximos = intentos,
+    }: { leerNegocio?: boolean; intentosMaximos?: number } = {},
+  ): Promise<unknown> {
     for (let intento = 1; ; intento++) {
       let respuesta: Response;
       try {
@@ -192,7 +231,7 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
           },
         });
       } catch {
-        if (intento >= intentos) throw new ErrorErp("El ERP no respondió.", null, true);
+        if (intento >= intentosMaximos) throw new ErrorErp("El ERP no respondió.", null, true);
         await esperar(ESPERA_ENTRE_INTENTOS_MS[intento - 1] ?? 30_000);
         continue;
       }
@@ -219,7 +258,7 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
       } else {
         await respuesta.body?.cancel();
       }
-      if (!reintentable || intento >= intentos) {
+      if (!reintentable || intento >= intentosMaximos) {
         throw new ErrorErp(`El ERP respondió ${respuesta.status}.`, respuesta.status, reintentable);
       }
       const pedido = Number(respuesta.headers.get("retry-after"));
@@ -277,7 +316,7 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
         "/v1/pedidos",
         solicitudPedido.parse(solicitud),
         respuestaPedidoCreado,
-        { "idempotency-key": Uuid.parse(claveIdempotencia) },
+        { cabeceras: { "idempotency-key": Uuid.parse(claveIdempotencia) } },
       );
     },
 
@@ -314,6 +353,51 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
         throw new ErrorErp("El estado del pedido no cumple el contrato.", 200, false);
       }
       return estado.data;
+    },
+
+    async pedirCodigoDeCompras(solicitud) {
+      return solicitarNegocio(
+        "/v1/clientes/verificacion",
+        solicitudVerificacion.parse(solicitud),
+        respuestaVerificacion,
+        { intentosMaximos: 1 },
+      );
+    },
+
+    async confirmarCodigoDeCompras(clienteWebId, codigo) {
+      return solicitarNegocio(
+        "/v1/clientes/verificacion/confirmar",
+        solicitudConfirmarVerificacion.parse({ cliente_web_id: clienteWebId, codigo }),
+        respuestaConfirmarVerificacion,
+        { intentosMaximos: 1 },
+      );
+    },
+
+    async comprasDeCliente(clienteWebId, cursor) {
+      const consulta = cursor === null ? "" : `?${new URLSearchParams({ cursor })}`;
+      let cuerpo: unknown;
+      try {
+        cuerpo = await solicitar(`/v1/clientes/${Uuid.parse(clienteWebId)}/compras${consulta}`, {
+          method: "GET",
+        });
+      } catch (error) {
+        if (error instanceof ErrorErp && error.estado === 404) return null;
+        throw error;
+      }
+      const pagina = respuestaComprasCliente.safeParse(cuerpo);
+      if (!pagina.success) {
+        throw new ErrorErp("Las compras del ERP no cumplen el contrato.", 200, false);
+      }
+      return pagina.data;
+    },
+
+    async desvincularCompras(clienteWebId) {
+      const cuerpo = await solicitar(`/v1/clientes/${Uuid.parse(clienteWebId)}/vinculo`, {
+        method: "DELETE",
+      });
+      if (!respuestaDesvinculo.safeParse(cuerpo).success) {
+        throw new ErrorErp("La respuesta del ERP no cumple el contrato.", 200, false);
+      }
     },
   };
 }
