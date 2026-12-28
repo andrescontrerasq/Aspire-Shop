@@ -91,7 +91,7 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 
 1. W5, lo que falta: recojo en tienda. Necesita el id de los locales de recojo (ver [`pendientes-erp.md`](pendientes-erp.md)).
 2. W6: formulario de Izipay en modo de pruebas, cuando haya credenciales.
-3. Rendimiento: la búsqueda es la página que más tarda en responder al cargar (TBT de unos 400 ms frente a unos 240 ms en las demás). Ver [`guias/rendimiento.md`](guias/rendimiento.md).
+3. Rendimiento: definir el tope del TBT cuando haya varias corridas de la CI (la primera dio 105–121 ms en todas las páginas; en local la búsqueda tardó más, unos 400 ms, y la CI no lo confirma). Ver [`guias/rendimiento.md`](guias/rendimiento.md).
 
 ## Decisiones técnicas tomadas
 

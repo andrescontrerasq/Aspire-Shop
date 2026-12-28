@@ -15,7 +15,7 @@ Portada, deporte, producto, búsqueda, carrito e ingreso, en el build de producc
 | Contenido principal visible (LCP)    | 0.9–1.1 s               | 2.5 s  | Sí         |
 | Tiempo sin responder al cargar (TBT) | 223–418 ms              | 600 ms | Solo avisa |
 
-Los pesos son lo que viaja por la red, ya comprimido, incluido lo que la página adelanta para la siguiente. CLS y LCP usan el límite «bueno» de Core Web Vitals. TBT depende mucho de la máquina: solo avisa hasta tener datos de la CI.
+Los pesos son lo que viaja por la red, ya comprimido, incluido lo que la página adelanta para la siguiente. CLS y LCP usan el límite «bueno» de Core Web Vitals. Los valores de la tabla son de un equipo local; la primera corrida de la CI dio los mismos pesos, LCP de 0.7–0.8 s y TBT de 105–121 ms. TBT depende mucho de la máquina: solo avisa hasta tener más datos de la CI.
 
 ## Cómo se corre
 
