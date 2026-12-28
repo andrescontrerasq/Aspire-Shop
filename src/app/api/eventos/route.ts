@@ -7,6 +7,7 @@ import { catalogoCambio } from "@/catalogo/actual";
 import { aplicarEvento } from "@/catalogo/aplicar";
 import { procesarEvento } from "@/eventos/procesar";
 import { recibirEventos } from "@/eventos/recibir";
+import { reportarError } from "@/monitoreo/servidor";
 import { sincronizadorDeFotos } from "@/fotos/servidor";
 
 // Receptor de eventos firmados del ERP, en lotes (ADR 0003, spec 4.2 a 4.5). Solo lo llama el ERP.
@@ -58,11 +59,8 @@ export async function POST(request: Request) {
     );
     return NextResponse.json(respuesta.body, { status: respuesta.status });
   } catch (error) {
-    // Un 5xx hace que el ERP reintente. Sin el mensaje del error: puede traer datos del evento.
-    console.error(
-      "[eventos] error al procesar",
-      error instanceof Error ? error.name : "desconocido",
-    );
+    // Un 5xx hace que el ERP reintente.
+    reportarError("eventos", error);
     return NextResponse.json({ error: "error_interno" }, { status: 500 });
   } finally {
     // Una vez por lote, también si se cortó a la mitad: lo ya aplicado se debe ver.

@@ -16,12 +16,14 @@ type Props = {
 };
 
 async function productoDe(codigoCrudo: string) {
+  let codigo: string;
   try {
-    return buscarProducto(await catalogoActual(), decodeURIComponent(codigoCrudo));
+    codigo = decodeURIComponent(codigoCrudo);
   } catch {
     // Un % mal formado en la URL no es un error del servidor: es un código que no existe.
     return undefined;
   }
+  return buscarProducto(await catalogoActual(), codigo);
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
