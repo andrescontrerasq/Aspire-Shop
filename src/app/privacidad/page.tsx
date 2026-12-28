@@ -6,7 +6,8 @@ import { entorno } from "@/config/servidor";
 import { datosDeLaEmpresa } from "@/legal/empresa";
 
 // BORRADOR para revisión manual (PR): el texto describe lo que la tienda hace hoy y debe revisarlo
-// un abogado antes de publicar. Actualizada con las cuentas de clientes (W4); falta cuando lleguen pedidos y pagos (W5 y W6).
+// un abogado antes de publicar. Actualizada con
+// las cuentas (W4) y «Mis compras» (W8); faltan los pedidos y pagos (W5 y W6).
 
 export const metadata: Metadata = {
   title: "Política de privacidad",
@@ -21,7 +22,7 @@ export default function PaginaPrivacidad() {
         <h1 className="mb-2 font-display text-3xl font-bold text-aspire-azul sm:text-4xl">
           Política de privacidad
         </h1>
-        <p className="mb-6 text-sm text-noche-4">Última actualización: 29 de noviembre de 2026</p>
+        <p className="mb-6 text-sm text-noche-4">Última actualización: 27 de diciembre de 2026</p>
         <AvisoEmpresa empresa={empresa} />
 
         <Seccion titulo="Quién es el responsable">
@@ -57,6 +58,12 @@ export default function PaginaPrivacidad() {
               recibir ofertas.
             </li>
             <li>
+              <strong>Mis compras:</strong> si pides ver tu historial, usamos tu documento para
+              buscar tus compras en el sistema de gestión de la empresa y enviamos un código al
+              correo que ya tenías registrado. La tienda web no guarda ese código ni tus compras:
+              las consulta cada vez que entras. Puedes dejar de verlas cuando quieras.
+            </li>
+            <li>
               <strong>Cuando habilitemos las compras:</strong> los datos del pedido. Esta política
               se actualizará antes.
             </li>
@@ -70,10 +77,10 @@ export default function PaginaPrivacidad() {
         <Seccion titulo="Para qué los usamos">
           <p>
             Usamos tus datos para atender tu reclamo o queja y responderte, para crear y mantener tu
-            cuenta, y para cumplir las obligaciones que la ley nos impone. Solo te escribimos para
-            ofrecerte novedades si marcaste esa opción, y puedes retirarla cuando quieras desde «Mi
-            cuenta». No los usamos para publicidad y no los vendemos. Para cada uso distinto te
-            pediremos tu consentimiento de forma expresa.
+            cuenta, para mostrarte tus compras si lo pides, y para cumplir las obligaciones que la
+            ley nos impone. Solo te escribimos para ofrecerte novedades si marcaste esa opción, y
+            puedes retirarla cuando quieras desde «Mi cuenta». No los usamos para publicidad y no
+            los vendemos. Para cada uso distinto te pediremos tu consentimiento de forma expresa.
           </p>
         </Seccion>
 
