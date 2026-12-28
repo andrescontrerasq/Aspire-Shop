@@ -10,8 +10,10 @@ function armar() {
       ),
   );
   const alFallar = vi.fn();
+  let version = 0;
   const memoria = crearMemoria({
     leer,
+    versionActual: () => version,
     vigenciaMs: 60_000,
     esperaMs: 1_000,
     reintentoMs: 5_000,
@@ -22,7 +24,8 @@ function armar() {
     lecturas.at(-1)!.resolver(valor);
     expect(await pedido).toBe(valor);
   };
-  return { memoria, leer, lecturas, alFallar, cargar };
+  const cambio = () => void version++;
+  return { memoria, cambio, leer, lecturas, alFallar, cargar };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -39,21 +42,21 @@ describe("crearMemoria", () => {
   });
 
   it("se vuelve a leer al vencer y al invalidarse, y la visita recibe lo nuevo", async () => {
-    const { memoria, leer, cargar } = armar();
+    const { memoria, cambio, leer, cargar } = armar();
     await cargar("a");
     vi.advanceTimersByTime(59_999);
     expect(await memoria.obtener()).toBe("a");
     vi.advanceTimersByTime(1);
     await cargar("b");
-    memoria.invalidar();
+    cambio();
     await cargar("c");
     expect(leer).toHaveBeenCalledTimes(3);
   });
 
   it("un cambio que llega durante una lectura obliga a leer otra vez", async () => {
-    const { memoria, lecturas } = armar();
+    const { memoria, cambio, lecturas } = armar();
     const antes = memoria.obtener();
-    memoria.invalidar();
+    cambio();
     const despues = memoria.obtener();
     expect(lecturas).toHaveLength(2);
     lecturas[1]!.resolver("nueva");
@@ -75,6 +78,17 @@ describe("crearMemoria", () => {
     expect(await memoria.obtener()).toBe("a");
     expect(leer).toHaveBeenCalledTimes(2);
     vi.advanceTimersByTime(1);
+    await cargar("b");
+  });
+
+  it("un cambio que llega durante la pausa se lee enseguida", async () => {
+    const { memoria, cambio, lecturas, cargar } = armar();
+    await cargar("a");
+    vi.advanceTimersByTime(60_000);
+    const pedido = memoria.obtener();
+    lecturas[1]!.fallar();
+    await pedido;
+    cambio();
     await cargar("b");
   });
 
