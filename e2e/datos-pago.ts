@@ -6,6 +6,8 @@ import { conBase } from "./datos-cuentas";
 // Datos de las e2e del pago: cada prueba usa su propio pedido, en la base y en el ERP falso.
 
 export const PUERTO_TIENDA = Number(process.env.PORT ?? 3010) + 200;
+/** Firma los eventos de prueba; solo vale para el servidor de estas e2e. */
+export const SECRETO_EVENTOS_E2E = "e2e-secreto-de-eventos-solo-de-prueba-000000";
 export const PUERTO_ERP = PUERTO_TIENDA + 1;
 const CONTROL = `http://127.0.0.1:${PUERTO_ERP}/control`;
 

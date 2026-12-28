@@ -10,11 +10,14 @@ import {
   ordenarProductos,
   type ClaveFiltro,
   type Filtros,
+  type OpcionesDeFiltro,
   type Orden,
   type PublicoFiltrable,
 } from "@/catalogo/listado";
+import { paginar } from "@/catalogo/paginas";
 import { aTarjeta } from "@/catalogo/tarjeta";
 import type { ProductoCatalogo } from "@/catalogo/tipos";
+import { Paginacion } from "@/componentes/catalogo/Paginacion";
 import { TarjetaProducto } from "@/componentes/portada/TarjetaProducto";
 
 // Listado de productos (por deporte o por público). Los filtros son enlaces con parámetros de la
@@ -85,17 +88,16 @@ function PanelFiltros({
   ruta,
   idBase,
   publicoFijo,
-  productos,
+  opciones,
   filtros,
 }: {
   ruta: string;
   /** Distingue los ids del panel móvil y del de escritorio, que conviven en el HTML. */
   idBase: string;
   publicoFijo: PublicoFiltrable | undefined;
-  productos: readonly ProductoCatalogo[];
+  opciones: OpcionesDeFiltro;
   filtros: Filtros;
 }) {
-  const opciones = opcionesDeFiltro(productos);
   const href = (f: Filtros) => hrefListadoEn(ruta, sinPublicoFijo(f, publicoFijo));
   const alternar = (clave: ClaveFiltro, valor: string) => href(conFiltro(filtros, clave, valor));
   const hayFiltros = hayFiltrosActivos(filtros, publicoFijo);
@@ -258,6 +260,7 @@ export function ListadoProductos({
   publicoFijo,
   productos,
   filtros,
+  pagina: pedida,
   textoVacio,
 }: {
   titulo: string;
@@ -266,16 +269,20 @@ export function ListadoProductos({
   publicoFijo?: PublicoFiltrable;
   productos: readonly ProductoCatalogo[];
   filtros: Filtros;
+  /** La de la URL; una que no existe muestra la última. */
+  pagina: number;
   textoVacio: string;
 }) {
-  const visibles = ordenarProductos(filtrarProductos(productos, filtros), filtros.orden);
+  const encontrados = ordenarProductos(filtrarProductos(productos, filtros), filtros.orden);
+  const { visibles, pagina, paginas } = paginar(encontrados, pedida);
+  const opciones = opcionesDeFiltro(productos);
   const activos = contarActivos(filtros, publicoFijo);
   const cantidad =
-    visibles.length === 0
+    encontrados.length === 0
       ? "Sin resultados"
-      : visibles.length === 1
+      : encontrados.length === 1
         ? "1 producto"
-        : `${visibles.length} productos`;
+        : `${encontrados.length} productos`;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 lg:px-14 lg:py-10">
@@ -311,7 +318,7 @@ export function ListadoProductos({
                 ruta={ruta}
                 idBase="movil"
                 publicoFijo={publicoFijo}
-                productos={productos}
+                opciones={opciones}
                 filtros={filtros}
               />
             </div>
@@ -321,7 +328,7 @@ export function ListadoProductos({
               ruta={ruta}
               idBase="escritorio"
               publicoFijo={publicoFijo}
-              productos={productos}
+              opciones={opciones}
               filtros={filtros}
             />
           </div>
@@ -359,6 +366,11 @@ export function ListadoProductos({
               ) : null}
             </div>
           )}
+          <Paginacion
+            pagina={pagina}
+            paginas={paginas}
+            href={(n) => hrefListadoEn(ruta, sinPublicoFijo(filtros, publicoFijo), n)}
+          />
         </section>
       </div>
     </div>

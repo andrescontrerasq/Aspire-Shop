@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { paginar } from "@/catalogo/paginas";
 import { aTarjeta } from "@/catalogo/tarjeta";
 import type { Deporte, ProductoCatalogo } from "@/catalogo/tipos";
+import { Paginacion } from "@/componentes/catalogo/Paginacion";
 import { TarjetaProducto } from "@/componentes/portada/TarjetaProducto";
 import type { Consulta } from "@/busqueda/normalizar";
 
@@ -19,12 +21,15 @@ function estado(consulta: Consulta, cantidad: number): string {
 export function ResultadosBusqueda({
   consulta,
   resultados,
+  pagina: pedida,
   deportes,
 }: {
   consulta: Consulta;
   resultados: readonly ProductoCatalogo[];
+  pagina: number;
   deportes: readonly Deporte[];
 }) {
+  const { visibles, pagina, paginas } = paginar(resultados, pedida);
   const titulo = consulta.estado === "ok" ? `Resultados para «${consulta.texto}»` : "Buscar";
 
   return (
@@ -40,12 +45,22 @@ export function ResultadosBusqueda({
         <>
           <h2 className="sr-only">Resultados</h2>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-6 lg:grid-cols-4">
-            {resultados.map((producto) => (
+            {visibles.map((producto) => (
               <li key={producto.codigo}>
                 <TarjetaProducto producto={aTarjeta(producto)} />
               </li>
             ))}
           </ul>
+          <Paginacion
+            pagina={pagina}
+            paginas={paginas}
+            href={(n) =>
+              `/buscar?${new URLSearchParams({
+                q: consulta.estado === "ok" ? consulta.texto : "",
+                ...(n > 1 ? { pagina: String(n) } : {}),
+              }).toString()}`
+            }
+          />
         </>
       ) : (
         <div className="flex flex-col items-start gap-4 rounded-xl bg-aspire-lavanda p-6 text-aspire-noche">

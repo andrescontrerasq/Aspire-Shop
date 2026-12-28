@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { deporteDeSlug, productosDeDeporte } from "@/catalogo/catalogo";
 import { leerFiltros } from "@/catalogo/listado";
 import { catalogoActual } from "@/catalogo/actual";
+import { leerPagina } from "@/catalogo/paginas";
 import { ListadoProductos } from "@/componentes/catalogo/ListadoProductos";
 import { MarcoPagina } from "@/componentes/MarcoPagina";
 
@@ -28,6 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PaginaDeporte({ params, searchParams }: Props) {
   const { deporte: slug } = await params;
+  const parametros = await searchParams;
   const catalogo = await catalogoActual();
   const deporte = deporteDeSlug(catalogo, slug);
   if (!deporte) notFound();
@@ -37,7 +39,8 @@ export default async function PaginaDeporte({ params, searchParams }: Props) {
         titulo={deporte.nombre}
         ruta={`/deportes/${deporte.slug}`}
         productos={productosDeDeporte(catalogo, deporte.slug)}
-        filtros={leerFiltros(await searchParams)}
+        filtros={leerFiltros(parametros)}
+        pagina={leerPagina(parametros)}
         textoVacio="Pronto tendremos productos de este deporte."
       />
     </MarcoPagina>

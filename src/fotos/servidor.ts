@@ -1,3 +1,4 @@
+import { catalogoCambio } from "@/catalogo/actual";
 import { entorno } from "@/config/servidor";
 import { baseDeDatos } from "@/db/servidor";
 import type { AlmacenDeFotos } from "./almacen";
@@ -47,6 +48,7 @@ export function sincronizadorDeFotos(): Sincronizador {
   sincronizador ??= crearSincronizador(
     async () => {
       const r = await sincronizarFotosDelErp();
+      if (r && r.descargadas > 0) catalogoCambio();
       if (r && (r.descargadas > 0 || r.fallidas > 0 || r.noEncontradas > 0)) {
         console.info(JSON.stringify({ fotos: "sincronizadas", ...r }));
       }

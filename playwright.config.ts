@@ -52,6 +52,8 @@ export default defineConfig({
       RECLAMOS_LIMITE_POR_MINUTO: "100",
       CUPON_LIMITE_POR_MINUTO: "1000",
       ENVIO_LIMITE_POR_MINUTO: "1000",
+      CUPON_LIMITE_GLOBAL_POR_MINUTO: "1000",
+      ENVIO_LIMITE_GLOBAL_POR_MINUTO: "1000",
       // Sin ERP: las e2e prueban cómo se ve el carrito cuando no se puede revisar un cupón.
       ERP_API_URL: "",
       ERP_API_TOKEN: "",

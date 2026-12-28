@@ -17,5 +17,6 @@ Una ADR por decisión técnica que no se deduce del código y que costaría reha
 | [0006](0006-csp-con-nonce-y-html-dinamico.md)    | CSP con nonce y HTML dinámico con caché de datos                                    | Aceptada |
 | [0007](0007-sesion-y-cuentas-de-clientes.md)     | Sesión y cuentas de clientes (W4): Better Auth, datos mínimos y correo con interfaz | Aceptada |
 | [0008](0008-fotos-de-producto-almacenamiento.md) | Fotos de producto: descarga del ERP y almacenamiento detrás de una interfaz         | Aceptada |
+| [0009](0009-catalogo-en-memoria.md)              | Catálogo en la memoria del servidor, con la última copia si la base falla           | Aceptada |
 
 Referencias del ERP (la 0019 está **Aceptada**; ver `0003`): `../Aspire-ERP/docs/adr/0019-tienda-virtual-independiente.md`.

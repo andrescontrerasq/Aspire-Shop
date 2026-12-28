@@ -17,9 +17,32 @@ El corte de 30 s (`src/reconciliacion/cortacircuito.ts`) es **solo del carrito**
 
 ## Si falla la base de la tienda
 
-- Las páginas legales, de ayuda y de tiendas se ven igual, con el menú sin deportes. El formulario del Libro de Reclamaciones se ve, pero no puede guardar.
+- El catálogo, la búsqueda y el carrito se siguen viendo con la última copia en memoria ([ADR 0009](../adr/0009-catalogo-en-memoria.md)). Si el servidor arranca sin base, no hay copia y dan error hasta que vuelva.
+- Ingresar, comprar y «Mi cuenta» sí la necesitan.
+- Las páginas legales, de ayuda y de tiendas se ven igual; sin copia, con el menú sin deportes. El formulario del Libro de Reclamaciones se ve, pero no puede guardar.
 - Conectarse tarda como mucho 5 s y cada consulta, 10 s. Las migraciones no tienen límite.
 - El límite de consulta lo aplica PostgreSQL: si la red se corta con la consulta en curso, no la protege.
+
+## Cuánta carga aguanta
+
+Meta: 40 visitas a la vez con 300 productos, y 95 % de las páginas en menos de 1 segundo.
+
+| Medición (2026-12-28, equipo local de 4 núcleos) | 95 %   | Páginas por segundo |
+| ------------------------------------------------ | ------ | ------------------- |
+| Antes: 120 productos, leyendo la base            | 2.08 s | 36                  |
+| Ahora: 300 productos, en memoria                 | 0.94 s | 72                  |
+
+Para repetirla, con la base local encendida y `DATABASE_URL` definida (dura cerca de un minuto, más el build):
+
+```
+pnpm medir:carga
+```
+
+Crea y usa una base aparte, `<base>_carga`; no toca la tuya. Son visitas sin pausa entre página y página, más duras que 40 personas reales, y el mismo equipo hace de visitante y de servidor. No va en la CI. **Falta repetirla en el VPS antes de publicar.**
+
+### Topes con el ERP
+
+El ERP admite, para toda la tienda, 60 consultas de disponibilidad y 60 de envío por minuto. El carrito usa hasta 30 de cada una y `/checkout` tiene otras 30 aparte: por más visitas que reciba el carrito, comprar sigue funcionando. Pasado el tope, el carrito dice que no pudo revisar el cupón o el envío. Los pagos siguen en 20 por minuto. Si la venta crece, primero se suben en el ERP y luego aquí.
 
 ## Cómo se prueba
 

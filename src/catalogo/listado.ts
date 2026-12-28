@@ -146,13 +146,16 @@ export function opcionesDeFiltro(productos: readonly ProductoCatalogo[]): Opcion
   for (const producto of productos) {
     if (producto.marca !== null) marcas.add(producto.marca);
     publicos.add(producto.publico);
-    if (precioDesde(producto) !== null) hayPrecios = true;
+    hayPrecios ||= producto.skus.some((sku) => sku.precio !== null);
+    const propios = new Set<string>();
     for (const sku of producto.skus) {
+      propios.add(sku.color.nombre);
       if (!colores.has(sku.color.nombre)) colores.set(sku.color.nombre, sku.color);
     }
     // Las tallas de cada producto van en su orden: el calzado, la ropa y las pelotas no se mezclan.
-    for (const color of colores.values()) {
-      for (const talla of tallasDe(producto, color.nombre)) tallas.add(talla.nombre);
+    for (const color of colores.keys()) {
+      if (!propios.has(color)) continue;
+      for (const talla of tallasDe(producto, color)) tallas.add(talla.nombre);
     }
   }
   return {
@@ -175,8 +178,8 @@ export function conPublico(filtros: Filtros, publico: PublicoFiltrable): Filtros
   return actual === publico ? resto : { ...resto, publico };
 }
 
-/** Ruta con los filtros en la URL; el orden por defecto no se escribe. */
-export function hrefListadoEn(ruta: string, filtros: Filtros): string {
+/** Ruta con los filtros en la URL; el orden por defecto y la primera página no se escriben. */
+export function hrefListadoEn(ruta: string, filtros: Filtros, pagina = 1): string {
   const consulta = new URLSearchParams();
   if (filtros.publico) consulta.set("publico", filtros.publico);
   if (filtros.talla) consulta.set("talla", filtros.talla);
@@ -185,6 +188,7 @@ export function hrefListadoEn(ruta: string, filtros: Filtros): string {
   if (filtros.desde !== undefined) consulta.set("desde", String(filtros.desde));
   if (filtros.hasta !== undefined) consulta.set("hasta", String(filtros.hasta));
   if (filtros.orden && filtros.orden !== ORDEN_POR_DEFECTO) consulta.set("orden", filtros.orden);
+  if (pagina > 1) consulta.set("pagina", String(pagina));
   const texto = consulta.toString();
   return texto ? `${ruta}?${texto}` : ruta;
 }
