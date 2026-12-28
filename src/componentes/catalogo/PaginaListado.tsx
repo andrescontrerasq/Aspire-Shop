@@ -1,4 +1,5 @@
 import { leerFiltros, type PublicoFiltrable } from "@/catalogo/listado";
+import { leerPagina } from "@/catalogo/paginas";
 import type { ProductoCatalogo } from "@/catalogo/tipos";
 import { ListadoProductos } from "@/componentes/catalogo/ListadoProductos";
 import { MarcoPagina } from "@/componentes/MarcoPagina";
@@ -23,7 +24,8 @@ export async function PaginaListado({
   publicoFijo?: PublicoFiltrable;
   searchParams: Promise<Entrada>;
 }) {
-  const filtros = leerFiltros(await searchParams);
+  const parametros = await searchParams;
+  const filtros = leerFiltros(parametros);
   return (
     <MarcoPagina>
       <ListadoProductos
@@ -32,6 +34,7 @@ export async function PaginaListado({
         {...(publicoFijo ? { publicoFijo } : {})}
         productos={productos}
         filtros={publicoFijo ? { ...filtros, publico: publicoFijo } : filtros}
+        pagina={leerPagina(parametros)}
         textoVacio={textoVacio}
       />
     </MarcoPagina>

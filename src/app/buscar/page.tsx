@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { buscarProductos } from "@/busqueda/buscar";
 import { leerConsulta } from "@/busqueda/normalizar";
 import { catalogoActual } from "@/catalogo/actual";
+import { leerPagina } from "@/catalogo/paginas";
 import { ResultadosBusqueda } from "@/componentes/busqueda/ResultadosBusqueda";
 import { MarcoPagina } from "@/componentes/MarcoPagina";
 
@@ -19,7 +20,8 @@ export default async function PaginaBuscar({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const consulta = leerConsulta((await searchParams).q);
+  const parametros = await searchParams;
+  const consulta = leerConsulta(parametros.q);
   const catalogo = await catalogoActual();
   const resultados =
     consulta.estado === "ok" ? buscarProductos(consulta.texto, catalogo.productos) : [];
@@ -28,6 +30,7 @@ export default async function PaginaBuscar({
       <ResultadosBusqueda
         consulta={consulta}
         resultados={resultados}
+        pagina={leerPagina(parametros)}
         deportes={catalogo.deportes}
       />
     </MarcoPagina>

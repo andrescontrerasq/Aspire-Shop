@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { CARPETA_FOTOS_E2E } from "./e2e/datos-fotos";
-import { PUERTO_ERP, PUERTO_TIENDA } from "./e2e/datos-pago";
+import { PUERTO_ERP, PUERTO_TIENDA, SECRETO_EVENTOS_E2E } from "./e2e/datos-pago";
 
 // e2e del pago. Van aparte de las demás porque el build de producción rechaza, a propósito, un ERP
 // por http y la pasarela simulada: aquí la tienda corre con `next dev` contra un ERP falso.
@@ -49,6 +49,9 @@ export default defineConfig({
         ERP_API_URL: `http://127.0.0.1:${PUERTO_ERP}`,
         ERP_API_TOKEN: "token-de-prueba-del-erp-falso-0000000000",
         PEDIDOS_WEB_ACTIVOS: "true",
+        EVENTOS_SECRETO_ACTUAL: SECRETO_EVENTOS_E2E,
+        CUPON_LIMITE_GLOBAL_POR_MINUTO: "1000",
+        ENVIO_LIMITE_GLOBAL_POR_MINUTO: "1000",
         CHECKOUT_LIMITE_GLOBAL_POR_MINUTO: "1000",
         PAGO_LIMITE_GLOBAL_POR_MINUTO: "1000",
         HISTORIAL_LIMITE_GLOBAL_POR_MINUTO: "1000",
@@ -56,7 +59,9 @@ export default defineConfig({
         AUTH_SECRETO: "e2e-secreto-de-prueba-solo-para-este-servidor-0000",
         CORREO_PROVEEDOR: "simulador",
       },
-      url,
+      // Un archivo fijo: el servidor arranca antes de la siembra y una página dejaría en memoria el
+      // catálogo de antes (ADR 0009).
+      url: `${url}/marca/logo-negro.png`,
       reuseExistingServer: false,
       timeout: 180_000,
     },

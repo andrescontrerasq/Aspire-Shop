@@ -3,6 +3,7 @@ import { entorno } from "@/config/servidor";
 import { crearConexion, TIEMPO_MAXIMO_CONSULTA_MS } from "@/db/cliente";
 import { eventosRechazados } from "@/db/esquema";
 import { leerCuerpoLimitado } from "@/eventos/cuerpo";
+import { catalogoCambio } from "@/catalogo/actual";
 import { aplicarEvento } from "@/catalogo/aplicar";
 import { procesarEvento } from "@/eventos/procesar";
 import { recibirEventos } from "@/eventos/recibir";
@@ -33,6 +34,7 @@ export async function POST(request: Request) {
     (secreto): secreto is string => secreto !== undefined,
   );
 
+  let huboCambios = false;
   try {
     const respuesta = await recibirEventos(
       { cuerpo: cuerpo.texto, cabecera: request.headers.get("aspire-firma") },
@@ -41,6 +43,7 @@ export async function POST(request: Request) {
         ahora: () => new Date(),
         procesar: async (evento) => {
           const estado = await procesarEvento(baseDeDatos(), evento, aplicarEvento);
+          if (estado === "procesado") huboCambios = true;
           // Un producto nuevo o cambiado puede traer fotos: se bajan en segundo plano, sin hacer
           // esperar al ERP ni fallar el evento si el ERP o el disco tienen un problema.
           if (estado === "procesado" && evento.tipo === "producto") {
@@ -61,5 +64,8 @@ export async function POST(request: Request) {
       error instanceof Error ? error.name : "desconocido",
     );
     return NextResponse.json({ error: "error_interno" }, { status: 500 });
+  } finally {
+    // Una vez por lote, también si se cortó a la mitad: lo ya aplicado se debe ver.
+    if (huboCambios) catalogoCambio();
   }
 }

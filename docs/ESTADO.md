@@ -86,6 +86,7 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 ## W10: endurecimiento (2026-12-28, **revisión manual**)
 
 - **Fallos:** el carrito deja de esperar al ERP tras 3 fallas seguidas (30 s); las páginas legales y de ayuda funcionan sin base; tiempos máximos en la base; pruebas con el ERP apagado, colgado o que pierde la respuesta en cada paso. Ver [`guias/fallos-y-carga.md`](guias/fallos-y-carga.md).
+- **Carga:** catálogo en memoria ([ADR 0009](adr/0009-catalogo-en-memoria.md)), listados y búsqueda de 24 por página, y topes de consultas al ERP iguales a los suyos. 40 visitas a la vez con 300 productos: 95 % en 0.94 s (local). Pendiente para publicar: repetir en el VPS y poner las fichas en el mapa del sitio.
 
 ## Pendientes de la maqueta
 

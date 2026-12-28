@@ -19,6 +19,7 @@
     "test:e2e": "playwright test",
     "test:e2e:rendimiento": "playwright test --project=rendimiento --no-deps",
     "test:e2e:pago": "playwright test --config playwright.pago.config.ts",
+    "medir:carga": "next build && tsx carga/medir.ts",
     "contrato:sincronizar": "tsx contratos/sincronizar-cli.ts",
     "contrato:verificar": "tsx contratos/sincronizar-cli.ts --verificar",
     "format": "prettier --write .",

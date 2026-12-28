@@ -32,6 +32,7 @@
     "e2e-pago",
     "e2e-fallos",
     "e2e-rendimiento",
+    "carga",
     "contratos",
     "*.ts",
     ".next/types/**/*.ts",

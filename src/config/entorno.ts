@@ -93,12 +93,14 @@ const esquema = z
     // Límite de envíos del Libro de Reclamaciones por minuto: por visitante y en total.
     RECLAMOS_LIMITE_POR_MINUTO: entero(3, 1, 1_000),
     RECLAMOS_LIMITE_GLOBAL_POR_MINUTO: entero(30, 1, 100_000),
-    // Consultas de cupón al ERP por minuto: por visitante y en total (evita adivinar códigos).
+    // Consultas de cupón al ERP por minuto: por visitante y en total (evita adivinar códigos). El ERP
+    // admite 60 de disponibilidad y 60 de envío para toda la tienda: el carrito usa hasta 30 de cada
+    // una y `/checkout` tiene aparte otras tantas, para que el carrito no deje sin comprar.
     CUPON_LIMITE_POR_MINUTO: entero(20, 1, 10_000),
-    CUPON_LIMITE_GLOBAL_POR_MINUTO: entero(300, 1, 1_000_000),
-    // Cotizaciones de envío al ERP por minuto: por visitante y en total.
+    CUPON_LIMITE_GLOBAL_POR_MINUTO: entero(30, 1, 1_000_000),
+    // Cotizaciones de envío al ERP por minuto: por visitante y en total, y lo mismo para `/checkout`.
     ENVIO_LIMITE_POR_MINUTO: entero(30, 1, 10_000),
-    ENVIO_LIMITE_GLOBAL_POR_MINUTO: entero(600, 1, 1_000_000),
+    ENVIO_LIMITE_GLOBAL_POR_MINUTO: entero(30, 1, 1_000_000),
     // Datos de la empresa para las páginas legales. Los da la empresa; si faltan, las páginas lo
     // avisan y no se publica.
     EMPRESA_RAZON_SOCIAL: textoOpcional(z.string().max(200)),

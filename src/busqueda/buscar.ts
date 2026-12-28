@@ -9,16 +9,24 @@ const PESO = { nombre: 4, codigo: 3, marca: 2, deporte: 2, color: 2, descripcion
 
 type Campos = readonly (readonly [peso: number, palabras: readonly string[]])[];
 
+// El catálogo vive en memoria (ADR 0009): las palabras de cada producto se preparan una sola vez y se
+// sueltan junto con la copia.
+const preparados = new WeakMap<ProductoCatalogo, Campos>();
+
 function camposDe(producto: ProductoCatalogo): Campos {
+  const previo = preparados.get(producto);
+  if (previo) return previo;
   const colores = producto.skus.flatMap((sku) => normalizarTexto(sku.color.nombre).split(" "));
-  return [
+  const campos: Campos = [
     [PESO.nombre, normalizarTexto(producto.nombre).split(" ")],
     [PESO.codigo, normalizarTexto(producto.codigo).split(" ")],
     [PESO.marca, normalizarTexto(producto.marca ?? "").split(" ")],
     [PESO.deporte, producto.deportes.flatMap((d) => normalizarTexto(d.nombre).split(" "))],
-    [PESO.color, colores],
+    [PESO.color, [...new Set(colores)]],
     [PESO.descripcion, normalizarTexto(producto.descripcion).split(" ")],
   ];
+  preparados.set(producto, campos);
+  return campos;
 }
 
 /** El mejor peso con el que alguna alternativa de la palabra abre una palabra del producto. */

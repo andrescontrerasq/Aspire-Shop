@@ -52,6 +52,8 @@ export default defineConfig({
       RECLAMOS_LIMITE_POR_MINUTO: "100",
       CUPON_LIMITE_POR_MINUTO: "1000",
       ENVIO_LIMITE_POR_MINUTO: "1000",
+      CUPON_LIMITE_GLOBAL_POR_MINUTO: "1000",
+      ENVIO_LIMITE_GLOBAL_POR_MINUTO: "1000",
       // Sin ERP: las e2e prueban cómo se ve el carrito cuando no se puede revisar un cupón.
       ERP_API_URL: "",
       ERP_API_TOKEN: "",
@@ -63,7 +65,9 @@ export default defineConfig({
       RESEND_API_KEY: "re_clave_falsa_de_e2e",
       CORREO_REMITENTE: "Aspire <no-responder@example.com>",
     },
-    url,
+    // Un archivo fijo: el servidor arranca antes de la siembra y una página dejaría en memoria el
+    // catálogo de antes (ADR 0009).
+    url: `${url}/marca/logo-negro.png`,
     reuseExistingServer: false,
     timeout: 600_000,
     stdout: "pipe",
