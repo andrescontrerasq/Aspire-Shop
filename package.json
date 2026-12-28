@@ -17,6 +17,7 @@
     "test:integracion": "vitest run --project integracion",
     "test:cobertura": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:e2e:rendimiento": "playwright test --project=rendimiento --no-deps",
     "test:e2e:pago": "playwright test --config playwright.pago.config.ts",
     "contrato:sincronizar": "tsx contratos/sincronizar-cli.ts",
     "contrato:verificar": "tsx contratos/sincronizar-cli.ts --verificar",
