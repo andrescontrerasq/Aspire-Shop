@@ -425,3 +425,128 @@ describe("pago del pedido web", () => {
     expect(llamadas).toHaveLength(0);
   });
 });
+
+describe("«Mis compras»", () => {
+  const CUENTA = "019b0000-0000-7000-8000-000000000001";
+  const verificacion = {
+    cliente_web_id: CUENTA,
+    tipo_documento: "dni" as const,
+    numero_documento: "40123456",
+  };
+  const compra = {
+    fecha: "2026-12-20T15:00:00.000Z",
+    canal: "tienda",
+    local: "Tienda 1",
+    comprobante: { tipo: "boleta", numero: "B001-00000245" },
+    total: "289.90",
+    estado: "emitido",
+    pedido: null,
+    lineas: [
+      {
+        producto: "Zapatilla running",
+        talla: "40",
+        color: "Negro",
+        cantidad: 1,
+        precio_unitario: "289.90",
+        descuento: "0.00",
+        total: "289.90",
+      },
+    ],
+    notas_credito: [],
+  };
+
+  it("pide el código con la cuenta y el documento", async () => {
+    const { c, llamadas } = cliente([json({ enviado: true, correo: "a**@x.pe" })]);
+    await expect(c.pedirCodigoDeCompras(verificacion)).resolves.toEqual({
+      ok: true,
+      datos: { enviado: true, correo: "a**@x.pe" },
+    });
+    expect(llamadas[0]?.url).toBe("http://localhost:3200/v1/clientes/verificacion");
+    expect(JSON.parse(llamadas[0]?.init.body as string)).toEqual(verificacion);
+  });
+
+  it("confirma el código", async () => {
+    const { c, llamadas } = cliente([json({ vinculado: true })]);
+    await expect(c.confirmarCodigoDeCompras(CUENTA, "012345")).resolves.toEqual({
+      ok: true,
+      datos: { vinculado: true },
+    });
+    expect(llamadas[0]?.url).toBe("http://localhost:3200/v1/clientes/verificacion/confirmar");
+    expect(JSON.parse(llamadas[0]?.init.body as string)).toEqual({
+      cliente_web_id: CUENTA,
+      codigo: "012345",
+    });
+  });
+
+  it("un código incorrecto es un resultado de negocio con su motivo", async () => {
+    const error = {
+      error: "codigo_invalido",
+      mensaje: "m",
+      detalle: { motivo: "incorrecto" },
+    };
+    const { c } = cliente([json(error, 422)]);
+    await expect(c.confirmarCodigoDeCompras(CUENTA, "012345")).resolves.toEqual({
+      ok: false,
+      error,
+    });
+  });
+
+  // Repetir mandaría otro correo o gastaría otro intento del código.
+  it.each([
+    ["un corte de red", () => new Error("red")],
+    ["un 500", () => json({ error: "error_interno", mensaje: "m" }, 500)],
+    ["un 429", () => json({ error: "limite_excedido", mensaje: "m" }, 429, { "retry-after": "9" })],
+  ])("ni pedir ni confirmar el código se reintentan tras %s", async (_caso, respuesta) => {
+    for (const llamar of [
+      (c: ReturnType<typeof cliente>["c"]) => c.pedirCodigoDeCompras(verificacion),
+      (c: ReturnType<typeof cliente>["c"]) => c.confirmarCodigoDeCompras(CUENTA, "012345"),
+    ]) {
+      const { c, llamadas, esperas } = cliente([respuesta(), respuesta()]);
+      await expect(llamar(c)).rejects.toBeInstanceOf(ErrorErp);
+      expect(llamadas).toHaveLength(1);
+      expect(esperas).toEqual([]);
+    }
+  });
+
+  it("trae las compras con el cursor codificado", async () => {
+    const pagina = { compras: [compra], siguiente: "b/2" };
+    const { c, llamadas } = cliente([json(pagina), json(pagina)]);
+    await expect(c.comprasDeCliente(CUENTA, null)).resolves.toEqual(pagina);
+    await c.comprasDeCliente(CUENTA, "a&b=1");
+    expect(llamadas.map((l) => l.url)).toEqual([
+      `http://localhost:3200/v1/clientes/${CUENTA}/compras`,
+      `http://localhost:3200/v1/clientes/${CUENTA}/compras?cursor=a%26b%3D1`,
+    ]);
+  });
+
+  it("sin vínculo (404) devuelve null; otra falla sigue siendo una falla", async () => {
+    const sinVinculo = cliente([json({ error: "no_encontrado", mensaje: "m" }, 404)]);
+    await expect(sinVinculo.c.comprasDeCliente(CUENTA, null)).resolves.toBeNull();
+    const sinPermiso = cliente([json({ error: "no_autorizado", mensaje: "m" }, 401)]);
+    await expect(sinPermiso.c.comprasDeCliente(CUENTA, null)).rejects.toMatchObject({
+      estado: 401,
+    });
+  });
+
+  it("rechaza una compra con costo o vendedora", async () => {
+    for (const extra of [{ costo: "100.00" }, { vendedor: "Rosa" }]) {
+      const { c } = cliente([json({ compras: [{ ...compra, ...extra }], siguiente: null })]);
+      await expect(c.comprasDeCliente(CUENTA, null)).rejects.toBeInstanceOf(ErrorErp);
+    }
+  });
+
+  it("desvincula la cuenta", async () => {
+    const { c, llamadas } = cliente([json({ vinculado: false })]);
+    await expect(c.desvincularCompras(CUENTA)).resolves.toBeUndefined();
+    expect(llamadas[0]?.url).toBe(`http://localhost:3200/v1/clientes/${CUENTA}/vinculo`);
+    expect(llamadas[0]?.init.method).toBe("DELETE");
+  });
+
+  it("no llama al ERP con una cuenta o un código mal formados", async () => {
+    const { c, llamadas } = cliente([]);
+    await expect(c.comprasDeCliente("../x", null)).rejects.toThrow();
+    await expect(c.desvincularCompras("../x")).rejects.toThrow();
+    await expect(c.confirmarCodigoDeCompras(CUENTA, "12")).rejects.toThrow();
+    expect(llamadas).toHaveLength(0);
+  });
+});
