@@ -30,6 +30,7 @@
     "src",
     "e2e",
     "e2e-pago",
+    "e2e-fallos",
     "e2e-rendimiento",
     "contratos",
     "*.ts",

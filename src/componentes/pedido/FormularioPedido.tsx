@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useTransition } from "react";
 import { CAMPO, Campo, BOTON, ENLACE, propsDeCampo } from "@/componentes/cuenta/piezas";
 import { hacerPedido } from "@/pedidos/acciones";
 import { ESTADO_PEDIDO_INICIAL } from "@/pedidos/estado";
@@ -46,6 +47,8 @@ export function FormularioPedido({
   documento: { tipo: string; numero: string } | null;
 }) {
   const [estado, accion, enviando] = useActionState(hacerPedido, ESTADO_PEDIDO_INICIAL);
+  const router = useRouter();
+  const [cotizando, volverACotizar] = useTransition();
   const valor = (campo: string, defecto: string) => estado.valores[campo] ?? defecto;
   const tipoDocumento = valor("tipoDocumento", documento?.tipo ?? "dni");
   const comprobante = valor("comprobante", "boleta");
@@ -120,9 +123,19 @@ export function FormularioPedido({
             </p>
           </>
         ) : (
-          <p role="status" className="text-sm font-bold">
-            {cotizacion.mensaje}
-          </p>
+          <>
+            <p role="status" className="text-sm font-bold">
+              {cotizacion.mensaje}
+            </p>
+            <button
+              type="button"
+              disabled={cotizando}
+              onClick={() => volverACotizar(() => router.refresh())}
+              className={`${ENLACE} mt-2 mr-4 text-sm`}
+            >
+              {cotizando ? "Consultando…" : "Volver a intentar"}
+            </button>
+          </>
         )}
         <Link href="/carrito" prefetch={false} className={`${ENLACE} mt-2 inline-block text-sm`}>
           Volver al carrito

@@ -30,7 +30,7 @@ import {
   solicitudVerificacion,
 } from "../contratos/esquemas";
 import { CODIGO_E2E, controlFicha, type ControlFicha } from "./datos-compras";
-import { controlPedido, type ControlPedido } from "./datos-pago";
+import { controlPedido, modoErp, type ControlPedido } from "./datos-pago";
 
 // ERP falso para las e2e del pago: valida lo que manda la tienda y lo que responde con el contrato, y
 // verifica la firma como el ERP con `PASARELA=simulador`. Las pruebas preparan cada pedido con
@@ -46,6 +46,9 @@ type Pedido = ControlPedido & {
   canje: Canje | null;
 };
 const pedidos = new Map<string, Pedido>();
+let modo: ReturnType<typeof modoErp.parse> = "normal";
+/** Como el ERP: la misma clave de idempotencia devuelve la primera respuesta. */
+const creados = new Map<string, { cliente: string; respuesta: unknown }>();
 
 const crear = (control: ControlPedido): Pedido => ({
   ...control,
@@ -109,8 +112,10 @@ function confirmar(numero: string, pedido: Pedido, cuerpo: unknown) {
   return { estado: r.orderStatus === "PAID" ? "procesando" : "rechazado" };
 }
 
-function crearPedido(cuerpo: unknown) {
+function crearPedido(cuerpo: unknown, clave: string) {
   const s = solicitudPedido.parse(cuerpo);
+  const previo = creados.get(clave);
+  if (previo) return previo.respuesta;
   // Al azar: la base de pruebas puede conservar pedidos de otra corrida.
   const numero = `PW-${randomInt(900_000, 1_000_000)}`;
   const vence = new Date(Date.now() + 30 * 60_000).toISOString();
@@ -123,7 +128,7 @@ function crearPedido(cuerpo: unknown) {
       caidasAlConfirmar: 0,
     }),
   );
-  return respuestaPedidoCreado.parse({
+  const respuesta = respuestaPedidoCreado.parse({
     pedido_id: numero,
     vence_en: vence,
     lineas: s.lineas.map((l) => ({
@@ -140,6 +145,8 @@ function crearPedido(cuerpo: unknown) {
     cupon_aplicado: false,
     total: s.total_esperado,
   });
+  creados.set(clave, { cliente: s.cliente.cliente_web_id, respuesta });
+  return respuesta;
 }
 
 // «Mis compras»: fichas por documento, código pendiente y vínculo por cuenta de la tienda.
@@ -270,6 +277,13 @@ async function responder(req: IncomingMessage): Promise<unknown> {
   const cuerpo = await leer(req);
   if (ruta === "/salud") return { estado: "ok" };
 
+  if (ruta === "/control-modo") {
+    modo = modoErp.parse(cuerpo);
+    return { modo };
+  }
+  const cuenta = /^\/control-creados\/([\w-]+)$/.exec(ruta)?.[1];
+  if (cuenta) return { cuantos: [...creados.values()].filter((c) => c.cliente === cuenta).length };
+
   const control = /^\/control\/(PW-\d{6})$/.exec(ruta)?.[1];
   if (control) {
     if (req.method === "PUT") pedidos.set(control, crear(controlPedido.parse(cuerpo)));
@@ -303,7 +317,8 @@ async function responder(req: IncomingMessage): Promise<unknown> {
     solicitudCotizacionEnvio.parse(cuerpo);
     return respuestaCotizacionEnvio.parse({ envio: "0.00", motivo: "monto", plazo: null });
   }
-  if (ruta === "/v1/pedidos" && req.method === "POST") return crearPedido(cuerpo);
+  if (ruta === "/v1/pedidos" && req.method === "POST")
+    return crearPedido(cuerpo, String(req.headers["idempotency-key"]));
 
   const [, numero = "", accion = ""] =
     /^\/v1\/pedidos\/(PW-\d{6})(\/pago|\/pago\/confirmar|\/puntos|\/puntos\/confirmar)?$/.exec(
@@ -332,6 +347,13 @@ async function responder(req: IncomingMessage): Promise<unknown> {
 }
 
 createServer((req, res) => {
+  const deLaTienda = req.url?.startsWith("/v1/") ?? false;
+  if (deLaTienda && modo === "colgado") return;
+  if (deLaTienda && modo === "apagado") {
+    req.socket.destroy();
+    return;
+  }
+  const seCorta = deLaTienda && modo === "pierde_respuesta";
   void responder(req)
     .then((cuerpo) => ({ status: 200, cuerpo }))
     .catch((error: unknown) => {
@@ -340,6 +362,7 @@ createServer((req, res) => {
       return { status: 422, cuerpo: { error: "solicitud_invalida", mensaje: "Fuera de contrato" } };
     })
     .then(({ status, cuerpo }) => {
+      if (seCorta) return void req.socket.destroy();
       res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(cuerpo));
     });
 }).listen(Number(process.env.PORT), "127.0.0.1");

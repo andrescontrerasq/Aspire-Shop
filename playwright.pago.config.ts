@@ -23,6 +23,14 @@ export default defineConfig({
   projects: [
     { name: "escritorio", use: { ...devices["Desktop Chrome"] } },
     { name: "movil", use: { ...devices["Pixel 7"] } },
+    // Al final y de a una: el modo del ERP falso (apagado, colgado) vale para todas las pruebas.
+    {
+      name: "fallos",
+      testDir: "./e2e-fallos",
+      dependencies: ["escritorio", "movil"],
+      fullyParallel: false,
+      use: { ...devices["Pixel 7"] },
+    },
   ],
   webServer: [
     {

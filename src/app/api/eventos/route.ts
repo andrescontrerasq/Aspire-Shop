@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { entorno } from "@/config/servidor";
-import { crearConexion } from "@/db/cliente";
+import { crearConexion, TIEMPO_MAXIMO_CONSULTA_MS } from "@/db/cliente";
 import { eventosRechazados } from "@/db/esquema";
 import { leerCuerpoLimitado } from "@/eventos/cuerpo";
 import { aplicarEvento } from "@/catalogo/aplicar";
@@ -18,7 +18,10 @@ const MAXIMO_BYTES = 4 * 1024 * 1024;
 
 let conexion: ReturnType<typeof crearConexion> | undefined;
 function baseDeDatos() {
-  conexion ??= crearConexion(entorno.DATABASE_URL, { maxConexiones: 5 });
+  conexion ??= crearConexion(entorno.DATABASE_URL, {
+    maxConexiones: 5,
+    tiempoMaximoMs: TIEMPO_MAXIMO_CONSULTA_MS,
+  });
   return conexion.db;
 }
 
