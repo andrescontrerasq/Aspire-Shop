@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { entorno } from "@/config/servidor";
-import { crearConexion } from "@/db/cliente";
+import { crearConexion, TIEMPO_MAXIMO_CONSULTA_MS } from "@/db/cliente";
 import { esquemaReclamo } from "./esquema";
 import type { EstadoReclamo } from "./estado";
 import { registrarReclamo } from "./registrar";
@@ -13,7 +13,10 @@ import { registrarReclamo } from "./registrar";
 
 let conexion: ReturnType<typeof crearConexion> | undefined;
 function baseDeDatos() {
-  conexion ??= crearConexion(entorno.DATABASE_URL, { maxConexiones: 3 });
+  conexion ??= crearConexion(entorno.DATABASE_URL, {
+    maxConexiones: 3,
+    tiempoMaximoMs: TIEMPO_MAXIMO_CONSULTA_MS,
+  });
   return conexion.db;
 }
 

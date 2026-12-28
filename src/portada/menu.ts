@@ -16,8 +16,11 @@ const ENLACES_FIJOS = [
   { nombre: "Ofertas", ruta: "/ofertas" },
 ] as const;
 
-export function enlacesDelMenu(catalogo: Catalogo): readonly { nombre: string; ruta: string }[] {
-  const deportes = catalogo.deportes
+/** Sin catálogo (la base no responde) quedan los enlaces fijos. */
+export function enlacesDelMenu(
+  catalogo: Catalogo | null,
+): readonly { nombre: string; ruta: string }[] {
+  const deportes = (catalogo?.deportes ?? [])
     .slice(0, MAX_DEPORTES_EN_MENU)
     .map((d) => ({ nombre: d.nombre, ruta: `/deportes/${d.slug}` }));
   return [...deportes, ...ENLACES_FIJOS];

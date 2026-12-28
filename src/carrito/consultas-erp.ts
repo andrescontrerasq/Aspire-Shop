@@ -3,7 +3,8 @@ import { ipDelVisitante } from "@/busqueda/ip";
 import { crearLimitador, type Limitador } from "@/busqueda/limitador";
 import { entorno } from "@/config/servidor";
 import type { Dinero } from "@/dinero/dinero";
-import { crearClienteErp } from "@/reconciliacion/cliente-erp";
+import { crearClienteErp, type ClienteCheckout } from "@/reconciliacion/cliente-erp";
+import { crearCortacircuito } from "@/reconciliacion/cortacircuito";
 import type { CarritoResuelto } from "./carrito";
 import { consultarCupon, type ResumenCupon } from "./cupon";
 import { consultarEnvio, type Entrega, type ResumenEnvio } from "./envio";
@@ -22,10 +23,18 @@ async function permitido(limite: Limitador): Promise<boolean> {
   return limite.comprobar(ip).permitido;
 }
 
+// Con el ERP caído, cada visita al carrito esperaría 8 segundos (cupón y envío).
+const corta = crearCortacircuito({ fallosSeguidos: 3, pausaMs: 30_000 });
+
 // La clienta espera la página: un solo intento y poco tiempo.
-function clienteErp() {
+function clienteErp(): Pick<ClienteCheckout, "consultarDisponibilidad" | "cotizarEnvio"> | null {
   const { ERP_API_URL: url, ERP_API_TOKEN: token } = entorno;
-  return url && token ? crearClienteErp({ url, token, intentos: 1, timeoutMs: 4_000 }) : null;
+  if (!url || !token) return null;
+  const erp = crearClienteErp({ url, token, intentos: 1, timeoutMs: 4_000 });
+  return {
+    consultarDisponibilidad: (s) => corta.ejecutar(() => erp.consultarDisponibilidad(s)),
+    cotizarEnvio: (s) => corta.ejecutar(() => erp.cotizarEnvio(s)),
+  };
 }
 
 export async function resumenDelCupon(

@@ -62,6 +62,20 @@ export async function cambiarPedido(numero: string, cambios: Partial<ControlPedi
   if (!r.ok) throw new Error(`El ERP falso respondió ${r.status}`);
 }
 
+/** `colgado`: no contesta. `pierde_respuesta`: hace lo pedido, pero la conexión se corta antes. */
+export const modoErp = z.enum(["normal", "apagado", "colgado", "pierde_respuesta"]);
+
+export async function modoDelErp(modo: z.infer<typeof modoErp>) {
+  const r = await fetch(`${CONTROL}-modo`, { method: "PUT", body: JSON.stringify(modo) });
+  if (!r.ok) throw new Error(`El ERP falso respondió ${r.status}`);
+}
+
+/** Cuántos pedidos distintos creó el ERP falso para esa cuenta. */
+export async function pedidosCreados(clienteId: string): Promise<number> {
+  const r = await fetch(`${CONTROL}-creados/${clienteId}`);
+  return ((await r.json()) as { cuantos: number }).cuantos;
+}
+
 /** Los puntos reservados para ese pedido en el ERP falso. */
 export async function puntosReservados(numero: string): Promise<number> {
   const r = await fetch(`${CONTROL}-canje/${numero}`);

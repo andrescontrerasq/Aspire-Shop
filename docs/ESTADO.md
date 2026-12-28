@@ -83,6 +83,10 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 - **Lo que ve la clienta con un pago sin confirmar** (vale para cualquier pedido, con o sin puntos): si el pago se envió y el ERP no lo confirma en 45 segundos, «Tu pago está en revisión»; si solo se abrió y el pedido venció, no se afirma que no pagó, se le pide no pagar otra vez, y `/checkout` se lo recuerda durante un día. Un segundo pedido ya reservado se muestra aunque el primero siga en proceso. El aviso también puede salir a quien abrió el pago y no pagó: la tienda no puede distinguirlo.
 - **Antes de publicar:** los términos del programa están en borrador en el ERP y esperan la revisión de Andrés o de un abogado.
 
+## W10: endurecimiento (2026-12-28, **revisión manual**)
+
+- **Fallos:** el carrito deja de esperar al ERP tras 3 fallas seguidas (30 s); las páginas legales y de ayuda funcionan sin base; tiempos máximos en la base; pruebas con el ERP apagado, colgado o que pierde la respuesta en cada paso. Ver [`guias/fallos-y-carga.md`](guias/fallos-y-carga.md).
+
 ## Pendientes de la maqueta
 
 - Número de WhatsApp (el botón es un marcador).

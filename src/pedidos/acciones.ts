@@ -17,8 +17,7 @@ import { clienteErpDePedidos, exigirPedidosActivos, puedeEnviar } from "./servid
 
 const DEMASIADOS = "Demasiados intentos. Espera un minuto y vuelve a probar.";
 const NO_DISPONIBLE = "No podemos tomar pedidos ahora. Inténtalo más tarde.";
-const SIN_RESPUESTA =
-  "No sabemos si llegó tu pedido. Pulsa el botón otra vez: no se creará dos veces.";
+const SIN_RESPUESTA = "No sabemos si llegó tu pedido. Vuelve a intentarlo: no se creará dos veces.";
 
 export async function hacerPedido(
   _anterior: EstadoPedido,
