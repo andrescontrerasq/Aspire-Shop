@@ -8,7 +8,7 @@ La ADR 0006 decidió guardar en caché los datos y no el HTML, e invalidar con _
 
 ## Decisión
 
-- **El catálogo ya armado vive en la memoria del proceso** (`src/catalogo/memoria.ts`). Todas las páginas usan la misma copia.
+- **El catálogo ya armado vive en la memoria del proceso** (`src/catalogo/memoria.ts`). Next parte el servidor en paquetes: cada uno guarda su copia y comparten solo un contador de cambios.
 - **Se renueva** en la visita siguiente a un evento del ERP o a una foto nueva, y como máximo cada 60 segundos. Los comandos que corren aparte (reconciliación, `fotos:sincronizar`) no pueden avisar: sus cambios se ven en ese plazo.
 - **Si la base falla o tarda más de 1 segundo, se muestra la última copia** y se reintenta cada 5 segundos.
 - **Los listados y la búsqueda muestran 24 productos por página**, con `?pagina=`.
