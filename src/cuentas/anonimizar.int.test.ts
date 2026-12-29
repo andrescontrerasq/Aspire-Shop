@@ -32,6 +32,7 @@ async function crearCuentaCompleta(id: string, correo: string) {
     sql`insert into direcciones (cliente_id, destinatario, linea, distrito, provincia, departamento, telefono, predeterminada)
         values (${id}, 'Ana Pérez', 'Av. Arequipa 1234', 'Lince', 'Lima', 'Lima', '+51987654321', true)`,
   );
+  await db.execute(sql`insert into favoritos (cliente_id, codigo) values (${id}, 'EJ-ZAP-001')`);
   await db.execute(
     sql`insert into perfiles_cliente (cliente_id, tipo_documento, numero_documento) values (${id}, 'dni', '12345678')`,
   );
@@ -58,6 +59,7 @@ async function rastrosDe(id: string, correo: string) {
     acceso: await contar("cuentas_acceso", "cliente_id", id),
     consentimientos: await contar("consentimientos", "cliente_id", id),
     direcciones: await contar("direcciones", "cliente_id", id),
+    favoritos: await contar("favoritos", "cliente_id", id),
     perfil: await contar("perfiles_cliente", "cliente_id", id),
     verificaciones: await contar("verificaciones", "valor", id),
     limites: await contar("limites_auth", "clave", claveDeCorreo("ingreso", correo)),
@@ -70,6 +72,7 @@ const NADA = {
   acceso: 0,
   consentimientos: 0,
   direcciones: 0,
+  favoritos: 0,
   perfil: 0,
   verificaciones: 0,
   limites: 0,
@@ -80,6 +83,7 @@ const TODO = {
   acceso: 1,
   consentimientos: 1,
   direcciones: 1,
+  favoritos: 1,
   perfil: 1,
   verificaciones: 1,
   limites: 1,

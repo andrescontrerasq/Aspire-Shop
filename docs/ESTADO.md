@@ -53,6 +53,7 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 
 - Un corazón en cada tarjeta y en la ficha guarda el producto (no la talla ni el color); `/favoritos` los muestra, el más reciente primero, con el precio y la etiqueta actuales. Funciona sin JavaScript y sin cuenta. No toca el ERP.
 - Se guardan los códigos en una cookie `HttpOnly` (`src/favoritos/lista.ts`): hasta 50, por 6 meses desde el último cambio. Uno retirado del catálogo no se muestra y cede su lugar si la lista se llena; uno agotado sí, y lo dice.
+- Con sesión se guardan en la cuenta (tabla `favoritos`, migración `0016`) y se ven en cualquier equipo. Al ingresar, los del navegador pasan a la cuenta y salen de la cookie; lo que no entra (cuenta llena o producto retirado) se queda en el navegador. Se borran con la cuenta.
 - En celular, «Mi cuenta» y «Favoritos» van dentro del menú.
 
 ## W6: pago con el simulador (2026-12-25, **revisión manual**)

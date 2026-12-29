@@ -370,6 +370,24 @@ export const direcciones = pgTable(
   ],
 );
 
+// Productos favoritos de la cuenta: solo el código, sin precio ni talla. `orden` crece con cada alta y
+// da «el más reciente primero». Se borran en cascada con la cuenta.
+export const favoritos = pgTable(
+  "favoritos",
+  {
+    clienteId: uuid("cliente_id")
+      .notNull()
+      .references(() => clientesWeb.id, { onDelete: "cascade" }),
+    codigo: text("codigo").notNull(),
+    orden: bigint("orden", { mode: "bigint" }).notNull().generatedAlwaysAsIdentity(),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabla) => [
+    primaryKey({ columns: [tabla.clienteId, tabla.codigo] }),
+    check("favoritos_codigo_valido", sql`char_length(${tabla.codigo}) between 1 and 80`),
+  ],
+);
+
 // Documento de la cliente (DNI o RUC), que se pide al comprar o desde el perfil. No es único: el
 // DNI no es un secreto y una restricción permitiría reservarlo a nombre de otra persona. La
 // vinculación con las compras de tienda física exige verificar la identidad (W8).

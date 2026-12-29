@@ -1,4 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { sql } from "drizzle-orm";
+import { conBase, ingresarComo, sembrarCliente } from "./datos-cuentas";
 
 const FICHA = "/producto/EJ-ZAP-001";
 const corazon = (page: Page) =>
@@ -78,6 +80,75 @@ test.describe("favoritos sin JavaScript", () => {
   test("se guarda igual", async ({ page }) => {
     await page.goto(FICHA);
     await corazon(page).first().click();
+    await expect(corazon(page).first()).toHaveAttribute("aria-pressed", "true");
+    await page.goto("/favoritos");
+    await expect(page.getByText("1 producto guardado")).toBeVisible();
+  });
+});
+
+test.describe("favoritos con cuenta", () => {
+  test.beforeEach(async ({ page }) => {
+    const parte = () => Math.floor(Math.random() * 250);
+    await page
+      .context()
+      .setExtraHTTPHeaders({ "x-forwarded-for": `10.${parte()}.${parte()}.${1 + parte()}` });
+  });
+
+  test("al ingresar pasan a la cuenta, y al salir no quedan a la vista", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const cliente = await sembrarCliente("Rosa Favoritos");
+    await conBase((db) =>
+      db.execute(
+        sql`insert into favoritos (cliente_id, codigo) values (${cliente.id}, 'EJ-ZAP-001')`,
+      ),
+    );
+    // En el navegador hay uno repetido y otro nuevo.
+    await page.goto(FICHA);
+    await tocar(page, corazon(page).first());
+    await expect(corazon(page).first()).toHaveAttribute("aria-pressed", "true");
+    await page.goto("/productos");
+    await tocar(page, corazon(page).first());
+    await expect(corazon(page).first()).toHaveAttribute("aria-pressed", "true");
+
+    await ingresarComo(page, cliente);
+    await page
+      .locator("main")
+      .getByRole("link", { name: /^Favoritos/ })
+      .click();
+    await expect(page.getByText("2 productos guardados")).toBeVisible();
+    expect((await page.context().cookies()).some((c) => c.name === "favoritos")).toBe(false);
+
+    // Se ven en otro equipo, y quitar uno se refleja al momento.
+    const otro = await browser.newContext({ baseURL });
+    const equipo = await otro.newPage();
+    await ingresarComo(equipo, cliente);
+    await equipo.goto("/favoritos");
+    await expect(equipo.getByText("2 productos guardados")).toBeVisible();
+    await tocar(equipo, corazon(equipo).first());
+    await expect(equipo.getByText("1 producto guardado")).toBeVisible();
+    await otro.close();
+
+    await page.goto("/cuenta");
+    await page.getByRole("button", { name: "Cerrar sesión" }).click();
+    await page.waitForURL(/\/$/);
+    await page.goto("/favoritos");
+    await expect(page.getByText("Aún no guardas productos.")).toBeVisible();
+  });
+
+  test("en una cuenta llena de productos retirados, el nuevo entra", async ({ page }) => {
+    const cliente = await sembrarCliente("Rosa Llena");
+    await conBase((db) =>
+      db.execute(
+        sql`insert into favoritos (cliente_id, codigo)
+            select ${cliente.id}::uuid, 'RETIRADO-' || n from generate_series(1, 50) n`,
+      ),
+    );
+    await ingresarComo(page, cliente);
+    await page.goto(FICHA);
+    await tocar(page, corazon(page).first());
     await expect(corazon(page).first()).toHaveAttribute("aria-pressed", "true");
     await page.goto("/favoritos");
     await expect(page.getByText("1 producto guardado")).toBeVisible();

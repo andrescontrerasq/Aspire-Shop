@@ -77,6 +77,13 @@ test.describe("con la base caída @escritorio", () => {
     expect(await respuesta.json()).toEqual({ base: "falla", reconciliacion: "desconocida" });
   });
 
+  // «Aún no guardas productos» haría creer que se perdió la lista.
+  test("/favoritos muestra el error, no una lista vacía", async ({ page }) => {
+    await page.goto(`${URL_SIN_BASE}/favoritos`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText("Aún no guardas productos.")).toHaveCount(0);
+  });
+
   // La ficha no puede decir «no encontrado» (404): un buscador retiraría el producto.
   for (const ruta of ["/productos", "/producto/EJ-ZAP-001"]) {
     test(`${ruta} muestra el error propio, sin detalles`, async ({ page }) => {
