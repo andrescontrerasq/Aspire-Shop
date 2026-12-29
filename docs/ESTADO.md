@@ -113,6 +113,12 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 - **Monitoreo:** `/api/salud`, avisos de errores a Sentry (apagados hasta tener la cuenta) y registros del servidor sin datos de las consultas. Ver [`guias/monitoreo.md`](guias/monitoreo.md). Pendiente de Andrés: crear la cuenta de Sentry y elegir el vigilante externo.
 - **Prueba conjunta con el ERP real:** caja y web por las mismas unidades, y cada sistema apagado a mitad de una compra: nada se perdió ni se duplicó. Ver [`guias/prueba-conjunta.md`](guias/prueba-conjunta.md). Se repite en el VPS antes de publicar.
 
+## Despliegue (2026-12-29, **revisión manual**)
+
+- **Instalación:** `infra/` trae las imágenes, el Compose de producción (proyecto aparte, mismo VPS que el ERP) y tres usuarios de base: el de la tienda no puede cambiar ni borrar tablas. Ningún servicio publica puertos: se entra por el Caddy del ERP, con el bloque `infra/caddy/tienda.caddy`.
+- `bash infra/probar-despliegue.sh` lo levanta con claves al azar, lo comprueba y lo borra (también en la CI). **Nada se probó en un VPS real.**
+- Corregido: los comandos nocturnos guardaban las fotos en el disco aunque se configurara R2; `robots.txt` quedaba fijo al compilar; y HSTS obligaba a todos los subdominios.
+
 ## Pendientes de la maqueta
 
 - Número de WhatsApp (el botón es un marcador).

@@ -1,0 +1,23 @@
+# Solo para probar el Compose de producción en local y en la CI (infra/probar-despliegue.sh). Nunca
+# en el VPS. La red `caddy` la crea el script, como en el servidor la crea el Compose del ERP.
+services:
+  caddy:
+    image: caddy:2.11-alpine
+    environment:
+      TIENDA_HOST: tienda.localhost
+      TIENDA_VISITAS: 172.31.251.0/28
+    volumes:
+      - ./prueba/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/tienda.caddy:/etc/caddy/tienda.caddy:ro
+    networks:
+      caddy: { ipv4_address: 172.31.251.2 }
+    ports: ["127.0.0.1:${PUERTO_PRUEBA:-8444}:443"]
+
+  eventos:
+    image: aspire-tienda/herramientas:prueba
+    profiles: [tareas]
+    command: [node, --import, tsx, src/enviar-eventos.ts]
+    environment:
+      EVENTOS_SECRETO_ACTUAL: ${EVENTOS_SECRETO_ACTUAL:?}
+    volumes: ["./prueba/enviar-eventos.ts:/repo/src/enviar-eventos.ts:ro"]
+    networks: [caddy]

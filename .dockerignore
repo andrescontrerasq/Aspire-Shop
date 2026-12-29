@@ -1,0 +1,25 @@
+# Lo que nunca entra a una imagen: secretos, dependencias del equipo y builds locales.
+**/.env
+**/.env.*
+**/*.env
+**/*.pem
+**/*.key
+**/*.p12
+**/*.age
+**/*.dump
+**/node_modules
+**/.next
+**/coverage
+**/playwright-report
+**/test-results
+**/*.tsbuildinfo
+.git
+.github
+.claude
+.datos
+docs
+infra
+e2e
+e2e-*
+carga
+playwright*.config.ts

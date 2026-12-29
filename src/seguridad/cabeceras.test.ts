@@ -20,8 +20,8 @@ describe("cabecerasFijas", () => {
     expect(cabeceras["Referrer-Policy"]).toBe("strict-origin-when-cross-origin");
   });
 
-  it("exige HTTPS por dos años, subdominios incluidos", () => {
-    expect(cabeceras["Strict-Transport-Security"]).toBe("max-age=63072000; includeSubDomains");
+  it("exige HTTPS por un año, solo en su propio nombre", () => {
+    expect(cabeceras["Strict-Transport-Security"]).toBe("max-age=31536000");
   });
 
   it("niega cámara, micrófono y ubicación", () => {

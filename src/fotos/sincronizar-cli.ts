@@ -1,6 +1,6 @@
 import { leerEntorno } from "@/config/entorno";
 import { crearConexion } from "@/db/cliente";
-import { crearAlmacenDeCarpeta } from "./almacen";
+import { crearAlmacenDelEntorno } from "./almacen-del-entorno";
 import { descargarFoto } from "./cliente-fotos";
 import { sincronizarFotos } from "./sincronizar";
 
@@ -25,7 +25,7 @@ const { db, cerrar } = crearConexion(entorno.DATABASE_URL, { maxConexiones: 2 })
 try {
   const r = await sincronizarFotos({
     db,
-    almacen: crearAlmacenDeCarpeta(entorno.FOTOS_CARPETA ?? "./.datos/fotos"),
+    almacen: crearAlmacenDelEntorno(entorno),
     descargar: (fotoId) => descargarFoto({ url, token }, fotoId),
   });
   console.log(JSON.stringify({ fotos: "ok", ...r }));
