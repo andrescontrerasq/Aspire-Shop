@@ -1,0 +1,17 @@
+# Se copia a /etc/systemd/system/. Ver el resultado: journalctl -u aspire-tienda-reconciliar -n 30
+[Unit]
+Description=Reconciliación nocturna de la tienda con el ERP
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+# Hasta 6 intentos: el ERP avisa a las 06:00 si no corrió.
+StartLimitIntervalSec=2h
+StartLimitBurst=6
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/aspire-tienda
+ExecStart=/usr/bin/docker compose -f infra/docker-compose.prod.yml --env-file /etc/aspire-tienda/produccion.env run --rm -T reconciliar
+TimeoutStartSec=1h
+Restart=on-failure
+RestartSec=10min

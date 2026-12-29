@@ -1,3 +1,9 @@
 # Solo para infra/probar-despliegue.sh: el bloque de la tienda en un Caddy con las mismas opciones
 # que el del ERP. Los nombres *.localhost usan su certificado interno.
 import /etc/caddy/tienda.caddy
+
+# El ERP falso: en producción la tienda solo acepta su API por HTTPS.
+erp.prueba {
+	tls internal
+	reverse_proxy erp-falso:3200
+}
