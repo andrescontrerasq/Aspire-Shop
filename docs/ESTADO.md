@@ -26,7 +26,7 @@
 
 - Evento `cliente_anonimizado` del ERP (2026-12-16, **revisión manual**): cuando el ERP anonimiza a un titular (derecho de cancelación, `clientes.md` sección 14, CA-P5), la tienda borra su cuenta (`entidad_id` = id de la cuenta) con sus sesiones, acceso, consentimientos, direcciones, documento, enlaces de recuperación pendientes y contadores de intentos por correo (`src/cuentas/anonimizar.ts`). Idempotente; una cuenta que no existe se acepta igual. El registro de pedidos (`pedidos_web`) no guarda documento ni dirección y se borra junto con la cuenta.
 - Evento `pedido_anonimizado` del ERP (2026-12-29, **revisión manual**): el titular pide borrar sus datos de un pedido (`clientes.md` 14.8, C30) y la cuenta con la que se compró sigue viva. `pedidos_web` no guarda nombre, documento, correo, teléfono ni dirección; se borra la huella de la solicitud, que sale de esos datos (`src/pedidos/anonimizar.ts`). Idempotente; un pedido que no existe se acepta igual. **Se publica antes de que el ERP lo envíe.** No se tocan los datos que la dueña guardó en su cuenta ni los reclamos.
-- Contrato copiado del ERP (`27c18be`, en paridad): pedido, cancelación, envío, pago, «Mis compras», ubigeos y locales de recojo.
+- Contrato copiado del ERP (`15c0349`, en paridad): pedido, cancelación, envío, pago, «Mis compras», ubigeos y locales de recojo.
 - Carrito con ERP (**revisión manual**): cliente de `POST /v1/disponibilidad` y `POST /v1/envio/cotizacion`, cupón (cookie, límite por IP, montos solo del ERP) y envío o recojo con plazo y total estimado. Sin tarifas guardadas aquí. El cupón se probó contra el ERP real el 2026-12-27 (abajo).
 
 ## W5: pedido y reserva (2026-12-25, **revisión manual**)
@@ -69,6 +69,7 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 - `/checkout` paga el pedido reservado y `/checkout/pedido/<número>` muestra el resultado. Con un pago en proceso no se puede cancelar, volver a pagar ni abrir otro pedido (hasta 30 minutos).
 - El pago simulado solo aparece fuera de producción y con la llave pública del simulador del ERP (`PASARELA=simulador`).
 - e2e del pago aparte (`pnpm test:e2e:pago`): `next dev` contra un ERP falso, porque el build de producción rechaza un ERP por http.
+- **Cobro «a revisar» (2026-12-29; `pago-web.md` del ERP, sección 12):** la página del pedido muestra lo que dice el ERP (en proceso, en revisión, devuelto o atendido) y ya no lo deduce por el tiempo. Si la clienta pagó y cerró la página, al volver a `/checkout` ve ese estado y no el botón de pagar. Con el dinero devuelto y la reserva vigente puede pagar de nuevo. **Se publica antes que la API del ERP** que manda el campo `pago` (migración 0062). Falta probarlo contra el ERP real.
 - Probado también contra una copia desechable del ERP real (API, worker y base): rechazado y luego aprobado, cobro doble en dos pestañas (el ERP pide la devolución), reserva vencida, y pago tardío con y sin stock.
 - **Falta para encender el pedido:** formulario real de Izipay (credenciales de prueba, su script y los permisos de la CSP), texto de `/privacidad` sobre pedidos y pagos, y los ubigeos de provincia en el ERP.
 

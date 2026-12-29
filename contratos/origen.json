@@ -1,7 +1,7 @@
 {
   "origen": "Aspire-ERP/packages/contratos/src",
-  "commitErp": "27c18be75eee1f5a5558507c3524c3e930648e05",
-  "copiadoEn": "2026-12-29T22:51:20.442Z",
+  "commitErp": "15c0349ea53531bd80ead66f157ed9163916589a",
+  "copiadoEn": "2026-12-29T23:06:36.858Z",
   "archivos": {
     "api.test.ts": "f9e13e96b0e0430397b98f8759b91a9a184af3d3849f62f7940331f0fac97ea9",
     "api.ts": "2366ab3ce993467ac874636d6a1d7d57f3d1141e26972d892fef439dbdad9c15",

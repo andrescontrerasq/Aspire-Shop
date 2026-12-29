@@ -128,7 +128,7 @@ test("vence con el pago abierto y sin respuesta: no dice que no pagó y avisa an
   await page.goto("/checkout");
   await boton(page, "Pagar").click();
   await expect(boton(page, "Simular pago aprobado")).toBeVisible();
-  // Cerró la página: solo la pasarela le avisó al ERP, que dejó el cobro «a revisar».
+  // Cerró la página y el ERP todavía no sabe de ningún cobro.
   await cambiarPedido(numero, { estado: "vencido" });
   await pasarMinutos(numero, 26);
   await page.goto("/checkout");
@@ -156,7 +156,7 @@ test("pago tardío en revisión: lo dice y no esconde el segundo pedido", async 
 
   await boton(page, "Simular pago aprobado").click();
   await expect(titulo(page, "Estamos procesando tu pago")).toBeVisible();
-  await pasarMinutos(primero, 2);
+  await cambiarPedido(primero, { estado: "vencido", pago: "en_revision" });
   await page.reload();
   await expect(titulo(page, "Tu pago está en revisión")).toBeVisible();
 
@@ -164,6 +164,50 @@ test("pago tardío en revisión: lo dice y no esconde el segundo pedido", async 
   await otra.goto("/checkout");
   await expect(otra.getByText(`Pedido ${segundo} reservado`)).toBeVisible();
   await expect(otra.getByRole("link", { name: `Ver el pedido ${primero}` })).toBeVisible();
+});
+
+test("cerró la página tras pagar: al volver ve la revisión y luego la devolución", async ({
+  page,
+  cliente,
+}) => {
+  const numero = await sembrarPedido(cliente.id);
+  await page.goto("/checkout");
+  await boton(page, "Pagar").click();
+  await expect(boton(page, "Simular pago aprobado")).toBeVisible();
+  // Solo la pasarela le avisó al ERP, que dejó el cobro «a revisar».
+  await cambiarPedido(numero, { pago: "en_revision" });
+  await page.goto("/checkout");
+  await expect(page).toHaveURL(new RegExp(`/checkout/pedido/${numero}$`));
+  await expect(titulo(page, "Tu pago está en revisión")).toBeVisible();
+  await expect(page.getByText("te avisaremos por correo")).toBeVisible();
+
+  await cambiarPedido(numero, { pago: "devuelto" });
+  await page.reload();
+  await expect(titulo(page, "Te devolvimos el dinero")).toBeVisible();
+  await expect(page.getByText("hasta 15 días")).toBeVisible();
+  await page.getByRole("link", { name: "Ir a pagar" }).click();
+  await pagar(page, "aprobado");
+  await expect(titulo(page, "Pago confirmado")).toBeVisible();
+  await expect(page.getByText("También devolvimos otro pago")).toBeVisible();
+});
+
+test("RV-02: con un cobro que la tienda no conoce, «Pagar» no abre otro pago", async ({
+  page,
+  cliente,
+}) => {
+  const numero = await sembrarPedido(cliente.id);
+  await page.goto("/checkout");
+  await cambiarPedido(numero, { pago: "en_revision" });
+  await boton(page, "Pagar").click();
+  await expect(titulo(page, "Tu pago está en revisión")).toBeVisible();
+  expect(await contarEnErp(numero)).toEqual({ cobros: 0, formularios: 0 });
+});
+
+test("el pago se atendió de otra forma: lo dice y no ofrece pagar", async ({ page, cliente }) => {
+  const numero = await sembrarPedido(cliente.id, { estado: "vencido", pago: "atendido" });
+  await page.goto(`/checkout/pedido/${numero}`);
+  await expect(titulo(page, "Tu pago ya fue atendido")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ir a pagar" })).toHaveCount(0);
 });
 
 test("pago tardío sin stock: el ERP cancela", async ({ page, cliente }) => {
