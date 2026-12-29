@@ -217,7 +217,7 @@ describe("canje y pago a la vez", () => {
     const erp = erpFalso();
     await confirmar(erp);
     const caido = { ...erp, pedirFormularioPago: corte };
-    await expect(pedirFormularioDePago(ctx(caido as unknown as Erp))).resolves.toEqual({
+    await expect(pedirFormularioDePago(ctx(caido))).resolves.toEqual({
       estado: "sin_respuesta",
     });
     const antes = erp.llamadas.length;
