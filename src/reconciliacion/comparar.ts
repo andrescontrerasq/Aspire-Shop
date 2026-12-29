@@ -11,7 +11,7 @@ export const TIPOS_INFORMADOS = ["producto", "precio", "disponibilidad", "tarifa
 export type Diferencias = Record<TipoEntidad, number>;
 
 export function sinDiferencias(): Diferencias {
-  // `cliente_anonimizado` y `pedido_anonimizado` no viajan en la instantánea: quedan siempre en 0.
+  // La instantánea también trae los avisos de anonimización ya enviados: si uno se perdió, se aplica.
   return {
     categoria: 0,
     marca: 0,

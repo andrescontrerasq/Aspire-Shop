@@ -6,6 +6,7 @@ import { aplicarEvento } from "@/catalogo/aplicar";
 import { crearConexion } from "@/db/cliente";
 import { procesarEvento } from "@/eventos/procesar";
 import { ErrorErp, type EstadoPedidoErp } from "@/reconciliacion/cliente-erp";
+import { reconciliar } from "@/reconciliacion/reconciliar";
 import { enviarPedido, type DatosPedido } from "./enviar";
 import { consultarPedidoWeb } from "./pago";
 import { pagoPorAclarar, pedidoVigente } from "./registro";
@@ -174,6 +175,18 @@ describe("evento pedido_anonimizado", () => {
     const antes = await pedido(id);
     expect(await recibir(anonimizado(randomUUID()))).toBe("procesado");
     expect(await pedido(id)).toEqual(antes);
+  });
+
+  it("si el aviso se perdió, la reconciliación nocturna borra igual", async () => {
+    const id = await pedidoCerrado(HIJA, "PW-000001");
+    const evento = anonimizado(id);
+    const { diferencias } = await reconciliar(db, {
+      pagina: () => Promise.resolve({ items: [evento], siguiente: null }),
+      informar: () => Promise.resolve({ id: randomUUID(), estado: "registrado" }),
+    });
+    expect(diferencias.pedido_anonimizado).toBe(1);
+    expect((await pedido(id)).huella_solicitud).toBeNull();
+    expect(await recibir(evento)).toBe("repetido");
   });
 
   it("no escribe nada en los logs", async () => {
