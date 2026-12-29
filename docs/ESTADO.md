@@ -118,6 +118,7 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 - **Instalación:** `infra/` trae las imágenes, el Compose de producción (proyecto aparte, mismo VPS que el ERP) y tres usuarios de base: el de la tienda no puede cambiar ni borrar tablas. Ningún servicio publica puertos: se entra por el Caddy del ERP, con el bloque `infra/caddy/tienda.caddy`.
 - `bash infra/probar-despliegue.sh` lo levanta con claves al azar, lo comprueba y lo borra (también en la CI). **Nada se probó en un VPS real.**
 - **Respaldo:** cada 6 horas, cifrado, a un bucket con bloqueo de 35 días. La prueba restaura en una base limpia y compara: idéntica. La reconciliación corre a las 03:00 con un timer.
+- **Guía:** [`guias/despliegue.md`](guias/despliegue.md) y [ADR 0010](adr/0010-despliegue-y-respaldos.md). Falta que el ERP agregue el sitio a su Caddy ([pendientes](pendientes-erp.md)).
 - Corregido: los comandos nocturnos guardaban las fotos en el disco aunque se configurara R2; `robots.txt` quedaba fijo al compilar; y HSTS obligaba a todos los subdominios.
 
 ## Pendientes de la maqueta

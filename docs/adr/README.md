@@ -18,5 +18,6 @@ Una ADR por decisión técnica que no se deduce del código y que costaría reha
 | [0007](0007-sesion-y-cuentas-de-clientes.md)     | Sesión y cuentas de clientes (W4): Better Auth, datos mínimos y correo con interfaz | Aceptada |
 | [0008](0008-fotos-de-producto-almacenamiento.md) | Fotos de producto: descarga del ERP y almacenamiento detrás de una interfaz         | Aceptada |
 | [0009](0009-catalogo-en-memoria.md)              | Catálogo en la memoria del servidor, con la última copia si la base falla           | Aceptada |
+| [0010](0010-despliegue-y-respaldos.md)           | Despliegue en el VPS del ERP y respaldos cada 6 horas, por 35 días                  | Aceptada |
 
 Referencias del ERP (la 0019 está **Aceptada**; ver `0003`): `../Aspire-ERP/docs/adr/0019-tienda-virtual-independiente.md`.
