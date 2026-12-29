@@ -130,7 +130,10 @@ export async function prepararIntento(
   });
 }
 
-/** El ERP tiene el pedido. Repetirlo no cambia nada. */
+/**
+ * El ERP tiene el pedido. Repetirlo no cambia nada. `localRecojoId` solo cuando el ERP confirmó esta
+ * misma solicitud: si dijo que ya existía uno, pudo crearse con otra entrega.
+ */
 export async function registrarCreado(
   db: BaseDeDatos,
   clienteId: string,
@@ -138,6 +141,7 @@ export async function registrarCreado(
   numero: string,
   venceEn: Date | null,
   ahora: Date,
+  localRecojoId: string | null = null,
 ): Promise<void> {
   await db
     .update(pedidosWeb)
@@ -146,6 +150,7 @@ export async function registrarCreado(
       numero,
       venceEn: venceEn ?? new Date(ahora.getTime() + RESERVA_MS),
       huellaSolicitud: null,
+      localRecojoId,
       actualizadoEn: ahora,
     })
     .where(
@@ -280,12 +285,18 @@ export async function pedidoPropio(
   db: BaseDeDatos,
   clienteId: string,
   numero: string,
-): Promise<{ estado: string; pagoEnviadoEn: Date | null; pagoAbiertoEn: Date | null } | null> {
+): Promise<{
+  estado: string;
+  pagoEnviadoEn: Date | null;
+  pagoAbiertoEn: Date | null;
+  localRecojoId: string | null;
+} | null> {
   const [fila] = await db
     .select({
       estado: pedidosWeb.estado,
       pagoEnviadoEn: pedidosWeb.pagoEnviadoEn,
       pagoAbiertoEn: pedidosWeb.pagoAbiertoEn,
+      localRecojoId: pedidosWeb.localRecojoId,
     })
     .from(pedidosWeb)
     .where(and(eq(pedidosWeb.clienteId, clienteId), eq(pedidosWeb.numero, numero)));

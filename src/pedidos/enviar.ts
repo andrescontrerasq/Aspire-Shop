@@ -70,7 +70,16 @@ export async function enviarPedido({
 
   if (resultado.ok) {
     const { pedido_id, vence_en } = resultado.datos;
-    await registrarCreado(db, clienteId, pedidoTiendaId, pedido_id, new Date(vence_en), ahora);
+    const { entrega } = datos;
+    await registrarCreado(
+      db,
+      clienteId,
+      pedidoTiendaId,
+      pedido_id,
+      new Date(vence_en),
+      ahora,
+      entrega.tipo === "recojo" ? entrega.local_id : null,
+    );
     return { estado: "creado", pedido: resultado.datos };
   }
   const { error } = resultado;

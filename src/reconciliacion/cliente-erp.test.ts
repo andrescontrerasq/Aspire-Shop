@@ -230,6 +230,28 @@ describe("cotizarEnvio", () => {
 
 const CLAVE = "0b8d6e5f-4a3b-4c9e-8f4a-3e1c6f4b5a7d";
 
+describe("localesDeRecojo", () => {
+  const local = {
+    id: "0197a1b2-c3d4-7e5f-8a6b-1c2d3e4f5a6b",
+    nombre: "Tienda de prueba",
+    direccion: "Av. de Prueba 123",
+    ubigeo: "150122",
+    horario: null,
+  };
+
+  it("trae las tiendas en el orden del ERP", async () => {
+    const { c, llamadas } = cliente([json({ locales: [local] })]);
+    await expect(c.localesDeRecojo()).resolves.toEqual([local]);
+    expect(llamadas[0]?.url).toBe("http://localhost:3200/v1/locales");
+    expect(llamadas[0]?.init.method).toBe("GET");
+  });
+
+  it("rechaza una respuesta con campos de más", async () => {
+    const { c } = cliente([json({ locales: [{ ...local, stock: 3 }] })]);
+    await expect(c.localesDeRecojo()).rejects.toBeInstanceOf(ErrorErp);
+  });
+});
+
 describe("crearPedido", () => {
   const solicitud: SolicitudPedido = {
     pedido_tienda_id: "7a1c6f4b-5a7d-4c9e-8f4a-0b8d6e5f4a3b",
@@ -310,6 +332,7 @@ describe("crearPedido", () => {
     [422, { error: "envio_sin_cobertura", mensaje: "Sin envíos ahí" }],
     [422, { error: "sku_no_disponible", mensaje: "Ya no está disponible" }],
     [422, { error: "clave_reutilizada", mensaje: "x" }],
+    [422, { error: "solicitud_invalida", mensaje: "Ese local no admite recojo." }],
   ])("un %i de negocio es un resultado y no se reintenta: %o", async (estado, error) => {
     const { c, llamadas } = cliente([json(error, estado)]);
     await expect(c.crearPedido(solicitud, CLAVE)).resolves.toEqual({ ok: false, error });

@@ -10,7 +10,7 @@ import {
   type SolicitudPedido,
 } from "@/reconciliacion/cliente-erp";
 import { cancelarPedidoWeb, enviarPedido, type DatosPedido } from "./enviar";
-import { pedidoVigente } from "./registro";
+import { pedidoPropio, pedidoVigente } from "./registro";
 
 // Integración contra PostgreSQL real (ADR 0001): `pnpm db:up` y `pnpm db:migrate` antes.
 // Registro del pedido web (pedido-web.md, reglas 6, 8 y 9). El ERP es un doble.
@@ -104,6 +104,54 @@ beforeEach(async () => {
 });
 afterAll(async () => {
   await cerrar();
+});
+
+const TIENDA = "0197a1b2-c3d4-7e5f-8a6b-1c2d3e4f5a6b";
+const RECOJO: DatosPedido = { ...DATOS, entrega: { tipo: "recojo", local_id: TIENDA } };
+const NO_ADMITE: ErrorDeNegocio = {
+  error: "solicitud_invalida",
+  mensaje: "Ese local no admite recojo.",
+};
+
+describe("enviarPedido con recojo", () => {
+  const tiendaDe = async () => (await pedidoPropio(db, ANA, "PW-000001"))?.localRecojoId;
+
+  it("RT-11: guarda la tienda que el ERP confirmó, también tras un reintento", async () => {
+    const e = erp("sin_respuesta", creado());
+    await enviar(e.cliente, { datos: RECOJO });
+    await enviar(e.cliente, { datos: RECOJO, ahora: enMinutos(1) });
+    expect(e.envios[1]).toEqual(e.envios[0]);
+    expect(e.envios[0]!.solicitud.entrega).toEqual({ tipo: "recojo", local_id: TIENDA });
+    expect(await tiendaDe()).toBe(TIENDA);
+    expect(await filas()).toHaveLength(1);
+  });
+
+  it("un despacho no guarda tienda", async () => {
+    await enviar(erp(creado()).cliente);
+    expect(await tiendaDe()).toBeNull();
+  });
+
+  it("si el pedido ya existía con otra entrega, no afirma en qué tienda está", async () => {
+    const existe: ErrorDeNegocio = {
+      error: "pedido_ya_existe",
+      mensaje: "Ese pedido ya existe.",
+      detalle: { pedido_id: "PW-000001" },
+    };
+    const e = erp("sin_respuesta", existe);
+    await enviar(e.cliente);
+    await enviar(e.cliente, { datos: RECOJO, ahora: enMinutos(1) });
+    expect(await tiendaDe()).toBeNull();
+  });
+
+  it("RT-08: tienda desactivada: rechazado, y con otra entrega va otra clave", async () => {
+    const e = erp(NO_ADMITE, creado());
+    await expect(enviar(e.cliente, { datos: RECOJO })).resolves.toEqual({
+      estado: "rechazado",
+      error: NO_ADMITE,
+    });
+    await expect(enviar(e.cliente)).resolves.toMatchObject({ estado: "creado" });
+    expect(e.envios[1]!.clave).not.toBe(e.envios[0]!.clave);
+  });
 });
 
 describe("enviarPedido", () => {
