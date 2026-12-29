@@ -1,0 +1,1 @@
+ALTER TABLE "pedidos_web" ADD COLUMN "local_recojo_id" uuid;

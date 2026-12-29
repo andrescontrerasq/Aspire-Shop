@@ -15,6 +15,7 @@ import {
   respuestaEstadoPedido,
   respuestaFormularioPago,
   respuestaInscripcionPuntos,
+  respuestaLocales,
   respuestaPedidoCreado,
   respuestaPuntosCliente,
   respuestaQuitarCanjePuntos,
@@ -47,6 +48,7 @@ export type SolicitudCotizacionEnvio = z.input<typeof solicitudCotizacionEnvio>;
 export type RespuestaCotizacionEnvio = z.infer<typeof respuestaCotizacionEnvio>;
 export type SolicitudPedido = z.input<typeof solicitudPedido>;
 export type RespuestaPedidoCreado = z.infer<typeof respuestaPedidoCreado>;
+export type LocalDeRecojo = z.infer<typeof respuestaLocales>["locales"][number];
 export type MotivoCancelacion = z.infer<typeof solicitudCancelacion>["motivo"];
 export type RespuestaCancelacion = z.infer<typeof respuestaCancelacion>;
 export type FormularioPago = z.infer<typeof respuestaFormularioPago>;
@@ -120,6 +122,8 @@ export type ClienteCheckout = {
   cotizarEnvio: (
     solicitud: SolicitudCotizacionEnvio,
   ) => Promise<ResultadoApi<RespuestaCotizacionEnvio>>;
+  /** `GET /v1/locales`: las tiendas activas donde se recoge, en el orden del ERP. */
+  localesDeRecojo: () => Promise<LocalDeRecojo[]>;
   /**
    * `POST /v1/pedidos`: crea el pedido y reserva el stock. Los reintentos ante fallas repiten la
    * misma clave, así el ERP no duplica; si la clienta confirma montos nuevos, va otra clave.
@@ -199,11 +203,16 @@ const ESPERA_MAXIMA_429_MS = 60_000;
 
 const dormir = (ms: number) => new Promise<void>((listo) => setTimeout(listo, ms));
 
-async function leerErrorDeNegocio(respuesta: Response): Promise<ErrorDeNegocio | null> {
+async function leerErrorDeNegocio(
+  respuesta: Response,
+  formatoEsNegocio: boolean,
+): Promise<ErrorDeNegocio | null> {
   try {
     const analizado = errorApi.safeParse(await respuesta.json());
-    if (!analizado.success || ERRORES_TECNICOS.has(analizado.data.error)) return null;
-    return analizado.data;
+    if (!analizado.success) return null;
+    const { error } = analizado.data;
+    if (formatoEsNegocio && error === "solicitud_invalida") return analizado.data;
+    return ERRORES_TECNICOS.has(error) ? null : analizado.data;
   } catch {
     return null;
   }
@@ -226,10 +235,12 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
       metodo = "POST",
       cabeceras = {},
       intentosMaximos,
+      formatoEsNegocio,
     }: {
       metodo?: "POST" | "DELETE";
       cabeceras?: Record<string, string>;
       intentosMaximos?: number;
+      formatoEsNegocio?: boolean;
     } = {},
   ): Promise<ResultadoApi<T>> {
     let respuesta: unknown;
@@ -241,7 +252,7 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
           headers: { ...cabeceras, "content-type": "application/json" },
           body: JSON.stringify(cuerpo),
         },
-        { leerNegocio: true, intentosMaximos },
+        { leerNegocio: true, intentosMaximos, formatoEsNegocio },
       );
     } catch (error) {
       if (error instanceof ErrorErp && error.negocio) return { ok: false, error: error.negocio };
@@ -260,7 +271,8 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
     {
       leerNegocio = false,
       intentosMaximos = intentos,
-    }: { leerNegocio?: boolean; intentosMaximos?: number } = {},
+      formatoEsNegocio = false,
+    }: { leerNegocio?: boolean; intentosMaximos?: number; formatoEsNegocio?: boolean } = {},
   ): Promise<unknown> {
     for (let intento = 1; ; intento++) {
       let respuesta: Response;
@@ -291,7 +303,7 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
 
       const reintentable = respuesta.status === 429 || respuesta.status >= 500;
       if (leerNegocio && respuesta.status >= 400 && respuesta.status < 500 && !reintentable) {
-        const negocio = await leerErrorDeNegocio(respuesta);
+        const negocio = await leerErrorDeNegocio(respuesta, formatoEsNegocio);
         if (negocio) {
           throw new ErrorErp(
             `El ERP respondió ${respuesta.status}.`,
@@ -356,12 +368,26 @@ export function crearClienteErp(opciones: OpcionesCliente): ClienteErp {
       );
     },
 
+    async localesDeRecojo() {
+      const cuerpo = await solicitar("/v1/locales", { method: "GET" });
+      const respuesta = respuestaLocales.safeParse(cuerpo);
+      if (!respuesta.success) {
+        throw new ErrorErp("Los locales del ERP no cumplen el contrato.", 200, false);
+      }
+      return respuesta.data.locales;
+    },
+
     async crearPedido(solicitud, claveIdempotencia) {
       return solicitarNegocio(
         "/v1/pedidos",
         solicitudPedido.parse(solicitud),
         respuestaPedidoCreado,
-        { cabeceras: { "idempotency-key": Uuid.parse(claveIdempotencia) } },
+        {
+          cabeceras: { "idempotency-key": Uuid.parse(claveIdempotencia) },
+          // El ERP dice con certeza que no lo creó (una tienda desactivada responde así): tratarlo
+          // como falla pediría repetir para siempre la misma solicitud.
+          formatoEsNegocio: true,
+        },
       );
     },
 

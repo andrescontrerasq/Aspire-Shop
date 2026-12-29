@@ -98,7 +98,7 @@ async function Contenido({ direccionPedida }: { direccionPedida: string | undefi
           erp,
           lineas: carrito.lineas.map((l) => ({ skuId: l.sku.id, cantidad: l.cantidad })),
           cupon,
-          ubigeo: elegida.ubigeo!,
+          entrega: { tipo: "despacho", ubigeo: elegida.ubigeo! },
         })
       : ({
           estado: "no_disponible",
@@ -135,7 +135,7 @@ async function Contenido({ direccionPedida }: { direccionPedida: string | undefi
               totalTexto: cotizacion.total.formatearSoles(),
               plazo: cotizacion.plazo,
             }
-          : cotizacion
+          : { estado: "no_disponible", mensaje: cotizacion.mensaje }
       }
       nombreInicial={perfil?.nombre ?? cliente.nombre}
       documento={perfil?.documento ?? null}

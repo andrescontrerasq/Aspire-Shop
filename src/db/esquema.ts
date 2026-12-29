@@ -419,6 +419,8 @@ export const pedidosWeb = pgTable(
     numero: text("numero").unique(),
     estado: text("estado").notNull().default("por_enviar"),
     venceEn: timestamp("vence_en", { withTimezone: true }),
+    // La tienda donde se recoge, solo si el ERP confirmó este pedido. Nulo: despacho, o no se sabe.
+    localRecojoId: uuid("local_recojo_id"),
     // Cuándo el ERP recibió un pago aprobado que aún confirma. Nada más del pago se guarda aquí.
     pagoEnviadoEn: timestamp("pago_enviado_en", { withTimezone: true }),
     // Canje de puntos. Desde que se abre un pago, el monto del formulario ya no puede cambiar.
