@@ -6,6 +6,8 @@ import { catalogoActual } from "@/catalogo/actual";
 import { relacionados } from "@/catalogo/secciones";
 import { FichaProducto } from "@/componentes/catalogo/FichaProducto";
 import { MarcoPagina } from "@/componentes/MarcoPagina";
+import { entorno } from "@/config/servidor";
+import { datosDeProducto, jsonParaScript, metadatosDeFicha } from "@/seo/ficha";
 
 // Ficha desde la copia local del catálogo que llega por eventos del ERP. Los parámetros de la URL
 // se validan (regla 6).
@@ -26,22 +28,25 @@ async function productoDe(codigoCrudo: string) {
   return buscarProducto(await catalogoActual(), codigo);
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const producto = await productoDe((await params).codigo);
   if (!producto) return { title: "Producto no encontrado" };
-  return {
-    title: producto.nombre,
-    description: producto.descripcion.slice(0, 160),
-    alternates: { canonical: `/producto/${encodeURIComponent(producto.codigo)}` },
-  };
+  return metadatosDeFicha(producto, leerSeleccion(await searchParams));
 }
 
 export default async function PaginaProducto({ params, searchParams }: Props) {
   const producto = await productoDe((await params).codigo);
   if (!producto) notFound();
   const { productos } = await catalogoActual();
+  const datos = datosDeProducto(entorno.SITE_URL, producto);
   return (
     <MarcoPagina>
+      {datos ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonParaScript(datos) }}
+        />
+      ) : null}
       <FichaProducto
         producto={producto}
         seleccion={leerSeleccion(await searchParams)}

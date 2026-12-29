@@ -21,14 +21,7 @@ En el `.env`: `ERP_API_URL` (https; http solo hacia `localhost` fuera de producc
 
 ## Cuándo corre
 
-Todos los días a las **03:00 de Lima** (08:00 UTC; Perú no tiene horario de verano). En el VPS, una línea de cron del usuario que corre la tienda:
-
-```
-CRON_TZ=America/Lima
-0 3 * * * cd /ruta/a/aspire-shop && pnpm reconciliar >> /var/log/aspire-shop/reconciliacion.log 2>&1
-```
-
-(o `0 8 * * *` si el cron del servidor está en UTC y no acepta `CRON_TZ`). Se define al desplegar la tienda.
+Todos los días a las **03:00 de Lima** (08:00 UTC; Perú no tiene horario de verano). En el VPS la lanza un timer (`infra/systemd/aspire-tienda-reconciliar.timer`), con hasta 6 intentos si falla. Ver [despliegue](despliegue.md).
 
 ## Si falla
 

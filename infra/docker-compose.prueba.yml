@@ -1,0 +1,66 @@
+# Solo para probar el Compose de producción en local y en la CI (infra/probar-despliegue.sh). Nunca
+# en el VPS. La red `caddy` la crea el script, como en el servidor la crea el Compose del ERP.
+services:
+  caddy:
+    image: caddy:2.11-alpine
+    environment:
+      TIENDA_HOST: tienda.localhost
+      TIENDA_VISITAS: 172.31.251.0/28
+    volumes:
+      - ./prueba/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/tienda.caddy:/etc/caddy/tienda.caddy:ro
+    networks:
+      caddy: { ipv4_address: 172.31.251.2, aliases: [erp.prueba] }
+    ports: ["127.0.0.1:${PUERTO_PRUEBA:-8444}:443"]
+
+  eventos:
+    image: aspire-tienda/herramientas:prueba
+    profiles: [tareas]
+    command: [node, --import, tsx, src/enviar-eventos.ts]
+    environment:
+      EVENTOS_SECRETO_ACTUAL: ${EVENTOS_SECRETO_ACTUAL:?}
+    volumes: ["./prueba/enviar-eventos.ts:/repo/src/enviar-eventos.ts:ro"]
+    networks: [caddy]
+
+  erp-falso:
+    image: aspire-tienda/herramientas:prueba
+    profiles: [erp]
+    command: [node, --import, tsx, src/erp-falso.ts]
+    environment: { ERP_API_TOKEN: "${ERP_API_TOKEN:?}" }
+    volumes: ["./prueba/erp-falso.ts:/repo/src/erp-falso.ts:ro"]
+    networks: [caddy]
+  reconciliar:
+    # El certificado de prueba lo firma el propio Caddy.
+    environment: { NODE_EXTRA_CA_CERTS: /ca.crt }
+    volumes: ["${CA_PRUEBA:?}:/ca.crt:ro"]
+
+  # Respaldo: un S3 local con la llave de la prueba (`s3`) detrás del simulador del bloqueo (`r2`).
+  s3:
+    image: aspire-tienda/respaldo:prueba
+    profiles: [respaldo]
+    user: root
+    environment: { LLAVE: "${RESPALDO_LLAVE_ID},${RESPALDO_LLAVE_SECRETA}" }
+    command:
+      - sh
+      - -c
+      - mkdir -p /almacen/aspire-tienda-respaldos && exec rclone serve s3 /almacen --addr :9000 --auth-key "$$LLAVE"
+    volumes: [almacen-prueba:/almacen]
+    networks: [salida]
+  r2:
+    image: aspire-tienda/herramientas:prueba
+    profiles: [respaldo]
+    command: [node, /simulador-r2.mjs]
+    volumes:
+      - ./prueba/simulador-r2.mjs:/simulador-r2.mjs:ro
+      - almacen-prueba:/almacen:ro
+    networks: [salida]
+    depends_on: [s3]
+  # Hace de máquina nueva: otro PostgreSQL, sin nada.
+  postgres-limpio:
+    extends: { file: docker-compose.prod.yml, service: postgres }
+    profiles: [respaldo]
+    volumes: !override [limpio-prueba:/var/lib/postgresql]
+
+volumes:
+  almacen-prueba:
+  limpio-prueba:

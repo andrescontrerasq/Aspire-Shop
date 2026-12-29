@@ -59,3 +59,14 @@ jobs:
           name: reporte-playwright
           path: playwright-report/
           retention-days: 7
+
+  despliegue:
+    # Las imágenes de producción construyen y el Compose del VPS levanta con claves al azar. No
+    # publica imágenes ni despliega nada.
+    name: Instalación de prueba
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir, levantar y comprobar
+        run: bash infra/probar-despliegue.sh

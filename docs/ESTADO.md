@@ -56,6 +56,12 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 - Con sesión se guardan en la cuenta (tabla `favoritos`, migración `0016`) y se ven en cualquier equipo. Al ingresar, los del navegador pasan a la cuenta y salen de la cookie; lo que no entra (cuenta llena o producto retirado) se queda en el navegador. Se borran con la cuenta.
 - En celular, «Mi cuenta» y «Favoritos» van dentro del menú.
 
+## Fichas al compartir (2026-12-29)
+
+- Al enviar una ficha por WhatsApp o redes salen el nombre, la descripción y la foto del color del enlace; sin foto, el logo. No lleva el precio: la vista previa se queda guardada en el chat y podría quedar desactualizada (`src/seo/ficha.ts`).
+- Para Google, la ficha declara cada talla y color con su precio y disponibilidad. Sin precio del ERP no se declara nada.
+- Al publicar: probar un enlace real en WhatsApp y una ficha en la prueba de resultados enriquecidos de Google.
+
 ## W6: pago con el simulador (2026-12-25, **revisión manual**)
 
 - El ERP fija el monto, verifica la firma, recibe el aviso de la pasarela y confirma el pago (`pago-web.md` del ERP). La tienda pide el formulario, reenvía la respuesta firmada y muestra el estado: **no recibe webhooks ni guarda datos del pago**, solo cuándo se envió (`pago_enviado_en`).
@@ -107,6 +113,14 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 - **Carga:** catálogo en memoria ([ADR 0009](adr/0009-catalogo-en-memoria.md)), listados y búsqueda de 24 por página, y topes de consultas al ERP iguales a los suyos. 40 visitas a la vez con 300 productos: 95 % en 0.94 s (local). Pendiente para publicar: repetir en el VPS.
 - **Monitoreo:** `/api/salud`, avisos de errores a Sentry (apagados hasta tener la cuenta) y registros del servidor sin datos de las consultas. Ver [`guias/monitoreo.md`](guias/monitoreo.md). Pendiente de Andrés: crear la cuenta de Sentry y elegir el vigilante externo.
 - **Prueba conjunta con el ERP real:** caja y web por las mismas unidades, y cada sistema apagado a mitad de una compra: nada se perdió ni se duplicó. Ver [`guias/prueba-conjunta.md`](guias/prueba-conjunta.md). Se repite en el VPS antes de publicar.
+
+## Despliegue (2026-12-29, **revisión manual**)
+
+- **Instalación:** `infra/` trae las imágenes, el Compose de producción (proyecto aparte, mismo VPS que el ERP) y tres usuarios de base: el de la tienda no puede cambiar ni borrar tablas. Ningún servicio publica puertos: se entra por el Caddy del ERP, con el bloque `infra/caddy/tienda.caddy`.
+- `bash infra/probar-despliegue.sh` lo levanta con claves al azar, lo comprueba y lo borra (también en la CI). **Nada se probó en un VPS real.**
+- **Respaldo:** cada 6 horas, cifrado, a un bucket con bloqueo de 35 días. La prueba restaura en una base limpia y compara: idéntica. La reconciliación corre a las 03:00 con un timer.
+- **Guía:** [`guias/despliegue.md`](guias/despliegue.md) y [ADR 0010](adr/0010-despliegue-y-respaldos.md). Falta que el ERP agregue el sitio a su Caddy ([pendientes](pendientes-erp.md)).
+- Corregido: los comandos nocturnos guardaban las fotos en el disco aunque se configurara R2; `robots.txt` quedaba fijo al compilar; y HSTS obligaba a todos los subdominios.
 
 ## Pendientes de la maqueta
 

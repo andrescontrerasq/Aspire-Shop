@@ -1,0 +1,202 @@
+# Producción (VPS), en el mismo servidor que el ERP pero como proyecto aparte.
+#   docker compose -f infra/docker-compose.prod.yml --env-file /etc/aspire-tienda/produccion.env up -d
+# Nada publica un puerto: las visitas entran por el Caddy del ERP, que ve a `tienda` por la red
+# `caddy`. Cada servicio recibe solo las variables que usa.
+name: aspire-tienda
+
+x-seguro: &seguro
+  restart: unless-stopped
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: &registro
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+# Lo que comparten la tienda y sus tareas.
+x-comun: &comun
+  NODE_ENV: production
+  SITE_URL: ${SITE_URL:?}
+  DATABASE_URL: postgres://tienda_app:${DB_APP_PASSWORD:?}@postgres:5432/tienda
+  ERP_API_URL: ${ERP_API_URL:-}
+  ERP_API_TOKEN: ${ERP_API_TOKEN:-}
+  FOTOS_ALMACEN: ${FOTOS_ALMACEN:?}
+  FOTOS_CARPETA: /datos/fotos
+  R2_CUENTA_ID: ${R2_CUENTA_ID:-}
+  R2_BUCKET_FOTOS: ${R2_BUCKET_FOTOS:-}
+  R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+  R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+  SENTRY_DSN: ${SENTRY_DSN:-}
+
+x-respaldo: &respaldo
+  RESPALDO_S3_URL: ${RESPALDO_S3_URL:?}
+  RESPALDO_BUCKET: ${RESPALDO_BUCKET:?}
+  RESPALDO_LLAVE_ID: ${RESPALDO_LLAVE_ID:?}
+  RESPALDO_LLAVE_SECRETA: ${RESPALDO_LLAVE_SECRETA:?}
+
+x-herramientas: &herramientas
+  image: aspire-tienda/herramientas:${VERSION:?}
+  build: { context: .., dockerfile: infra/Dockerfile, target: herramientas }
+
+x-tarea: &tarea
+  profiles: [tareas]
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: *registro
+  tmpfs: [/tmp]
+  networks: [datos]
+  depends_on:
+    postgres: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tienda
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: tienda
+      TZ: UTC
+    volumes:
+      # PostgreSQL 18 guarda los datos bajo /var/lib/postgresql.
+      - postgres-datos:/var/lib/postgresql
+    networks: [datos]
+    shm_size: 128m
+    stop_grace_period: 1m
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    cpus: 1
+    logging: *registro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tienda -d tienda"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  tienda:
+    <<: *seguro
+    image: aspire-tienda/tienda:${VERSION:?}
+    build: { context: .., dockerfile: infra/Dockerfile, target: tienda }
+    environment:
+      <<: *comun
+      SITE_INDEXABLE: ${SITE_INDEXABLE:-false}
+      PEDIDOS_WEB_ACTIVOS: ${PEDIDOS_WEB_ACTIVOS:-false}
+      PROXIES_CONFIABLES: ${PROXIES_CONFIABLES:-1}
+      EVENTOS_SECRETO_ACTUAL: ${EVENTOS_SECRETO_ACTUAL:-}
+      EVENTOS_SECRETO_ANTERIOR: ${EVENTOS_SECRETO_ANTERIOR:-}
+      AUTH_SECRETO: ${AUTH_SECRETO:?}
+      CORREO_PROVEEDOR: resend
+      RESEND_API_KEY: ${RESEND_API_KEY:?}
+      CORREO_REMITENTE: ${CORREO_REMITENTE:?}
+      EMPRESA_RAZON_SOCIAL: ${EMPRESA_RAZON_SOCIAL:-}
+      EMPRESA_RUC: ${EMPRESA_RUC:-}
+      EMPRESA_DOMICILIO: ${EMPRESA_DOMICILIO:-}
+      EMPRESA_CORREO: ${EMPRESA_CORREO:-}
+      WHATSAPP_NUMERO: ${WHATSAPP_NUMERO:-}
+      INSTAGRAM_URL: ${INSTAGRAM_URL:-}
+      FACEBOOK_URL: ${FACEBOOK_URL:-}
+      TIKTOK_URL: ${TIKTOK_URL:-}
+    volumes:
+      - fotos:/datos/fotos
+      # Fotos ya reducidas por Next: si se pierden, se vuelven a hacer.
+      - imagenes:/app/.next/cache
+    tmpfs: [/tmp]
+    networks: [datos, caddy]
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 1g
+    cpus: 1.5
+    # No usa /api/salud: una reconciliación atrasada no se arregla reiniciando (guias/monitoreo.md).
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3010/robots.txt').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+      start_interval: 3s
+
+  # ── Tareas: `docker compose … run --rm <tarea>`. Nada migra solo al arrancar. ──
+  roles:
+    <<: *tarea
+    image: postgres:18-alpine
+    command: [sh, /roles.sh]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: tienda
+      PGUSER: tienda
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      DB_MIGRADOR_PASSWORD: ${DB_MIGRADOR_PASSWORD:?}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+      DB_RESPALDO_PASSWORD: ${DB_RESPALDO_PASSWORD:?}
+    volumes: ["./roles.sh:/roles.sh:ro"]
+
+  migrar:
+    <<: [*tarea, *herramientas]
+    command: [node, --import, tsx, src/db/migrar.ts]
+    environment:
+      DATABASE_URL: postgres://tienda_migrador:${DB_MIGRADOR_PASSWORD:?}@postgres:5432/tienda
+
+  # Cada noche (infra/systemd/aspire-tienda-reconciliar.timer) compara el catálogo con el ERP y baja las fotos que falten.
+  reconciliar:
+    <<: [*tarea, *herramientas]
+    command: [node, --import, tsx, src/reconciliacion/reconciliar-cli.ts]
+    environment: *comun
+    volumes: [fotos:/datos/fotos]
+    networks: [datos, caddy]
+    mem_limit: 512m
+    cpus: 0.75
+
+  # Respaldo cifrado: lo lanza infra/systemd/aspire-tienda-respaldo.timer cada 6 horas.
+  respaldo:
+    <<: *tarea
+    image: aspire-tienda/respaldo:${VERSION:?}
+    build: { context: ./respaldo }
+    environment:
+      <<: *respaldo
+      PGHOST: postgres
+      PGDATABASE: tienda
+      PGUSER: tienda_respaldo
+      PGPASSWORD: ${DB_RESPALDO_PASSWORD:?}
+      # Solo cifra. La llave privada se guarda fuera del servidor.
+      RESPALDO_LLAVE_PUBLICA: ${RESPALDO_LLAVE_PUBLICA:?}
+    volumes: [respaldo:/respaldo]
+    networks: [datos, salida]
+    mem_limit: 512m
+    cpus: 0.75
+
+  # A mano, sobre una base vacía: `run --rm -T restaurar restaurar ultimo < llave-privada.txt`.
+  restaurar:
+    <<: *tarea
+    image: aspire-tienda/respaldo:${VERSION:?}
+    build: { context: ./respaldo }
+    command: [restaurar, lista]
+    environment:
+      <<: *respaldo
+      PGHOST: postgres
+      PGDATABASE: tienda
+      PGUSER: tienda
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+    networks: [datos, salida]
+
+networks:
+  # Sin salida a internet: PostgreSQL y las tareas que solo usan la base.
+  datos: { internal: true }
+  # La crea el Compose del ERP (`borde_tienda`): por ahí Caddy llega a la tienda, y ella sale a internet.
+  caddy:
+    external: true
+    name: ${RED_CADDY:-aspire_borde_tienda}
+  salida: {}
+
+volumes:
+  postgres-datos:
+  fotos:
+  imagenes:
+  # Solo el archivo cifrado mientras se sube.
+  respaldo:

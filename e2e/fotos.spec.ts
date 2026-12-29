@@ -97,3 +97,32 @@ test.describe("foto en las páginas", () => {
     expect(errores.filter((e) => /Content Security Policy|CSP/i.test(e))).toEqual([]);
   });
 });
+
+// WhatsApp lee estas etiquetas sin ejecutar JavaScript y pide la imagen sin aceptar WebP.
+test.describe("vista previa al compartir", () => {
+  const etiqueta = (html: string, nombre: string) =>
+    new RegExp(`<meta property="${nombre}" content="([^"]*)"`)
+      .exec(html)?.[1]
+      ?.replaceAll("&amp;", "&");
+  const rutaDe = (url: string | undefined) => {
+    const { pathname, search } = new URL(url ?? "");
+    return pathname + search;
+  };
+
+  test("la ficha comparte su nombre y su foto, en JPEG", async ({ request }) => {
+    const html = await (await request.get(`/producto/${FOTO_E2E.codigoProducto}`)).text();
+    expect(etiqueta(html, "og:title")).toBe("Zapatilla de running");
+    const url = etiqueta(html, "og:image");
+    expect(url).toContain(encodeURIComponent(`/fotos/${CLAVE}`));
+    const imagen = await request.get(rutaDe(url), { headers: { accept: "*/*" } });
+    expect(imagen.status()).toBe(200);
+    expect(imagen.headers()["content-type"]).toBe("image/jpeg");
+  });
+
+  test("un producto sin foto comparte su nombre con el logo", async ({ request }) => {
+    const html = await (await request.get("/producto/EJ-PEL-004")).text();
+    expect(etiqueta(html, "og:title")).toBeTruthy();
+    const imagen = await request.get(rutaDe(etiqueta(html, "og:image")));
+    expect(imagen.headers()["content-type"]).toBe("image/png");
+  });
+});

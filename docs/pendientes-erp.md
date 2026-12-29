@@ -62,7 +62,17 @@ Visto en una copia del ERP (`f76a1c4`) con la pasarela simulada:
 - **Dirección del receptor:** `POST <SITE_URL>/api/eventos`. Hasta publicar, solo local.
 - **Token de servicio** de la API (hash en el ERP, `Authorization: Bearer` en la tienda), con rotación de dos tokens.
 - **Límite de búsquedas por IP:** la tienda toma la IP del visitante de `x-forwarded-for`, contando desde la derecha (`PROXIES_CONFIABLES`, 1 con solo Caddy; 2 si hay un CDN delante de Caddy). Caddy debe **sobrescribir** esa cabecera con la IP real que ve (y el CDN, la suya) en vez de conservar la que manda el cliente; si no, el límite se puede esquivar. Revisarlo al desplegar. Los límites se ajustan con `BUSQUEDA_LIMITE_POR_MINUTO` y `BUSQUEDA_LIMITE_GLOBAL_POR_MINUTO`.
-- **Al publicar:** restringir en Caddy la entrada a `/api/eventos` a la IP del ERP, y la API del ERP a la red de la tienda.
+- **Eventos en Caddy:** se aceptan por su firma, no por la IP: el ERP sale del mismo servidor y Caddy podría verlo con una IP interna de Docker.
+
+### Sitio de la tienda en el Caddy del ERP (2026-12-29)
+
+La tienda ya se puede instalar en el mismo VPS ([guía](guias/despliegue.md)), pero Caddy es del ERP y hoy solo conoce el ERP y su API. En una sesión del ERP:
+
+1. Copiar `infra/caddy/tienda.caddy` de aquí como `infra/caddy/sitios/web.caddy` (`tienda.caddy` ya existe allá y es la API).
+2. En el `Caddyfile`, importarlo con otra variable, apagado por defecto: `import sitios/{$SITIO_WEB:apagada}.caddy`.
+3. Pasar a `caddy` en el Compose: `SITIO_WEB`, `TIENDA_HOST` (`aspire.com.pe`) y `TIENDA_VISITAS` (las IP de Aspire; `0.0.0.0/0` al publicar).
+4. No cambiar el nombre de la red `borde_tienda`: la tienda se conecta a ella como `aspire_borde_tienda`.
+5. Agregar a su guía: la tienda se enciende después del ERP, y el servidor pasa a 4 vCPU y 8 GB antes.
 
 ## 4. Decisiones de Andrés que siguen abiertas
 
