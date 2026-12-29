@@ -77,7 +77,7 @@ test("del carrito a la entrega: elige recojo, tienda, paga y ve dónde recoger",
 });
 
 for (const [caso, tienda, texto] of [
-  ["se agota", TIENDAS.seAgota, "Elige otra tienda o pide envío a domicilio."],
+  ["se agota", TIENDAS.seAgota, "Mira abajo qué opciones te quedan."],
   ["se desactiva", TIENDAS.seDesactiva, "Esa tienda no puede recibir tu pedido ahora."],
 ] as const) {
   test(`la tienda ${caso} antes de confirmar: ofrece otra y conserva lo escrito`, async ({

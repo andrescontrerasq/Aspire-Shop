@@ -24,13 +24,16 @@ describe("mensajeDeRechazo", () => {
     expect(mensajeDeRechazo({ error, mensaje })).toBe(mensaje);
   });
 
-  it.each([
-    ["RT-07: se agotó", "sin_stock", "No hay stock suficiente"],
-    ["RT-08: se desactivó", "solicitud_invalida", "Ese local no admite recojo."],
-  ] as const)("recojo, %s: ofrece otra tienda o envío", (_, error, mensaje) => {
-    const texto = mensajeDeRechazo({ error, mensaje }, "recojo");
-    expect(texto).toMatch(/otra.*envío a domicilio/);
-    expect(texto).not.toContain("carrito");
+  it("RT-07: recojo agotado: no promete otra tienda ni envío, que también pueden faltar", () => {
+    const error = { error: "sin_stock", mensaje: "No hay stock en ese local" } as const;
+    expect(mensajeDeRechazo(error, "recojo")).toBe(
+      "No hay stock en ese local. Mira abajo qué opciones te quedan.",
+    );
+  });
+
+  it("RT-08: tienda desactivada: ofrece otra o envío", () => {
+    const error = { error: "solicitud_invalida", mensaje: "Ese local no admite recojo." } as const;
+    expect(mensajeDeRechazo(error, "recojo")).toMatch(/otra.*envío a domicilio/);
   });
 
   it("un código sin pista muestra un mensaje propio, no el interno", () => {

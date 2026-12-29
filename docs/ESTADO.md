@@ -45,7 +45,7 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 - Las tiendas vienen de `GET /v1/locales` y se guardan 10 minutos en memoria (`src/pedidos/tiendas.ts`): un horario nuevo puede tardar eso en verse.
 - El pedido guarda en qué tienda se recoge (`local_recojo_id`). Tras pagar se ve dónde y hasta cuándo recogerlo; al entregarse, «Pedido entregado».
 - Si la tienda se agota o se desactiva antes de confirmar, se ofrece otra y se conserva lo escrito.
-- Probado en el navegador con el ERP falso. **Falta probarlo con el ERP real.**
+- Probado el 2026-12-28 contra una copia desechable del ERP real (`761b7ed`: API, worker y base; pasarela simulada): comprar, pagar, correo «listo para recoger» y entrega en TDA1; dos personas por la última unidad; API caída al reservar; recojo vencido a los 7 días con devolución; y tienda desactivada antes de confirmar. Un solo pedido en cada caso. Sin probar con el ERP real: recojo con cupón, con factura y con puntos.
 
 ## W6: pago con el simulador (2026-12-25, **revisión manual**)
 
@@ -106,7 +106,7 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 
 ## Siguiente
 
-1. Recojo en tienda: probarlo con el ERP real. Después, mostrar direcciones y horarios reales en `/tiendas` con la misma consulta.
+1. Mostrar direcciones y horarios reales en `/tiendas`, con la misma consulta del recojo.
 2. W6: formulario de Izipay en modo de pruebas, cuando haya credenciales.
 3. Rendimiento: definir el tope del TBT cuando haya varias corridas de la CI (la primera dio 105–121 ms en todas las páginas; en local la búsqueda tardó más, unos 400 ms, y la CI no lo confirma). Ver [`guias/rendimiento.md`](guias/rendimiento.md).
 

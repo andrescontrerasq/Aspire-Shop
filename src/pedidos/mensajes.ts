@@ -15,10 +15,10 @@ const PISTAS: Partial<Record<ErrorDeNegocio["error"], string>> = {
   sku_no_disponible: "Quita el producto de tu carrito.",
 };
 
-/** En un recojo el stock es el de la tienda elegida: otra puede tenerlo. */
+/** Se agotó en la tienda elegida. La página vuelve a cotizar y dice qué queda: otra, envío o nada. */
 const PISTAS_RECOJO: typeof PISTAS = {
   ...PISTAS,
-  sin_stock: "Elige otra tienda o pide envío a domicilio.",
+  sin_stock: "Mira abajo qué opciones te quedan.",
 };
 
 export function mensajeDeRechazo(
