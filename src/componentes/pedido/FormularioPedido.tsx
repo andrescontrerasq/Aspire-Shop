@@ -172,30 +172,39 @@ export function FormularioPedido({
               className={CAMPO}
             />
           </Campo>
-          <Campo id="comprobante" etiqueta="Comprobante" error={estado.errores.comprobante}>
-            <select
-              key={comprobante}
-              {...propsDeCampo(estado, "comprobante")}
-              defaultValue={comprobante}
-              className={CAMPO}
-            >
-              <option value="boleta">Boleta</option>
-              <option value="factura">Factura</option>
-            </select>
-          </Campo>
-          <Campo
-            id="razonSocial"
-            etiqueta="Razón social (solo factura)"
-            error={estado.errores.razonSocial}
-          >
-            <input
-              {...propsDeCampo(estado, "razonSocial")}
-              defaultValue={valor("razonSocial", "")}
-              autoComplete="organization"
-              maxLength={200}
-              className={CAMPO}
-            />
-          </Campo>
+          {recojo ? (
+            <p className="text-sm">
+              <input type="hidden" name="comprobante" value="boleta" />
+              El recojo en tienda sale con boleta. Si necesitas factura, elige envío a domicilio.
+            </p>
+          ) : (
+            <>
+              <Campo id="comprobante" etiqueta="Comprobante" error={estado.errores.comprobante}>
+                <select
+                  key={comprobante}
+                  {...propsDeCampo(estado, "comprobante")}
+                  defaultValue={comprobante}
+                  className={CAMPO}
+                >
+                  <option value="boleta">Boleta</option>
+                  <option value="factura">Factura</option>
+                </select>
+              </Campo>
+              <Campo
+                id="razonSocial"
+                etiqueta="Razón social (solo factura)"
+                error={estado.errores.razonSocial}
+              >
+                <input
+                  {...propsDeCampo(estado, "razonSocial")}
+                  defaultValue={valor("razonSocial", "")}
+                  autoComplete="organization"
+                  maxLength={200}
+                  className={CAMPO}
+                />
+              </Campo>
+            </>
+          )}
           {entrega.tipo === "recojo" ? (
             <Campo
               id="telefono"
