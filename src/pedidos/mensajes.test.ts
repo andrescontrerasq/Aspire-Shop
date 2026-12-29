@@ -24,6 +24,18 @@ describe("mensajeDeRechazo", () => {
     expect(mensajeDeRechazo({ error, mensaje })).toBe(mensaje);
   });
 
+  it("RT-07: recojo agotado: no promete otra tienda ni envío, que también pueden faltar", () => {
+    const error = { error: "sin_stock", mensaje: "No hay stock en ese local" } as const;
+    expect(mensajeDeRechazo(error, "recojo")).toBe(
+      "No hay stock en ese local. Mira abajo qué opciones te quedan.",
+    );
+  });
+
+  it("RT-08: tienda desactivada: ofrece otra o envío", () => {
+    const error = { error: "solicitud_invalida", mensaje: "Ese local no admite recojo." } as const;
+    expect(mensajeDeRechazo(error, "recojo")).toMatch(/otra.*envío a domicilio/);
+  });
+
   it("un código sin pista muestra un mensaje propio, no el interno", () => {
     expect(mensajeDeRechazo({ error: "clave_reutilizada", mensaje: "clave X" })).not.toContain(
       "clave X",

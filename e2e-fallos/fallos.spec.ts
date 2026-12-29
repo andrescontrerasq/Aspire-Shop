@@ -115,3 +115,20 @@ test("carrito: con el ERP colgado deja de esperarlo y lo dice", async ({ page, c
   await expect(page.getByText("No pudimos revisar tu cupón ahora.")).toBeVisible();
   await expect(page.getByLabel("Código de cupón")).toHaveValue("VERANO10");
 });
+
+test("recojo con el ERP caído: lo dice y al volver se puede elegir tienda", async ({
+  page,
+  cliente,
+}) => {
+  expect(cliente.id).toBeTruthy();
+  await agregar(page);
+  await modoDelErp("apagado");
+  await page.goto("/checkout?entrega=recojo");
+  await expect(boton(page, "Volver a intentar")).toBeVisible({ timeout: 40_000 });
+  await expect(boton(page, "Reservar mi pedido")).toHaveCount(0);
+
+  await modoDelErp("normal");
+  await boton(page, "Volver a intentar").click();
+  await expect(page.getByText("Elige la tienda donde lo recogerás.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Recoger aquí/ }).first()).toBeVisible();
+});

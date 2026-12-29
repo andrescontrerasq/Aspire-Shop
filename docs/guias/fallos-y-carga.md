@@ -8,12 +8,13 @@ Qué pasa cuando algo se cae y cuánto aguanta la tienda (W10). Regla de fondo: 
 | ------------------------------ | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Catálogo, fichas y búsqueda    | Todo igual                                                                   | La copia propia; nunca se consulta al ERP                                                                                        |
 | Carrito (cupón y envío)        | «No pudimos revisar tu cupón ahora»                                          | Espera 4 s por consulta. Tras 3 fallas seguidas (sin respuesta o 5xx) deja de llamarlo 30 s y luego prueba con una sola consulta |
+| Tiendas para recoger           | «No podemos mostrar las tiendas ahora» y «Volver a intentar»                 | Usa la última copia (10 minutos). Sin copia, tras 3 fallas deja de llamar 30 s                                                   |
 | `/checkout`, antes de reservar | «No podemos confirmar tu pedido ahora» y «Volver a intentar»                 | No se reserva sin precio y stock del ERP                                                                                         |
 | Reservar                       | «No sabemos si llegó tu pedido. Vuelve a intentarlo: no se creará dos veces» | La misma clave de idempotencia                                                                                                   |
 | Abrir el pago o cancelar       | «No pudimos…», y el pedido sigue reservado                                   | Nada cambia hasta que el ERP contesta                                                                                            |
 | Pago enviado                   | «No pagues otra vez: vuelve a enviar la confirmación»                        | Se reenvía la misma respuesta firmada                                                                                            |
 
-El corte de 30 s (`src/reconciliacion/cortacircuito.ts`) es **solo del carrito**. Crear pedidos, pagar, cancelar y usar puntos siempre se intentan.
+El corte de 30 s (`src/reconciliacion/cortacircuito.ts`) es del carrito y de la lista de tiendas para recoger. Crear pedidos, pagar, cancelar y usar puntos siempre se intentan.
 
 ## Si falla la base de la tienda
 

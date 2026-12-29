@@ -13,7 +13,7 @@ const CONTROL = `http://127.0.0.1:${PUERTO_ERP}/control`;
 
 export const controlPedido = z.strictObject({
   total: z.string(),
-  estado: z.enum(["esperando_pago", "pagado", "vencido", "cancelado"]),
+  estado: z.enum(["esperando_pago", "pagado", "despachado", "vencido", "cancelado"]),
   /** En qué termina tras un cobro aprobado. */
   alPagar: z.enum(["esperando_pago", "pagado", "vencido", "cancelado"]),
   caidasAlConfirmar: z.number().int(),
@@ -22,6 +22,23 @@ export const controlPedido = z.strictObject({
   caidasAlCanjear: z.number().int().optional(),
 });
 export type ControlPedido = z.infer<typeof controlPedido>;
+
+const tienda = (n: number, nombre: string, horario: string | null) => ({
+  id: `0197a1b2-c3d4-7e5f-8a6b-1c2d3e4f5a6${n}`,
+  nombre,
+  direccion: `Av. de Prueba ${n}00`,
+  ubigeo: "150122",
+  horario,
+});
+/** Las tiendas del ERP falso, cada una con su caso. */
+export const TIENDAS = {
+  completa: tienda(1, "Tienda Completa", "Lun a sáb de 10:00 a 20:00"),
+  sinTodo: tienda(2, "Tienda Sin Todo", "Lun a dom de 11:00 a 21:00"),
+  /** Dice que tiene todo, pero al confirmar ya no hay. */
+  seAgota: tienda(3, "Tienda Se Agota", null),
+  /** Se desactiva antes de confirmar. */
+  seDesactiva: tienda(4, "Tienda Se Desactiva", null),
+};
 
 /** Un pedido ya reservado de esa cuenta. */
 export async function sembrarPedido(

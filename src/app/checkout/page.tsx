@@ -3,12 +3,19 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { resolver } from "@/carrito/carrito";
-import { NOMBRE_COOKIE, NOMBRE_COOKIE_CUPON, leerCarrito } from "@/carrito/cookie";
+import {
+  NOMBRE_COOKIE,
+  NOMBRE_COOKIE_CUPON,
+  NOMBRE_COOKIE_ENTREGA,
+  leerCarrito,
+} from "@/carrito/cookie";
 import { normalizarCupon } from "@/carrito/cupon";
+import { leerEntrega } from "@/carrito/envio";
 import { catalogoActual } from "@/catalogo/actual";
 import { buscarSku } from "@/catalogo/catalogo";
 import { MarcoCuenta } from "@/componentes/cuenta/MarcoCuenta";
 import { ENLACE } from "@/componentes/cuenta/piezas";
+import type { EntregaElegida } from "@/componentes/pedido/EntregaDelPedido";
 import { AvisoPagoPorAclarar } from "@/componentes/pedido/AvisoPagoPorAclarar";
 import { FormularioPedido } from "@/componentes/pedido/FormularioPedido";
 import { PedidoReservado } from "@/componentes/pedido/PedidoReservado";
@@ -16,10 +23,16 @@ import { listarDirecciones } from "@/cuentas/direcciones";
 import { obtenerPerfil } from "@/cuentas/perfil";
 import { requerirSesion } from "@/cuentas/sesion";
 import { baseDeDatos } from "@/db/servidor";
-import { cotizarPedido } from "@/pedidos/cotizar";
+import { cotizarPedido, type EntregaACotizar } from "@/pedidos/cotizar";
 import { pagoPorAclarar, pedidoVigente } from "@/pedidos/registro";
 import { opcionesDeCanje } from "@/puntos/opciones";
-import { clienteErpDePedidos, exigirPedidosActivos, puedeCotizar } from "@/pedidos/servidor";
+import {
+  clienteErpDePedidos,
+  exigirPedidosActivos,
+  puedeCotizar,
+  tiendasDeRecojo,
+} from "@/pedidos/servidor";
+import { direccionDeTienda, opcionesDeRecojo } from "@/pedidos/tiendas";
 
 export const metadata: Metadata = {
   title: "Tu pedido",
@@ -44,7 +57,9 @@ async function PagoAnterior() {
   return anterior ? <AvisoPagoPorAclarar {...anterior} /> : null;
 }
 
-async function Contenido({ direccionPedida }: { direccionPedida: string | undefined }) {
+type Pedida = { entrega?: string; direccion?: string; tienda?: string };
+
+async function Contenido({ pedida }: { pedida: Pedida }) {
   const cliente = await requerirSesion();
   const db = baseDeDatos();
   const vigente = await pedidoVigente(db, cliente.id, new Date());
@@ -78,47 +93,71 @@ async function Contenido({ direccionPedida }: { direccionPedida: string | undefi
   }
 
   const direcciones = (await listarDirecciones(db, cliente.id)).filter((d) => d.ubigeo);
+  // Sin elegir aquí, vale lo que eligió en el carrito. Con una dirección en la URL, es un envío.
+  const enCarrito = leerEntrega(jar.get(NOMBRE_COOKIE_ENTREGA)?.value)?.tipo;
+  const recojo = pedida.direccion ? false : (pedida.entrega ?? enCarrito) === "recojo";
   // Solo vale un id de la propia lista; si no, la predeterminada (va primera).
-  const elegida = direcciones.find((d) => d.id === direccionPedida) ?? direcciones[0];
-  if (!elegida) {
-    return (
-      <Aviso
-        texto="Necesitas una dirección con su distrito para pedir el envío."
-        href="/cuenta/direcciones"
-        enlace="Ir a mis direcciones"
-      />
-    );
-  }
+  const elegida = direcciones.find((d) => d.id === pedida.direccion) ?? direcciones[0];
 
-  const erp = clienteErpDePedidos();
   const cupon = normalizarCupon(jar.get(NOMBRE_COOKIE_CUPON)?.value);
-  const cotizacion =
-    erp && (await puedeCotizar())
-      ? await cotizarPedido({
+  const cotizar = async (entrega: EntregaACotizar): ReturnType<typeof cotizarPedido> => {
+    const erp = clienteErpDePedidos();
+    return erp && (await puedeCotizar())
+      ? cotizarPedido({
           erp,
           lineas: carrito.lineas.map((l) => ({ skuId: l.sku.id, cantidad: l.cantidad })),
           cupon,
-          entrega: { tipo: "despacho", ubigeo: elegida.ubigeo! },
+          entrega,
         })
-      : ({
+      : {
           estado: "no_disponible",
           mensaje: "No podemos confirmar tu pedido ahora. Inténtalo en unos minutos.",
-        } as const);
+        };
+  };
+
+  let entrega: EntregaElegida;
+  let cotizacion: Awaited<ReturnType<typeof cotizar>> | null = null;
+  if (recojo) {
+    const localId = pedida.tienda ?? null;
+    const tiendas = await tiendasDeRecojo();
+    cotizacion = tiendas
+      ? await cotizar({ tipo: "recojo", localId })
+      : { estado: "no_disponible", mensaje: "No podemos mostrar las tiendas ahora." };
+    const opciones = opcionesDeRecojo(tiendas ?? [], cotizacion.recojo ?? []);
+    entrega = {
+      tipo: "recojo",
+      tiendas: opciones.map((t) => ({
+        id: t.id,
+        nombre: t.nombre,
+        direccion: direccionDeTienda(t),
+        horario: t.horario,
+        disponible: t.disponible,
+      })),
+      elegida: cotizacion.estado === "listo" ? localId : null,
+      telefono: (direcciones[0]?.telefono ?? "").replace(/^\+51/, ""),
+    };
+  } else {
+    if (elegida) cotizacion = await cotizar({ tipo: "despacho", ubigeo: elegida.ubigeo! });
+    entrega = {
+      tipo: "despacho",
+      direcciones: direcciones.map((d) => ({
+        id: d.id,
+        texto: `${d.destinatario} · ${d.linea}, ${d.distrito}, ${d.departamento}`,
+      })),
+      elegida: elegida?.id ?? null,
+    };
+  }
 
   const perfil = await obtenerPerfil(db, cliente.id);
   return (
     <FormularioPedido
-      direcciones={direcciones.map((d) => ({
-        id: d.id,
-        texto: `${d.destinatario} · ${d.linea}, ${d.distrito}, ${d.departamento}`,
-      }))}
-      elegida={elegida.id}
+      entrega={entrega}
       lineas={carrito.lineas.map((l) => ({
         nombre: `${l.producto.nombre} (${l.sku.color.nombre}, talla ${l.sku.talla.nombre})`,
         cantidad: l.cantidad,
       }))}
       cotizacion={
-        cotizacion.estado === "listo"
+        cotizacion?.estado === "listo"
           ? {
               estado: "listo",
               lineas: JSON.stringify(
@@ -135,7 +174,7 @@ async function Contenido({ direccionPedida }: { direccionPedida: string | undefi
               totalTexto: cotizacion.total.formatearSoles(),
               plazo: cotizacion.plazo,
             }
-          : { estado: "no_disponible", mensaje: cotizacion.mensaje }
+          : cotizacion && { estado: cotizacion.estado, mensaje: cotizacion.mensaje }
       }
       nombreInicial={perfil?.nombre ?? cliente.nombre}
       documento={perfil?.documento ?? null}
@@ -146,14 +185,20 @@ async function Contenido({ direccionPedida }: { direccionPedida: string | undefi
 export default async function PaginaPedido({
   searchParams,
 }: {
-  searchParams: Promise<{ direccion?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   exigirPedidosActivos();
-  const { direccion } = await searchParams;
+  const parametros = await searchParams;
+  const uno = (nombre: string) => {
+    const valor = parametros[nombre];
+    return typeof valor === "string" ? valor : undefined;
+  };
   return (
     <MarcoCuenta titulo="Tu pedido" ancho="medio">
       <PagoAnterior />
-      <Contenido direccionPedida={typeof direccion === "string" ? direccion : undefined} />
+      <Contenido
+        pedida={{ entrega: uno("entrega"), direccion: uno("direccion"), tienda: uno("tienda") }}
+      />
     </MarcoCuenta>
   );
 }

@@ -12,7 +12,9 @@ import {
   clienteErpDePedidos,
   exigirPedidosActivos,
   puedeConsultarEstado,
+  tiendasDeRecojo,
 } from "@/pedidos/servidor";
+import { direccionDeTienda } from "@/pedidos/tiendas";
 
 export const metadata: Metadata = {
   title: "Estado de tu pedido",
@@ -27,11 +29,15 @@ function textoDe(pedido: EstadoDelPedido): Texto {
     case "pagado":
       return {
         titulo: "Pago confirmado",
-        detalle: "Gracias por tu compra. Ya estamos preparando tu pedido.",
+        detalle: pedido.recojo
+          ? "Gracias por tu compra. Ya puedes recoger tu pedido: lo guardamos 7 días y la fecha límite va en tu correo."
+          : "Gracias por tu compra. Ya estamos preparando tu pedido.",
         enlace: { href: "/productos", texto: "Seguir comprando" },
       };
     case "despachado":
-      return { titulo: "Pedido despachado", detalle: "Tu pedido ya salió." };
+      return pedido.recojo
+        ? { titulo: "Pedido entregado", detalle: "Ya recogiste tu pedido. ¡Gracias por tu compra!" }
+        : { titulo: "Pedido despachado", detalle: "Tu pedido ya salió." };
     case "procesando":
       return { titulo: "Estamos procesando tu pago", detalle: "No pagues otra vez." };
     case "en_revision":
@@ -60,6 +66,13 @@ function textoDe(pedido: EstadoDelPedido): Texto {
             enlace: carrito,
           };
     case "cancelado":
+      if (pedido.recojo && pedido.conPago) {
+        return {
+          titulo: "Pedido cancelado",
+          detalle:
+            "Cancelamos el pedido después de tu pago. Un pedido que no se recoge en 7 días se cancela y se devuelve el dinero. Si tienes dudas, escríbenos con el número de pedido.",
+        };
+      }
       return pedido.conPago
         ? {
             titulo: "No pudimos completar tu pedido",
@@ -80,6 +93,29 @@ function textoDe(pedido: EstadoDelPedido): Texto {
         detalle: "Si ya pagaste, no pagues otra vez.",
       };
   }
+}
+
+async function DondeRecoger({ localId }: { localId: string }) {
+  const tienda = (await tiendasDeRecojo())?.find((t) => t.id === localId);
+  return (
+    <section
+      aria-labelledby="titulo-recojo"
+      className="rounded-xl border-2 border-aspire-azul bg-white p-4 text-sm"
+    >
+      <h3 id="titulo-recojo" className="mb-1 text-base font-bold text-aspire-azul">
+        Dónde recogerlo
+      </h3>
+      {tienda ? (
+        <>
+          <p className="font-bold">{tienda.nombre}</p>
+          <p>{direccionDeTienda(tienda)}</p>
+          {tienda.horario ? <p>{tienda.horario}</p> : null}
+        </>
+      ) : (
+        <p>En la tienda que elegiste. La dirección está en el correo de tu pedido.</p>
+      )}
+    </section>
+  );
 }
 
 async function Contenido({ numero }: { numero: string }) {
@@ -107,6 +143,9 @@ async function Contenido({ numero }: { numero: string }) {
         <p>Comprobante {pedido.comprobante}</p>
       ) : null}
       <p>{detalle}</p>
+      {pedido.estado === "pagado" && pedido.recojo ? (
+        <DondeRecoger localId={pedido.recojo} />
+      ) : null}
       {pedido.estado === "procesando" || pedido.estado === "sin_respuesta" ? (
         <ActualizarEstado />
       ) : null}
