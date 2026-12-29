@@ -23,6 +23,7 @@ const OPCIONES = [
     titulo: "Mis datos",
     detalle: "Nombre, documento y preferencias de contacto",
   },
+  { href: "/favoritos", titulo: "Favoritos", detalle: "Los productos que guardaste" },
   { href: "/cuenta/direcciones", titulo: "Mis direcciones", detalle: "Dónde recibes tus pedidos" },
 ] as const;
 

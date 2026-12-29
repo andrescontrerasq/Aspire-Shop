@@ -6,6 +6,7 @@ import { z } from "zod";
 import { ipDelVisitante } from "@/busqueda/ip";
 import { entorno } from "@/config/servidor";
 import { baseDeDatos } from "@/db/servidor";
+import { llevarFavoritosALaCuenta } from "@/favoritos/servidor";
 import { CABECERA_IP } from "./auth";
 import { contextoDeRegistro } from "./consentimientos";
 import { errorDeContrasena } from "./contrasena";
@@ -134,11 +135,13 @@ export async function ingresar(_anterior: EstadoCuenta, formData: FormData): Pro
   }
 
   const auth = obtenerAuth();
+  let clienteId: string;
   try {
-    await auth.api.signInEmail({
+    const ingreso = await auth.api.signInEmail({
       headers: cabeceras,
       body: { email: entrada.data.correo, password: entrada.data.contrasena },
     });
+    clienteId = ingreso.user.id;
   } catch (error) {
     const estado = estadoDeError(error);
     if (estado === 403) {
@@ -152,6 +155,7 @@ export async function ingresar(_anterior: EstadoCuenta, formData: FormData): Pro
     }
     return conGeneral(mensajeDeIngreso(estado), valores);
   }
+  await llevarFavoritosALaCuenta(clienteId);
   redirect("/cuenta");
 }
 
