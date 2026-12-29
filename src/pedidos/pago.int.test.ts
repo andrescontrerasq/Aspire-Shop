@@ -206,6 +206,18 @@ describe("consultarPedidoWeb", () => {
     expect((await fila())?.estado).toBe("pagado");
   });
 
+  it.each(["pagado", "despachado", "cancelado"] as const)(
+    "%s en un recojo dice en qué tienda",
+    async (estado) => {
+      const tienda = "0197a1b2-c3d4-7e5f-8a6b-1c2d3e4f5a6b";
+      await db.execute(sql`update pedidos_web set local_recojo_id = ${tienda}`);
+      await expect(consultarPedidoWeb(base({ estado }))).resolves.toMatchObject({
+        estado,
+        recojo: tienda,
+      });
+    },
+  );
+
   it.each(["esperando_pago", "vencido"] as const)(
     "pago tardío: con el pago enviado y el ERP en %s, primero en proceso y luego en revisión",
     async (estado) => {

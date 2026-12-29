@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { ipDelVisitante } from "@/busqueda/ip";
 import { crearLimitador } from "@/busqueda/limitador";
 import { entorno } from "@/config/servidor";
-import { crearClienteErp } from "@/reconciliacion/cliente-erp";
+import { reportarError } from "@/monitoreo/servidor";
+import { crearClienteErp, type LocalDeRecojo } from "@/reconciliacion/cliente-erp";
+import { crearCortacircuito } from "@/reconciliacion/cortacircuito";
+import { crearTiendas } from "./tiendas";
 
 // Lo que comparten la pantalla y las acciones del pedido. Los contadores viven en este proceso.
 
@@ -68,4 +71,22 @@ export async function puedeCotizar(): Promise<boolean> {
 export function clienteErpDePedidos({ intentos = 2 }: { intentos?: number } = {}) {
   const { ERP_API_URL: url, ERP_API_TOKEN: token } = entorno;
   return url && token ? crearClienteErp({ url, token, intentos, timeoutMs: 8_000 }) : null;
+}
+
+const erpDeTiendas = clienteErpDePedidos({ intentos: 1 });
+const tiendas =
+  erpDeTiendas &&
+  crearTiendas({
+    erp: erpDeTiendas,
+    corta: crearCortacircuito({ fallosSeguidos: 3, pausaMs: 30_000 }),
+    alFallar: (error) => reportarError("tiendas", error),
+  });
+
+/** Las tiendas donde se recoge, o nulo si el ERP no responde y no hay copia. */
+export async function tiendasDeRecojo(): Promise<LocalDeRecojo[] | null> {
+  try {
+    return tiendas ? await tiendas.obtener() : null;
+  } catch {
+    return null;
+  }
 }

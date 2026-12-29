@@ -15,10 +15,23 @@ const PISTAS: Partial<Record<ErrorDeNegocio["error"], string>> = {
   sku_no_disponible: "Quita el producto de tu carrito.",
 };
 
-export function mensajeDeRechazo({ error, mensaje }: ErrorDeNegocio): string {
+/** En un recojo el stock es el de la tienda elegida: otra puede tenerlo. */
+const PISTAS_RECOJO: typeof PISTAS = {
+  ...PISTAS,
+  sin_stock: "Elige otra tienda o pide envío a domicilio.",
+};
+
+export function mensajeDeRechazo(
+  { error, mensaje }: ErrorDeNegocio,
+  entrega: "despacho" | "recojo" = "despacho",
+): string {
+  // Así responde el ERP cuando la tienda se desactivó (recojo-tienda.md, RC-09).
+  if (error === "solicitud_invalida" && entrega === "recojo") {
+    return "Esa tienda no puede recibir tu pedido ahora. Elige otra o pide envío a domicilio.";
+  }
   if (error === "pedido_ya_existe") return "Ya tienes un pedido reservado.";
   if (COMPLETOS.has(error)) return mensaje;
-  const pista = PISTAS[error];
+  const pista = (entrega === "recojo" ? PISTAS_RECOJO : PISTAS)[error];
   return pista
     ? `${mensaje.replace(/\.$/, "")}. ${pista}`
     : "No pudimos hacer tu pedido. Vuelve a intentarlo.";

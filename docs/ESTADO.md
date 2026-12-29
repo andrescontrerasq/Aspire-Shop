@@ -25,7 +25,7 @@
 - Contacto público opcional por entorno (`WHATSAPP_NUMERO`, `INSTAGRAM_URL`, `FACEBOOK_URL`, `TIKTOK_URL`): el pie muestra WhatsApp, redes y los datos de la empresa (`EMPRESA_*`) solo si están completos; los botones de WhatsApp de la ficha y la portada abren el chat con un mensaje escrito. Sin datos, quedan como marcadores y nada se inventa.
 
 - Evento `cliente_anonimizado` del ERP (2026-12-16, **revisión manual**): cuando el ERP anonimiza a un titular (derecho de cancelación, `clientes.md` sección 14, CA-P5), la tienda borra su cuenta (`entidad_id` = id de la cuenta) con sus sesiones, acceso, consentimientos, direcciones, documento, enlaces de recuperación pendientes y contadores de intentos por correo (`src/cuentas/anonimizar.ts`). Idempotente; una cuenta que no existe se acepta igual. El registro de pedidos (`pedidos_web`) no guarda documento ni dirección y se borra junto con la cuenta.
-- Contrato copiado del ERP (`8f1c403`, en paridad): pedido, cancelación, envío, pago, «Mis compras», ubigeos y locales de recojo. La disponibilidad trae `recojo` por tienda; la tienda aún no lo usa.
+- Contrato copiado del ERP (`8f1c403`, en paridad): pedido, cancelación, envío, pago, «Mis compras», ubigeos y locales de recojo.
 - Carrito con ERP (**revisión manual**): cliente de `POST /v1/disponibilidad` y `POST /v1/envio/cotizacion`, cupón (cookie, límite por IP, montos solo del ERP) y envío o recojo con plazo y total estimado. Sin tarifas guardadas aquí. El cupón se probó contra el ERP real el 2026-12-27 (abajo).
 
 ## W5: pedido y reserva (2026-12-25, **revisión manual**)
@@ -35,9 +35,17 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 - Cliente del ERP para crear y cancelar pedidos, con `Idempotency-Key`.
 - Registro del pedido (`pedidos_web`, sin documento, dirección ni montos).
 - Direcciones con el distrito real (lista INEI 2022, `src/ubigeo/`).
-- Pantalla `/checkout`, **apagada** con `PEDIDOS_WEB_ACTIVOS=false` hasta que exista el pago (W6). Solo despacho; falta el recojo en tienda.
+- Pantalla `/checkout`, **apagada** con `PEDIDOS_WEB_ACTIVOS=false` hasta que exista el pago (W6). Despacho y recojo en tienda (abajo).
 - Probado a mano con un ERP simulado (cambio de precio, reserva y cancelación). Factura y cupón probados contra el ERP real el 2026-12-27 (abajo).
 - Antes de encenderla: tener el pago, probar contra el ERP real, revisar el texto de `/privacidad` (no menciona los pedidos) y resolver los ubigeos de provincia en el ERP (`pendientes-erp.md`).
+
+## Recojo en tienda (2026-12-28, **revisión manual**)
+
+- `/checkout` ofrece envío o recojo (entra con lo elegido en el carrito). Cada tienda muestra dirección, horario y si tiene todo el pedido; solo se elige una que lo tenga. Se pide un celular, que viaja al ERP y no se guarda en la tienda.
+- Las tiendas vienen de `GET /v1/locales` y se guardan 10 minutos en memoria (`src/pedidos/tiendas.ts`): un horario nuevo puede tardar eso en verse.
+- El pedido guarda en qué tienda se recoge (`local_recojo_id`). Tras pagar se ve dónde y hasta cuándo recogerlo; al entregarse, «Pedido entregado».
+- Si la tienda se agota o se desactiva antes de confirmar, se ofrece otra y se conserva lo escrito.
+- Probado en el navegador con el ERP falso. **Falta probarlo con el ERP real.**
 
 ## W6: pago con el simulador (2026-12-25, **revisión manual**)
 
@@ -46,7 +54,7 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 - El pago simulado solo aparece fuera de producción y con la llave pública del simulador del ERP (`PASARELA=simulador`).
 - e2e del pago aparte (`pnpm test:e2e:pago`): `next dev` contra un ERP falso, porque el build de producción rechaza un ERP por http.
 - Probado también contra una copia desechable del ERP real (API, worker y base): rechazado y luego aprobado, cobro doble en dos pestañas (el ERP pide la devolución), reserva vencida, y pago tardío con y sin stock.
-- **Falta para encender el pedido:** formulario real de Izipay (credenciales de prueba, su script y los permisos de la CSP), recojo en tienda, texto de `/privacidad` sobre pedidos y pagos, y los ubigeos de provincia en el ERP.
+- **Falta para encender el pedido:** formulario real de Izipay (credenciales de prueba, su script y los permisos de la CSP), texto de `/privacidad` sobre pedidos y pagos, y los ubigeos de provincia en el ERP.
 
 ## Cupón y factura contra el ERP real (2026-12-27)
 
@@ -98,7 +106,7 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 
 ## Siguiente
 
-1. W5, lo que falta: recojo en tienda. El ERP ya lo tiene listo (`GET /v1/locales`, `recojo-tienda.md`); falta la pantalla en la tienda.
+1. Recojo en tienda: probarlo con el ERP real. Después, mostrar direcciones y horarios reales en `/tiendas` con la misma consulta.
 2. W6: formulario de Izipay en modo de pruebas, cuando haya credenciales.
 3. Rendimiento: definir el tope del TBT cuando haya varias corridas de la CI (la primera dio 105–121 ms en todas las páginas; en local la búsqueda tardó más, unos 400 ms, y la CI no lo confirma). Ver [`guias/rendimiento.md`](guias/rendimiento.md).
 

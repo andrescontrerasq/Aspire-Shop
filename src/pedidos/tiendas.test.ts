@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ErrorErp, type LocalDeRecojo } from "@/reconciliacion/cliente-erp";
 import { crearCortacircuito } from "@/reconciliacion/cortacircuito";
-import { crearTiendas, opcionesDeRecojo } from "./tiendas";
+import { crearTiendas, direccionDeTienda, opcionesDeRecojo } from "./tiendas";
 
 const tienda = (n: number, horario: string | null = null): LocalDeRecojo => ({
   id: `0197a1b2-c3d4-7e5f-8a6b-1c2d3e4f5a6${n}`,
@@ -75,5 +75,15 @@ describe("opcionesDeRecojo", () => {
     expect(opcionesDeRecojo([tienda(1), tienda(2)], recojo).map((t) => t.nombre)).toEqual([
       "Tienda 1",
     ]);
+  });
+});
+
+describe("direccionDeTienda", () => {
+  it.each([
+    ["Av. Larco 345", "150122", "Av. Larco 345, Miraflores"],
+    ["Av. Larco 345, MIRAFLORES", "150122", "Av. Larco 345, MIRAFLORES"],
+    ["Av. Larco 345", "999999", "Av. Larco 345"],
+  ])("%s (%s)", (direccion, ubigeo, esperado) => {
+    expect(direccionDeTienda({ ...tienda(1), direccion, ubigeo })).toBe(esperado);
   });
 });

@@ -1,4 +1,5 @@
 import { crearMemoria, type Memoria } from "@/catalogo/memoria";
+import { lugarDeUbigeo } from "@/ubigeo/ubigeo";
 import type { ClienteCheckout, LocalDeRecojo } from "@/reconciliacion/cliente-erp";
 import type { Cortacircuito } from "@/reconciliacion/cortacircuito";
 import type { RecojoPorTienda } from "./cotizar";
@@ -43,4 +44,11 @@ export function opcionesDeRecojo(
     const tiene = disponible.get(t.id);
     return tiene === undefined ? [] : [{ ...t, disponible: tiene }];
   });
+}
+
+/** La dirección con su distrito, sin repetirlo si el ERP ya lo escribió. */
+export function direccionDeTienda({ direccion, ubigeo }: LocalDeRecojo): string {
+  const distrito = lugarDeUbigeo(ubigeo)?.distrito;
+  if (!distrito || direccion.toLowerCase().includes(distrito.toLowerCase())) return direccion;
+  return `${direccion}, ${distrito}`;
 }

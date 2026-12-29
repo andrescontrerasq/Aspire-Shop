@@ -124,10 +124,11 @@ export async function confirmarPagoWeb({
 }
 
 export type EstadoDelPedido =
-  | { estado: "pagado" | "despachado"; comprobante?: string }
+  /** `recojo`: la tienda donde se recoge. En un recojo, `despachado` es que ya se entregó. */
+  | { estado: "pagado" | "despachado"; comprobante?: string; recojo?: string }
   /** `pudoPagar`: se abrió el pago, así que pudo haber un cobro del que la tienda no se enteró. */
   | { estado: "vencido"; pudoPagar: boolean }
-  | { estado: "cancelado"; conPago: boolean; pudoPagar: boolean }
+  | { estado: "cancelado"; conPago: boolean; pudoPagar: boolean; recojo?: string }
   | {
       estado:
         | "esperando_pago"
@@ -162,6 +163,11 @@ export async function consultarPedidoWeb({
   if (estado === "esperando_pago") return { estado };
   await registrarCierre(db, clienteId, numero, estado);
   if (estado === "vencido") return { estado, pudoPagar };
-  if (estado === "cancelado") return { estado, conPago, pudoPagar };
-  return { estado, ...(actual.comprobante ? { comprobante: actual.comprobante } : {}) };
+  const recojo = pedido.localRecojoId ? { recojo: pedido.localRecojoId } : {};
+  if (estado === "cancelado") return { estado, conPago, pudoPagar, ...recojo };
+  return {
+    estado,
+    ...(actual.comprobante ? { comprobante: actual.comprobante } : {}),
+    ...recojo,
+  };
 }

@@ -15,6 +15,7 @@ import {
   respuestaEstadoPedido,
   respuestaFormularioPago,
   respuestaInscripcionPuntos,
+  respuestaLocales,
   respuestaPedidoCreado,
   respuestaPuntosCliente,
   respuestaQuitarCanjePuntos,
@@ -30,7 +31,7 @@ import {
   solicitudVerificacion,
 } from "../contratos/esquemas";
 import { CODIGO_E2E, controlFicha, type ControlFicha } from "./datos-compras";
-import { controlPedido, modoErp, type ControlPedido } from "./datos-pago";
+import { controlPedido, modoErp, TIENDAS, type ControlPedido } from "./datos-pago";
 
 // ERP falso para las e2e del pago: valida lo que manda la tienda y lo que responde con el contrato, y
 // verifica la firma como el ERP con `PASARELA=simulador`. Las pruebas preparan cada pedido con
@@ -116,6 +117,9 @@ function crearPedido(cuerpo: unknown, clave: string) {
   const s = solicitudPedido.parse(cuerpo);
   const previo = creados.get(clave);
   if (previo) return previo.respuesta;
+  const local = s.entrega.tipo === "recojo" ? s.entrega.local_id : null;
+  if (local === TIENDAS.seAgota.id || local === TIENDAS.sinTodo.id) falla(409, "sin_stock");
+  if (local !== null && local !== TIENDAS.completa.id) falla(422, "solicitud_invalida");
   // Al azar: la base de pruebas puede conservar pedidos de otra corrida.
   const numero = `PW-${randomInt(900_000, 1_000_000)}`;
   const vence = new Date(Date.now() + 30 * 60_000).toISOString();
@@ -141,7 +145,7 @@ function crearPedido(cuerpo: unknown, clave: string) {
     })),
     descuento: "0.00",
     envio: s.costo_envio_esperado,
-    motivo_envio: "monto",
+    motivo_envio: local ? "recojo" : "monto",
     cupon_aplicado: false,
     total: s.total_esperado,
   });
@@ -310,12 +314,17 @@ async function responder(req: IncomingMessage): Promise<unknown> {
     return respuestaDisponibilidad.parse({
       lineas: s.lineas.map((l) => ({ sku_id: l.sku_id, precio: PRECIO, nivel: "disponible" })),
       cabe_en_un_almacen: true,
-      recojo: [],
+      recojo: Object.values(TIENDAS).map(({ id }) => ({
+        local_id: id,
+        disponible: id !== TIENDAS.sinTodo.id,
+      })),
     });
   }
+  if (ruta === "/v1/locales") return respuestaLocales.parse({ locales: Object.values(TIENDAS) });
   if (ruta === "/v1/envio/cotizacion") {
-    solicitudCotizacionEnvio.parse(cuerpo);
-    return respuestaCotizacionEnvio.parse({ envio: "0.00", motivo: "monto", plazo: null });
+    const { entrega } = solicitudCotizacionEnvio.parse(cuerpo);
+    const motivo = entrega === "recojo" ? "recojo" : "monto";
+    return respuestaCotizacionEnvio.parse({ envio: "0.00", motivo, plazo: null });
   }
   if (ruta === "/v1/pedidos" && req.method === "POST")
     return crearPedido(cuerpo, String(req.headers["idempotency-key"]));

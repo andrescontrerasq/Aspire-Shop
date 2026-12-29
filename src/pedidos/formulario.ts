@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MAX_LINEAS, MAX_POR_LINEA } from "@/carrito/carrito";
 import { esDocumentoValido } from "@/cuentas/documento";
+import { normalizarTelefono } from "@/cuentas/telefono";
 import { Monto, Uuid } from "../../contratos/esquemas";
 
 // Formulario del pedido. Entrada externa: se valida todo y se descartan los campos desconocidos. La
@@ -36,7 +37,10 @@ const lineas = z
 
 export const esquemaPedido = z
   .object({
-    direccion: z.uuid(),
+    entrega: z.enum(["despacho", "recojo"]),
+    direccion: z.string().max(40).default(""),
+    tienda: z.string().max(40).default(""),
+    telefono: z.string().max(30).default(""),
     nombre: z.string().trim().min(2).max(120),
     tipoDocumento: z.enum(TIPOS_DOCUMENTO_PEDIDO),
     numeroDocumento: z.string().transform((v) => v.replace(/[\s-]/g, "")),
@@ -74,19 +78,45 @@ export const esquemaPedido = z
     } else if (d.razonSocial === "") {
       ctx.addIssue({ code: "custom", path: ["razonSocial"], message: "Escribe la razón social." });
     }
+  })
+  .transform(({ entrega, direccion, tienda, telefono, ...resto }, ctx) => {
+    if (entrega === "despacho") {
+      const id = z.uuid().safeParse(direccion);
+      if (id.success) return { ...resto, entrega: { tipo: entrega, direccion: id.data } };
+      ctx.addIssue({ code: "custom", path: ["direccion"], message: "Elige una dirección." });
+      return z.NEVER;
+    }
+    // En un despacho el celular sale de la dirección guardada; un recojo no tiene.
+    const local = Uuid.safeParse(tienda);
+    const celular = normalizarTelefono(telefono);
+    if (!local.success) {
+      ctx.addIssue({ code: "custom", path: ["tienda"], message: "Elige una tienda." });
+    }
+    if (!celular) {
+      const message = "Escribe un celular peruano de 9 dígitos.";
+      ctx.addIssue({ code: "custom", path: ["telefono"], message });
+    }
+    if (!local.success || !celular) return z.NEVER;
+    return { ...resto, entrega: { tipo: entrega, local: local.data, telefono: celular } };
   });
 
 export type FormularioValido = z.infer<typeof esquemaPedido>;
 
 /** Un mensaje por campo. Los campos que la clienta no escribe piden recargar. */
 export function erroresDePedido(error: z.ZodError): Record<string, string> {
-  const propios = new Set(["comprobante", "razonSocial", "numeroDocumento", "consentimiento"]);
+  const propios = new Set([
+    "comprobante",
+    "razonSocial",
+    "numeroDocumento",
+    "consentimiento",
+    "telefono",
+  ]);
   const errores: Record<string, string> = {};
   for (const problema of error.issues) {
     const campo = String(problema.path[0] ?? "general");
     errores[campo] ??= propios.has(campo)
       ? problema.message
-      : ["lineas", "envio", "total", "cupon", "direccion"].includes(campo)
+      : ["lineas", "envio", "total", "cupon", "entrega", "direccion", "tienda"].includes(campo)
         ? "Vuelve a cargar la página e inténtalo de nuevo."
         : "Revisa este campo.";
   }

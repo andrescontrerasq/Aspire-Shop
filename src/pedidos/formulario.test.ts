@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { erroresDePedido, esquemaPedido } from "./formulario";
 
 const SKU = "3e1c6f4b-5a7d-4c9e-8f4a-0b8d6e5f4a3b";
+const TIENDA = "0197a1b2-c3d4-7e5f-8a6b-1c2d3e4f5a6b";
 const valido = {
+  entrega: "despacho",
   direccion: "0192f0c1-2b3a-7c4d-8e5f-6a7b8c9d0e1f",
   nombre: "Persona de Prueba",
   tipoDocumento: "dni",
@@ -19,6 +21,40 @@ const errores = (cambios: Record<string, unknown>) => {
   const r = esquemaPedido.safeParse({ ...valido, ...cambios });
   return r.success ? {} : erroresDePedido(r.error);
 };
+
+describe("entrega del pedido", () => {
+  const recojo = { entrega: "recojo", direccion: "", tienda: TIENDA, telefono: "987 654 321" };
+
+  it("despacho: usa la dirección guardada", () => {
+    expect(esquemaPedido.parse(valido).entrega).toEqual({
+      tipo: "despacho",
+      direccion: valido.direccion,
+    });
+  });
+
+  it("RT-04: recojo sin dirección, con la tienda y el celular normalizado", () => {
+    expect(esquemaPedido.parse({ ...valido, ...recojo }).entrega).toEqual({
+      tipo: "recojo",
+      local: TIENDA,
+      telefono: "+51987654321",
+    });
+  });
+
+  it.each(["", "12345", "014445555"])("RT-12: rechaza el celular «%s»", (telefono) => {
+    expect(errores({ ...recojo, telefono })).toEqual({
+      telefono: "Escribe un celular peruano de 9 dígitos.",
+    });
+  });
+
+  it.each([
+    ["sin tienda", { ...recojo, tienda: "" }, "tienda"],
+    ["RT-06: tienda mal formada", { ...recojo, tienda: "TDA1" }, "tienda"],
+    ["despacho sin dirección", { direccion: "" }, "direccion"],
+    ["otra entrega", { entrega: "dron" }, "entrega"],
+  ])("%s", (_, cambios, campo) => {
+    expect(errores(cambios)).toHaveProperty(campo);
+  });
+});
 
 describe("esquemaPedido", () => {
   it("acepta una boleta con DNI y convierte las líneas", () => {
