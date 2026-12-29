@@ -68,12 +68,16 @@ export async function puedeCotizar(): Promise<boolean> {
 }
 
 /** `intentos` repite la misma clave de idempotencia ante fallas de red: no duplica. */
-export function clienteErpDePedidos({ intentos = 2 }: { intentos?: number } = {}) {
+export function clienteErpDePedidos({
+  intentos = 2,
+  timeoutMs = 8_000,
+}: { intentos?: number; timeoutMs?: number } = {}) {
   const { ERP_API_URL: url, ERP_API_TOKEN: token } = entorno;
-  return url && token ? crearClienteErp({ url, token, intentos, timeoutMs: 8_000 }) : null;
+  return url && token ? crearClienteErp({ url, token, intentos, timeoutMs }) : null;
 }
 
-const erpDeTiendas = clienteErpDePedidos({ intentos: 1 });
+// También la espera `/tiendas`, que es pública: un intento y poco tiempo.
+const erpDeTiendas = clienteErpDePedidos({ intentos: 1, timeoutMs: 4_000 });
 const tiendas =
   erpDeTiendas &&
   crearTiendas({
@@ -82,7 +86,7 @@ const tiendas =
     alFallar: (error) => reportarError("tiendas", error),
   });
 
-/** Las tiendas donde se recoge, o nulo si el ERP no responde y no hay copia. */
+/** Las tiendas activas del ERP, donde también se recoge, o nulo si el ERP no responde y no hay copia. */
 export async function tiendasDeRecojo(): Promise<LocalDeRecojo[] | null> {
   try {
     return tiendas ? await tiendas.obtener() : null;

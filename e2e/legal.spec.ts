@@ -91,7 +91,14 @@ test.describe("términos y páginas de ayuda", () => {
   }
 
   test("lo que depende del negocio queda como «por confirmar», no inventado", async ({ page }) => {
-    await page.goto("/tiendas");
+    await page.goto("/ayuda/envios");
     await expect(page.getByText("Por confirmar:").first()).toBeVisible();
+  });
+
+  // Con el ERP: `e2e-pago/tiendas.spec.ts`.
+  test("sin el ERP, la página de tiendas lo dice y no inventa direcciones", async ({ page }) => {
+    await page.goto("/tiendas");
+    await expect(page.getByText("Ahora no podemos mostrar las direcciones")).toBeVisible();
+    await expect(page.locator("main section")).toHaveCount(0);
   });
 });
