@@ -107,7 +107,13 @@ function confirmar(numero: string, pedido: Pedido, cuerpo: unknown) {
   if (r.orderStatus === "PAID" && !pedido.transacciones.has(t.uuid)) {
     pedido.transacciones.add(t.uuid);
     // El worker del ERP confirma después, no en la misma respuesta.
-    setTimeout(() => (pedido.estado = pedido.alPagar), 1_000);
+    // Mientras tanto dice «procesando», que gana a un cobro anterior ya devuelto.
+    const anterior = pedido.pago;
+    pedido.pago = "procesando";
+    setTimeout(() => {
+      pedido.estado = pedido.alPagar;
+      pedido.pago = anterior;
+    }, 1_000);
   }
   if (pedido.estado === "pagado") return { estado: "pagado" };
   return { estado: r.orderStatus === "PAID" ? "procesando" : "rechazado" };
