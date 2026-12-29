@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 // La cabecera con el menú completo (4 deportes, Mujer, Hombre y Ofertas) no debe ensanchar la
-// página en ningún ancho: se vio desbordada a 1024 px. En celular, cuenta y favoritos se ocultan
-// (aún no existen) y la fila de arriba trae solo menú, logo y carrito.
+// página en ningún ancho: se vio desbordada a 1024 px. En celular, cuenta y favoritos van
+// dentro del menú y la fila de arriba trae solo menú, logo y carrito.
 
 const ANCHOS = [360, 390, 768, 1024, 1280, 1440];
 
@@ -20,7 +20,7 @@ test.describe("cabecera", () => {
     });
   }
 
-  test("en celular el carrito queda en la primera fila y cuenta y favoritos no se muestran", async ({
+  test("en celular el carrito queda en la primera fila, y cuenta y favoritos dentro del menú", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 800 });
@@ -35,5 +35,10 @@ test.describe("cabecera", () => {
     expect(logo).not.toBeNull();
     expect(carrito).not.toBeNull();
     expect(Math.abs((carrito?.y ?? 0) - (logo?.y ?? 0))).toBeLessThan(40);
+
+    await page.locator("summary", { hasText: "Menú" }).click();
+    await expect(page.getByRole("link", { name: "Mi cuenta" })).toBeVisible();
+    await page.getByRole("link", { name: "Favoritos" }).click();
+    await expect(page).toHaveURL(/\/favoritos$/);
   });
 });

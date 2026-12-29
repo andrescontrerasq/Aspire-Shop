@@ -49,6 +49,12 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 - Probado el 2026-12-28 contra una copia desechable del ERP real (`761b7ed`: API, worker y base; pasarela simulada): comprar, pagar, correo «listo para recoger» y entrega en TDA1; dos personas por la última unidad; API caída al reservar; recojo vencido a los 7 días con devolución; y tienda desactivada antes de confirmar. Un solo pedido en cada caso. El 2026-12-29 (`f76a1c4`), también con cupón de descuento, y con cupón y puntos juntos: total, cobro, boleta, y devolución si no se recoge (vuelven los puntos; el cupón no, como dice `cupones.md` P14). Un cupón de envío gratis se rechaza con su motivo y sin crear el pedido.
 - **Falla encontrada, antes de cobrar dinero real:** en un recojo con factura el pago se cobra, pero el ERP no puede emitirla y el pedido queda sin confirmar. Mientras tanto la tienda solo ofrece boleta en el recojo. Ver «Factura en la web» en [`pendientes-erp.md`](pendientes-erp.md).
 
+## Favoritos (2026-12-29)
+
+- Un corazón en cada tarjeta y en la ficha guarda el producto (no la talla ni el color); `/favoritos` los muestra, el más reciente primero, con el precio y la etiqueta actuales. Funciona sin JavaScript y sin cuenta. No toca el ERP.
+- Se guardan los códigos en una cookie `HttpOnly` (`src/favoritos/lista.ts`): hasta 50, por 6 meses desde el último cambio. Uno retirado del catálogo no se muestra y cede su lugar si la lista se llena; uno agotado sí, y lo dice.
+- En celular, «Mi cuenta» y «Favoritos» van dentro del menú.
+
 ## W6: pago con el simulador (2026-12-25, **revisión manual**)
 
 - El ERP fija el monto, verifica la firma, recibe el aviso de la pasarela y confirma el pago (`pago-web.md` del ERP). La tienda pide el formulario, reenvía la respuesta firmada y muestra el estado: **no recibe webhooks ni guarda datos del pago**, solo cuándo se envió (`pago_enviado_en`).
@@ -104,7 +110,7 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 
 - Número de WhatsApp (el botón es un marcador).
 - Fotografía de campaña, de deportes y de productos.
-- Favoritos no existe todavía. `/ayuda/envios`, `/ayuda/cambios`, `/ayuda/tallas` y `/terminos-y-condiciones` existen con datos por confirmar; los términos son un borrador y esperan la revisión legal (antes de cobrar).
+- `/ayuda/envios`, `/ayuda/cambios`, `/ayuda/tallas` y `/terminos-y-condiciones` existen con datos por confirmar; los términos son un borrador y esperan la revisión legal (antes de cobrar).
 
 ## Siguiente
 
