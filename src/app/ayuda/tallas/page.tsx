@@ -9,6 +9,7 @@ import { MarcoPagina } from "@/componentes/MarcoPagina";
 export const metadata: Metadata = {
   title: "Guía de tallas",
   description: "Cómo elegir tu talla en Aspire.",
+  alternates: { canonical: "/ayuda/tallas" },
 };
 
 export default function PaginaTallas() {

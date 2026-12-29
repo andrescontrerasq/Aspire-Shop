@@ -66,6 +66,11 @@ test.describe("con la base caída @escritorio", () => {
     });
   }
 
+  // Un mapa sin fichas diría a los buscadores que los productos ya no existen.
+  test("/sitemap.xml falla en vez de salir incompleto", async ({ request }) => {
+    expect((await request.get(`${URL_SIN_BASE}/sitemap.xml`)).status()).toBe(500);
+  });
+
   test("/api/salud avisa que la base falla, sin decir por qué", async ({ request }) => {
     const respuesta = await request.get(`${URL_SIN_BASE}/api/salud`);
     expect(respuesta.status()).toBe(503);

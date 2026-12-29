@@ -11,6 +11,7 @@ import { datosDeLaEmpresa } from "@/legal/empresa";
 export const metadata: Metadata = {
   title: "Libro de Reclamaciones",
   description: "Registra un reclamo o una queja sobre un producto o servicio de Aspire.",
+  alternates: { canonical: "/libro-de-reclamaciones" },
 };
 
 export default function PaginaLibroDeReclamaciones() {

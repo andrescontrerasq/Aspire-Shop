@@ -95,7 +95,7 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 ## W10: endurecimiento (2026-12-28, **revisión manual**)
 
 - **Fallos:** el carrito deja de esperar al ERP tras 3 fallas seguidas (30 s); las páginas legales y de ayuda funcionan sin base; tiempos máximos en la base; pruebas con el ERP apagado, colgado o que pierde la respuesta en cada paso. Ver [`guias/fallos-y-carga.md`](guias/fallos-y-carga.md).
-- **Carga:** catálogo en memoria ([ADR 0009](adr/0009-catalogo-en-memoria.md)), listados y búsqueda de 24 por página, y topes de consultas al ERP iguales a los suyos. 40 visitas a la vez con 300 productos: 95 % en 0.94 s (local). Pendiente para publicar: repetir en el VPS y poner las fichas en el mapa del sitio.
+- **Carga:** catálogo en memoria ([ADR 0009](adr/0009-catalogo-en-memoria.md)), listados y búsqueda de 24 por página, y topes de consultas al ERP iguales a los suyos. 40 visitas a la vez con 300 productos: 95 % en 0.94 s (local). Pendiente para publicar: repetir en el VPS.
 - **Monitoreo:** `/api/salud`, avisos de errores a Sentry (apagados hasta tener la cuenta) y registros del servidor sin datos de las consultas. Ver [`guias/monitoreo.md`](guias/monitoreo.md). Pendiente de Andrés: crear la cuenta de Sentry y elegir el vigilante externo.
 - **Prueba conjunta con el ERP real:** caja y web por las mismas unidades, y cada sistema apagado a mitad de una compra: nada se perdió ni se duplicó. Ver [`guias/prueba-conjunta.md`](guias/prueba-conjunta.md). Se repite en el VPS antes de publicar.
 
@@ -107,9 +107,8 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 
 ## Siguiente
 
-1. Fichas de producto en el mapa del sitio.
-2. W6: formulario de Izipay en modo de pruebas, cuando haya credenciales.
-3. Rendimiento: definir el tope del TBT cuando haya varias corridas de la CI (la primera dio 105–121 ms en todas las páginas; en local la búsqueda tardó más, unos 400 ms, y la CI no lo confirma). Ver [`guias/rendimiento.md`](guias/rendimiento.md).
+1. W6: formulario de Izipay en modo de pruebas, cuando haya credenciales.
+2. Rendimiento: definir el tope del TBT cuando haya varias corridas de la CI (la primera dio 105–121 ms en todas las páginas; en local la búsqueda tardó más, unos 400 ms, y la CI no lo confirma). Ver [`guias/rendimiento.md`](guias/rendimiento.md).
 
 ## Decisiones técnicas tomadas
 

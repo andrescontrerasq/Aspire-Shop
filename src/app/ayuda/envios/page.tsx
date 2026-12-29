@@ -9,6 +9,7 @@ import { MarcoPagina } from "@/componentes/MarcoPagina";
 export const metadata: Metadata = {
   title: "Envíos y recojo",
   description: "Cómo recibir o recoger tu pedido de Aspire.",
+  alternates: { canonical: "/ayuda/envios" },
 };
 
 export default function PaginaEnvios() {

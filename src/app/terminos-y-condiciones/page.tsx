@@ -15,6 +15,7 @@ import { datosDeLaEmpresa } from "@/legal/empresa";
 export const metadata: Metadata = {
   title: "Términos y condiciones",
   description: "Condiciones de uso de la tienda virtual de Aspire.",
+  alternates: { canonical: "/terminos-y-condiciones" },
 };
 
 export default function PaginaTerminos() {
