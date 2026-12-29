@@ -44,6 +44,7 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 - `/checkout` ofrece envío o recojo (entra con lo elegido en el carrito). Cada tienda muestra dirección, horario y si tiene todo el pedido; solo se elige una que lo tenga. Se pide un celular, que viaja al ERP y no se guarda en la tienda.
 - Las tiendas vienen de `GET /v1/locales` y se guardan 10 minutos en memoria (`src/pedidos/tiendas.ts`): un horario nuevo puede tardar eso en verse.
 - El pedido guarda en qué tienda se recoge (`local_recojo_id`). Tras pagar se ve dónde y hasta cuándo recogerlo; al entregarse, «Pedido entregado».
+- `/tiendas` muestra esas mismas direcciones y horarios. Un horario vacío en el ERP sale como «por confirmar».
 - Si la tienda se agota o se desactiva antes de confirmar, se ofrece otra y se conserva lo escrito.
 - Probado el 2026-12-28 contra una copia desechable del ERP real (`761b7ed`: API, worker y base; pasarela simulada): comprar, pagar, correo «listo para recoger» y entrega en TDA1; dos personas por la última unidad; API caída al reservar; recojo vencido a los 7 días con devolución; y tienda desactivada antes de confirmar. Un solo pedido en cada caso. Sin probar con el ERP real: recojo con cupón, con factura y con puntos.
 
@@ -102,11 +103,11 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 
 - Número de WhatsApp (el botón es un marcador).
 - Fotografía de campaña, de deportes y de productos.
-- Favoritos no existe todavía. `/ayuda/envios`, `/ayuda/cambios`, `/ayuda/tallas`, `/tiendas` y `/terminos-y-condiciones` existen con datos por confirmar; los términos son un borrador y esperan la revisión legal (antes de cobrar).
+- Favoritos no existe todavía. `/ayuda/envios`, `/ayuda/cambios`, `/ayuda/tallas` y `/terminos-y-condiciones` existen con datos por confirmar; los términos son un borrador y esperan la revisión legal (antes de cobrar).
 
 ## Siguiente
 
-1. Mostrar direcciones y horarios reales en `/tiendas`, con la misma consulta del recojo.
+1. Fichas de producto en el mapa del sitio.
 2. W6: formulario de Izipay en modo de pruebas, cuando haya credenciales.
 3. Rendimiento: definir el tope del TBT cuando haya varias corridas de la CI (la primera dio 105–121 ms en todas las páginas; en local la búsqueda tardó más, unos 400 ms, y la CI no lo confirma). Ver [`guias/rendimiento.md`](guias/rendimiento.md).
 
