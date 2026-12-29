@@ -9,7 +9,7 @@ import {
 } from "@/reconciliacion/cliente-erp";
 import { cancelarPedidoWeb } from "./enviar";
 import { confirmarPagoWeb, consultarPedidoWeb, pedirFormularioDePago } from "./pago";
-import { pagoPorAclarar, pedidoVigente, prepararIntento } from "./registro";
+import { marcarPagoAbierto, pagoPorAclarar, pedidoVigente, prepararIntento } from "./registro";
 
 // Integración contra PostgreSQL real. Pago del pedido web (ERP: pago-web.md, secciones 3 a 5). El ERP
 // es un doble: aquí se prueba lo que la tienda recuerda y muestra, nunca decide si algo está pagado.
@@ -278,6 +278,42 @@ describe("consultarPedidoWeb", () => {
         estado: "por_enviar",
       });
     });
+
+    it("en revisión, visto con la reserva viva: al vencer deja de bloquear y se sigue avisando", async () => {
+      await marcarPagoAbierto(db, ANA, NUMERO, enMinutos(27));
+      await consultarPedidoWeb(base({ pago: "en_revision" }, ANA, enMinutos(28)));
+      await expect(prepararIntento(db, ANA, {}, enMinutos(29))).resolves.toMatchObject({
+        estado: "pedido_vigente",
+      });
+      await consultarPedidoWeb(
+        base({ estado: "vencido", pago: "en_revision" }, ANA, enMinutos(31)),
+      );
+      await expect(prepararIntento(db, ANA, {}, enMinutos(32))).resolves.toMatchObject({
+        estado: "por_enviar",
+      });
+      await expect(pagoPorAclarar(db, ANA, enMinutos(32))).resolves.toEqual({
+        numero: NUMERO,
+        enviado: true,
+      });
+    });
+
+    it("con la reserva vencida, un cobro que aún se procesa sí bloquea un pedido nuevo", async () => {
+      await confirmar({}, enMinutos(29));
+      await consultarPedidoWeb(base({ estado: "vencido", pago: "procesando" }, ANA, enMinutos(31)));
+      await expect(prepararIntento(db, ANA, {}, enMinutos(32))).resolves.toMatchObject({
+        estado: "pedido_vigente",
+      });
+    });
+
+    it.each(["devuelto", "atendido"] as const)(
+      "%s con la reserva vencida: ya no se avisa que falta aclarar ese pago",
+      async (pago) => {
+        await marcarPagoAbierto(db, ANA, NUMERO, enMinutos(5));
+        await confirmar({}, enMinutos(6));
+        await consultarPedidoWeb(base({ estado: "vencido", pago }, ANA, enMinutos(31)));
+        await expect(pagoPorAclarar(db, ANA, enMinutos(32))).resolves.toBeNull();
+      },
+    );
 
     it("RV-24: devuelto con la reserva viva deja pagar otra vez", async () => {
       await confirmar();

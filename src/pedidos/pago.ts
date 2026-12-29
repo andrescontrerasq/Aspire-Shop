@@ -8,6 +8,7 @@ import {
   type SolicitudConfirmarPago,
 } from "@/reconciliacion/cliente-erp";
 import {
+  dejarDeEsperarElPago,
   marcarPagoAbierto,
   olvidarPagoEnviado,
   olvidarCanjeSiNoCuadra,
@@ -169,9 +170,11 @@ export async function consultarPedidoWeb({
     if (!sigueReservado) await registrarCierre(db, clienteId, numero, estado);
     // La marca impide cancelar, pagar otra vez y abrir otro pedido: solo mientras haga falta.
     if (pago === "devuelto" || (pago === "atendido" && !sigueReservado)) {
-      await olvidarPagoEnviado(db, clienteId, numero);
+      await olvidarPagoEnviado(db, clienteId, numero, !sigueReservado);
     } else if (sigueReservado) {
       await registrarPagoEnviado(db, clienteId, numero, ahora);
+    } else if (pago === "en_revision") {
+      await dejarDeEsperarElPago(db, clienteId, numero, ahora);
     }
     return pago === "devuelto" ? { estado: pago, sigueReservado } : { estado: pago };
   }
