@@ -41,7 +41,7 @@ test.describe("favoritos", () => {
     await expect(corazon(page).nth(0)).toHaveAttribute("aria-pressed", "false");
   });
 
-  test("con la lista llena lo explica y no guarda otro", async ({ page, baseURL }) => {
+  test("con la lista llena de productos retirados, el nuevo entra", async ({ page, baseURL }) => {
     await conCookie(
       page,
       Array.from({ length: 50 }, (_, i) => `P-${i}`),
@@ -49,8 +49,9 @@ test.describe("favoritos", () => {
     );
     await page.goto(FICHA);
     await corazon(page).first().click();
-    await expect(page.getByText("Tu lista está llena (máximo 50).")).toBeVisible();
-    await expect(corazon(page).first()).toHaveAttribute("aria-pressed", "false");
+    await expect(corazon(page).first()).toHaveAttribute("aria-pressed", "true");
+    await page.goto("/favoritos");
+    await expect(page.getByText("1 producto guardado")).toBeVisible();
   });
 
   test("una lista alterada o con productos retirados no rompe la página", async ({

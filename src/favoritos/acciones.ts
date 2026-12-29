@@ -33,7 +33,7 @@ export async function cambiarFavorito(
     const catalogo = await catalogoActual().catch(() => null);
     if (!catalogo) return { aviso: "No pudimos guardarlo. Inténtalo de nuevo." };
     if (!buscarProducto(catalogo, codigo)) return { aviso: "Este producto ya no está a la venta." };
-    nuevos = agregarFavorito(favoritos, codigo);
+    nuevos = agregarFavorito(favoritos, codigo, (c) => buscarProducto(catalogo, c) !== undefined);
     if (!nuevos) {
       return { aviso: `Tu lista está llena (máximo ${MAX_FAVORITOS}). Quita alguno primero.` };
     }

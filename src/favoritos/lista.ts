@@ -36,10 +36,22 @@ export function leerFavoritos(valor: string | undefined): string[] {
   }
 }
 
-/** La lista con el producto primero, o nulo si ya no cabe otro. Guardar dos veces no lo mueve. */
-export function agregarFavorito(favoritos: readonly string[], codigo: string): string[] | null {
+const cabe = (favoritos: readonly string[]) =>
+  favoritos.length <= MAX_FAVORITOS &&
+  encodeURIComponent(JSON.stringify(favoritos)).length <= MAX_CARACTERES_CODIFICADOS;
+
+/**
+ * La lista con el producto primero, o nulo si no cabe otro. Guardar dos veces no lo mueve. Si está
+ * llena, salen los retirados del catálogo: no se ven, así que nadie podría quitarlos.
+ */
+export function agregarFavorito(
+  favoritos: readonly string[],
+  codigo: string,
+  enVenta: (codigo: string) => boolean,
+): string[] | null {
   if (favoritos.includes(codigo)) return [...favoritos];
   const nueva = [codigo, ...favoritos];
-  const cabe = encodeURIComponent(JSON.stringify(nueva)).length <= MAX_CARACTERES_CODIFICADOS;
-  return nueva.length <= MAX_FAVORITOS && cabe ? nueva : null;
+  if (cabe(nueva)) return nueva;
+  const sinRetirados = [codigo, ...favoritos.filter(enVenta)];
+  return cabe(sinRetirados) ? sinRetirados : null;
 }
