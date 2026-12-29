@@ -53,6 +53,8 @@ test("del carrito a la entrega: elige recojo, tienda, paga y ve dónde recoger",
 
   await elegir(page, TIENDAS.completa);
   await expect(page.getByText("Recoges aquí")).toBeVisible();
+  await expect(page.getByText("El recojo en tienda sale con boleta.")).toBeVisible();
+  await expect(page.getByLabel("Comprobante")).toHaveCount(0);
   await reservar(page, "12345");
   await expect(page.locator("#telefono-error")).toHaveText(
     "Escribe un celular peruano de 9 dígitos.",

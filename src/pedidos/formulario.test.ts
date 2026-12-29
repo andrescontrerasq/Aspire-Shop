@@ -86,6 +86,18 @@ describe("esquemaPedido", () => {
     expect(r.numeroDocumento).toBe("001234567");
   });
 
+  it("en un recojo no se acepta factura: el ERP la cobraría sin poder emitirla", () => {
+    const recojo = { entrega: "recojo", tienda: TIENDA, telefono: "987654321" };
+    const factura = {
+      comprobante: "factura",
+      tipoDocumento: "ruc",
+      numeroDocumento: "20100070970",
+      razonSocial: "Empresa de Prueba SAC",
+    };
+    expect(errores({ ...recojo, ...factura }).comprobante).toContain("solo sale con boleta");
+    expect(esquemaPedido.safeParse({ ...valido, ...factura }).success).toBe(true);
+  });
+
   it("la factura exige RUC válido y razón social", () => {
     expect(errores({ comprobante: "factura" })).toHaveProperty("comprobante");
     expect(

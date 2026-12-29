@@ -47,7 +47,7 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 - `/tiendas` muestra esas mismas direcciones y horarios. Un horario vacío en el ERP sale como «por confirmar».
 - Si la tienda se agota o se desactiva antes de confirmar, se ofrece otra y se conserva lo escrito.
 - Probado el 2026-12-28 contra una copia desechable del ERP real (`761b7ed`: API, worker y base; pasarela simulada): comprar, pagar, correo «listo para recoger» y entrega en TDA1; dos personas por la última unidad; API caída al reservar; recojo vencido a los 7 días con devolución; y tienda desactivada antes de confirmar. Un solo pedido en cada caso. El 2026-12-29 (`f76a1c4`), también con cupón de descuento, y con cupón y puntos juntos: total, cobro, boleta, y devolución si no se recoge (vuelven los puntos; el cupón no, como dice `cupones.md` P14). Un cupón de envío gratis se rechaza con su motivo y sin crear el pedido.
-- **Falla encontrada, antes de cobrar dinero real:** en un recojo con factura el pago se cobra, pero el ERP no puede emitirla y el pedido queda sin confirmar. Ver «Factura en la web» en [`pendientes-erp.md`](pendientes-erp.md).
+- **Falla encontrada, antes de cobrar dinero real:** en un recojo con factura el pago se cobra, pero el ERP no puede emitirla y el pedido queda sin confirmar. Mientras tanto la tienda solo ofrece boleta en el recojo. Ver «Factura en la web» en [`pendientes-erp.md`](pendientes-erp.md).
 
 ## W6: pago con el simulador (2026-12-25, **revisión manual**)
 

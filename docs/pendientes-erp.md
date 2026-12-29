@@ -53,7 +53,7 @@ El worker envía los correos una vez por minuto, así que el código puede tarda
 
 Visto en una copia del ERP (`f76a1c4`) con la pasarela simulada:
 
-1. **Recojo con factura: se cobra y no se confirma.** La factura exige la dirección del cliente, pero un recojo no la manda (el contrato no la admite). Si el RUC no tiene una ficha con dirección, el cobro queda «a revisar» con `DIRECCION_REQUERIDA` y el pedido sigue en `esperando_pago`. Propuesta: agregar `direccion_fiscal` a `comprobante` de tipo `factura` en `solicitudPedido`, y rechazar al crear el pedido una factura que no se podrá emitir, no después de cobrar.
+1. **Recojo con factura: se cobra y no se confirma.** La factura exige la dirección del cliente, pero un recojo no la manda (el contrato no la admite). Si el RUC no tiene una ficha con dirección, el cobro queda «a revisar» con `DIRECCION_REQUERIDA` y el pedido sigue en `esperando_pago`. Propuesta: agregar `direccion_fiscal` a `comprobante` de tipo `factura` en `solicitudPedido`, y rechazar al crear el pedido una factura que no se podrá emitir, no después de cobrar. Mientras tanto la tienda solo ofrece boleta en el recojo; al corregirlo se vuelve a permitir la factura (`src/pedidos/formulario.ts` y `FormularioPedido.tsx`).
 2. **Envío con factura: usa la dirección de entrega** como dirección del cliente en la ficha y la factura. Puede no ser la dirección fiscal del RUC. El mismo campo lo resuelve; confirmarlo con el contador.
 
 ## 3. Configuración compartida entre los dos
