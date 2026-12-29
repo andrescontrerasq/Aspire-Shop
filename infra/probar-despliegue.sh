@@ -19,6 +19,11 @@ RED_CADDY=$PROYECTO-caddy
 RED_PRUEBA=172.31.251
 SITIO=tienda.localhost
 entorno="$(mktemp)"
+# La imagen de respaldo trae age-keygen: hace falta la llave antes de escribir el entorno.
+[ "${SIN_CONSTRUIR:-}" = 1 ] || docker build -q -t aspire-tienda/respaldo:prueba infra/respaldo >/dev/null
+llave_privada="$(docker run --rm aspire-tienda/respaldo:prueba age-keygen 2>/dev/null)"
+otra_llave="$(docker run --rm aspire-tienda/respaldo:prueba age-keygen 2>/dev/null)"
+ruta() { if command -v cygpath >/dev/null; then cygpath -m "$1"; else echo "$1"; fi; }
 cat > "$entorno" <<ENV
 VERSION=prueba
 RED_CADDY=$RED_CADDY
@@ -32,26 +37,33 @@ AUTH_SECRETO=$(azar)
 RESEND_API_KEY=prueba
 CORREO_REMITENTE=prueba@ejemplo.pe
 FOTOS_ALMACEN=carpeta
+ERP_API_URL=https://erp.prueba
+ERP_API_TOKEN=$(azar)
+CA_PRUEBA=$(ruta "$entorno.ca")
+RESPALDO_S3_URL=http://r2:9000
+RESPALDO_BUCKET=aspire-tienda-respaldos
+RESPALDO_LLAVE_ID=$(azar)
+RESPALDO_LLAVE_SECRETA=$(azar)
+RESPALDO_LLAVE_PUBLICA=$(sed -n 's/^# public key: //p' <<<"$llave_privada")
 ENV
-ruta_entorno="$entorno"
-command -v cygpath >/dev/null && ruta_entorno="$(cygpath -m "$entorno")"
+ruta_entorno="$(ruta "$entorno")"
 
 dc() {
   docker compose -p "$PROYECTO" --env-file "$ruta_entorno" \
     -f infra/docker-compose.prod.yml -f infra/docker-compose.prueba.yml "$@"
 }
 borrar() {
-  dc --profile tareas down -v --remove-orphans >/dev/null 2>&1 || true
+  dc --profile tareas --profile erp --profile respaldo down -v --remove-orphans >/dev/null 2>&1 || true
   docker network rm "$RED_CADDY" >/dev/null 2>&1 || true
 }
 limpiar() {
   codigo=$?
-  if [ "$codigo" -ne 0 ]; then dc logs --tail 40 || true; fi
+  if [ "$codigo" -ne 0 ]; then dc --profile erp --profile respaldo logs --tail 15 || true; fi
   if [ "${CONSERVAR:-}" = 1 ]; then
     echo "Encendido (proyecto $PROYECTO) en https://$SITIO:${PUERTO_PRUEBA:-8444}. Claves en $entorno"
   else
     borrar
-    rm -f "$entorno"
+    rm -f "$entorno" "$entorno".*
   fi
   exit "$codigo"
 }
@@ -142,6 +154,20 @@ grep -qi '^strict-transport-security: max-age=31536000.\?$' <<<"$cabeceras" || f
 grep -qi "^content-security-policy:.*nonce-" <<<"$cabeceras" || fallar "Falta la CSP"
 echo "✓ HSTS solo para este nombre, y CSP"
 
+paso "Reconciliación nocturna"
+dc exec -T caddy cat /data/caddy/pki/authorities/local/root.crt > "$entorno.ca"
+chmod 644 "$entorno.ca"
+dc --profile erp up -d erp-falso >/dev/null 2>&1
+antes="$(sql 'select count(*) from productos where publicado')"
+salida="$(dc run --rm -T reconciliar 2>/dev/null)" || fallar "La reconciliación falló: $salida"
+grep -q '"informe":"registrado"' <<<"$salida" || fallar "No informó al ERP: $salida"
+grep -q '"descargadas":1' <<<"$salida" || fallar "No bajó la foto: $salida"
+[ "$(sql 'select count(*) from productos where publicado')" = "$((antes - 1))" ] ||
+  fallar "No ocultó el producto que el ERP retiró"
+echo "✓ Oculta lo que el ERP retiró e informa"
+foto="$(sql "select foto_id || '-' || hash || '.jpg' from fotos_en_tienda")"
+espera_estado 200 "La tienda sirve la foto que bajó la tarea" 10 "https://$SITIO/fotos/$foto"
+
 paso "La configuración se lee al arrancar, no al construir"
 grep -q '^Disallow: /$' <<<"$(visita 10 "https://$SITIO/robots.txt")" || fallar "Sin publicar, robots.txt permite indexar"
 SITE_INDEXABLE=true dc up -d --wait tienda >/dev/null 2>&1
@@ -174,5 +200,91 @@ done
 docker rm -f "$eco" >/dev/null
 [ "$recibida" = "$RED_PRUEBA.10" ] || fallar "x-forwarded-for llegó como «$recibida»"
 echo "✓ La tienda recibe la IP real aunque el cliente mande otra"
+
+paso "Respaldo cifrado y restauración en una base limpia"
+# Un reclamo: lo que de verdad no se puede recuperar de otro lado.
+sql "insert into reclamos (numero, tipo_documento, numero_documento, nombre, domicilio, correo,
+  tipo_bien, descripcion_bien, tipo, detalle, pedido_consumidor, consentimiento_en)
+  values ('LR-PRUEBA', 'dni', '00000000', 'Nombre de prueba', 'Calle de prueba', 'prueba@ejemplo.pe',
+  'producto', 'Zapatillas', 'reclamo', 'Detalle de prueba', 'Pedido de prueba', now())" >/dev/null
+dc --profile respaldo up -d --wait s3 r2 postgres-limpio >/dev/null 2>&1
+dc run --rm -T respaldo 2>/dev/null
+en_bucket() { dc exec -T s3 sh -c "cd /almacen/aspire-tienda-respaldos && $1"; }
+[ "$(en_bucket 'head -c 21 copias/*')" = "age-encryption.org/v1" ] || fallar "El respaldo no está cifrado"
+echo "✓ Respaldo en el bucket, cifrado"
+# La llave del servidor frente al bloqueo del bucket.
+rechaza_bucket() {
+  local salida
+  salida="$(dc run --rm -T respaldo bash -c "source /usr/local/lib/almacen.sh; $2" 2>&1)" && fallar "Se pudo $1"
+  grep -q ObjectLockedByBucketPolicy <<<"$salida" || fallar "Al $1 falló por otra causa: $salida"
+  echo "✓ El bloqueo impide $1"
+}
+rechaza_bucket "borrar un respaldo" \
+  'rclone deletefile "$DESTINO/copias/$(rclone lsf "$DESTINO/copias/")" --retries 1'
+rechaza_bucket "sobrescribir un respaldo" \
+  'echo basura > /tmp/x; rclone copyto /tmp/x "$DESTINO/copias/$(rclone lsf "$DESTINO/copias/")" --retries 1 --low-level-retries 1'
+
+dc_limpio() { dc run --rm -T -e PGHOST=postgres-limpio restaurar restaurar "$@" 2>&1; }
+sql_limpio() { dc exec -T postgres-limpio psql -U tienda -d tienda -v ON_ERROR_STOP=1 -Atc "$1"; }
+falla_restaurar() { # falla_restaurar <texto esperado> <descripción> <comando…>
+  local salida
+  salida="$("${@:3}")" && fallar "$2: restauró"
+  grep -q "$1" <<<"$salida" || fallar "$2: falló por otra causa: $salida"
+  echo "✓ $2: se niega"
+}
+falla_restaurar "Faltan los roles" "Restaurar sin los roles" dc_limpio ultimo <<<"$llave_privada"
+dc run --rm -T -e PGHOST=postgres-limpio roles >/dev/null 2>&1
+falla_restaurar "no identity matched" "Restaurar con otra llave" dc_limpio ultimo <<<"$otra_llave"
+# Cortado casi al final: para entonces ya se crearon tablas, que deben deshacerse.
+dc run --rm -T respaldo bash -c 'source /usr/local/lib/almacen.sh
+  f="$(rclone lsf "$DESTINO/copias/" | tail -n 1)"
+  rclone cat "$DESTINO/copias/$f" > /tmp/f
+  head -c "$(($(stat -c %s /tmp/f) * 9 / 10))" /tmp/f | rclone rcat "$DESTINO/prueba/cortado.dump.age"' 2>/dev/null
+falla_restaurar "failed to decrypt" "Restaurar un archivo cortado" dc_limpio prueba/cortado.dump.age <<<"$llave_privada"
+[ "$(sql_limpio "select count(*) from pg_tables where schemaname in ('public', 'drizzle')")" = 0 ] ||
+  fallar "Un intento fallido dejó datos a medias"
+echo "✓ Los intentos fallidos dejan la base como estaba"
+dc_limpio ultimo <<<"$llave_privada" | grep '^\[restaurar\] listo' || fallar "No restauró"
+falla_restaurar "base vacía" "Restaurar sobre una base con datos" dc_limpio ultimo <<<"$llave_privada"
+
+# Las dos bases, iguales: filas de cada tabla, columnas, dueños, permisos y restricciones.
+huella="
+  select format('select %L, count(*), md5(coalesce(string_agg(t::text, %L order by t::text), %L)) from %I.%I t;',
+    n.nspname || '.' || c.relname, ',', '', n.nspname, c.relname)
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where c.relkind = 'r' and n.nspname not in ('pg_catalog', 'information_schema') order by 1"
+estructura="
+  select 'secuencia', schemaname || '.' || sequencename, last_value::text from pg_sequences
+  union all select 'relacion', c.oid::regclass::text, pg_get_userbyid(c.relowner) || ' ' ||
+    coalesce((select string_agg(a::text, ',' order by a::text) from unnest(c.relacl) a), '')
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname not in ('pg_catalog', 'information_schema', 'pg_toast')
+  union all select 'restriccion', conrelid::regclass::text || '.' || conname, pg_get_constraintdef(oid)
+    from pg_constraint where conrelid <> 0 and connamespace <> 'pg_catalog'::regnamespace
+      and connamespace <> 'information_schema'::regnamespace
+  union all select 'indice', schemaname || '.' || indexname, indexdef from pg_indexes
+    where schemaname in ('public', 'drizzle')
+  union all select 'esquema', nspname, pg_get_userbyid(nspowner) || ' ' ||
+    coalesce((select string_agg(a::text, ',' order by a::text) from unnest(nspacl) a), '')
+    from pg_namespace where nspname not like 'pg\_%' and nspname <> 'information_schema'
+  order by 1, 2, 3"
+retrato() { # retrato <función sql>
+  "$1" "$("$1" "$huella")"
+  "$1" "$estructura"
+}
+retrato sql > "$entorno.original"
+retrato sql_limpio > "$entorno.restaurada"
+grep -q '^public.reclamos|1|' "$entorno.restaurada" || fallar "El reclamo no volvió"
+diff "$entorno.original" "$entorno.restaurada" | head -20
+cmp -s "$entorno.original" "$entorno.restaurada" || fallar "La base restaurada no es igual"
+echo "✓ La base restaurada es idéntica, con su reclamo ($(wc -l < "$entorno.original") comprobaciones)"
+
+if command -v systemd-analyze >/dev/null; then
+  paso "Horarios"
+  for timer in infra/systemd/*.timer; do
+    systemd-analyze calendar "$(sed -n 's/^OnCalendar=//p' "$timer")" >/dev/null || fallar "$timer: horario inválido"
+  done
+  echo "✓ Los horarios son válidos"
+fi
 
 paso "Todo bien"

@@ -1,0 +1,15 @@
+# Se copia a /etc/systemd/system/. Ver el resultado: journalctl -u aspire-tienda-respaldo -n 30
+[Unit]
+Description=Respaldo cifrado de la base de la tienda
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/aspire-tienda
+ExecStart=/usr/bin/docker compose -f infra/docker-compose.prod.yml --env-file /etc/aspire-tienda/produccion.env run --rm -T respaldo
+TimeoutStartSec=1h
+# Un corte de red o de R2 no deja la tienda sin respaldo.
+Restart=on-failure
+RestartSec=10min
