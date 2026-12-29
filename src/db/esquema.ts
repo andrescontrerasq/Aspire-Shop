@@ -430,7 +430,8 @@ export const pedidosWeb = pgTable(
       .notNull()
       .references(() => clientesWeb.id, { onDelete: "cascade" }),
     claveIdempotencia: uuid("clave_idempotencia").notNull(),
-    // SHA-256 de la solicitud mientras no hay pedido: la misma solicitud repite la clave.
+    // SHA-256 de la solicitud mientras no hay pedido: la misma solicitud repite la clave. Sale de
+    // datos personales: `pedido_anonimizado` la borra (src/pedidos/anonimizar.ts).
     huellaSolicitud: text("huella_solicitud"),
     // La fecha que viajó con esa clave; el reintento la repite para mandar el mismo cuerpo.
     consentimientoEn: timestamp("consentimiento_en", { withTimezone: true }).notNull(),

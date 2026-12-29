@@ -24,6 +24,7 @@ const TIPOS = [
   "disponibilidad",
   "tarifa_envio",
   "cliente_anonimizado",
+  "pedido_anonimizado",
 ];
 // La versión se guarda en un bigint de PostgreSQL.
 const MAXIMA_VERSION = 9223372036854775807n;
