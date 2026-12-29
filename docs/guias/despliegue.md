@@ -162,18 +162,26 @@ Primero el ERP, con su guía. Luego la sección 3 hasta el paso 4, con el archiv
 
 ### 6.4 Antes de volver a encender
 
-Lo que pasó entre el respaldo y la falla ya no está en la base. Si la dañada todavía se puede leer (`tienda_previa`), recupera de ahí los reclamos y mira qué cuentas ya no existen en ella.
+Lo que pasó entre el respaldo y la falla no está en la base restaurada.
 
-1. **Cierra todas las sesiones.** El respaldo puede revivir una que ya se había cerrado:
+1. **Rescata lo que se pueda de la base dañada.** Solo si `tienda_previa` todavía se lee; si no, sigue con el paso 2:
+   ```bash
+   base() { aspire-tienda exec -T postgres psql -U tienda -v ON_ERROR_STOP=1 -At -d "$@"; }
+   ultimo=$(base tienda -c 'select coalesce(max(correlativo), 0) from reclamos')
+   base tienda_previa -c "copy (select * from reclamos where correlativo > $ultimo) to stdout" | base tienda -c 'copy reclamos from stdin'
+   diff <(base tienda -c 'select id from clientes_web order by 1') <(base tienda_previa -c 'select id from clientes_web order by 1')
+   ```
+   `COPY 3` quiere decir que volvieron 3 reclamos. En la última lista:
+   - `<` es una cuenta **eliminada después del respaldo**: elimínala otra vez con `base tienda -c "delete from clientes_web where id in ('<id>')"`.
+   - `>` es una cuenta nueva que se perdió: esa persona tendrá que registrarse otra vez.
+2. **Cierra todas las sesiones.** El respaldo puede revivir una que ya se había cerrado:
    ```bash
    aspire-tienda exec postgres psql -U tienda -d tienda -c 'delete from sesiones_web'
    ```
-2. **Salta números del Libro de Reclamaciones.** Los entregados después del respaldo se repetirían:
+3. **Salta números del Libro de Reclamaciones.** Los entregados después del respaldo se repetirían:
    ```bash
-   aspire-tienda exec postgres psql -U tienda -d tienda -c "select setval('reclamos_correlativo_seq', (select last_value from reclamos_correlativo_seq) + 100)"
+   aspire-tienda exec postgres psql -U tienda -d tienda -c "select setval('reclamos_correlativo_seq', greatest((select last_value from reclamos_correlativo_seq), (select coalesce(max(correlativo), 0) from reclamos)) + 100)"
    ```
-   Quien reclamó en ese lapso tiene su constancia, pero Aspire no tiene el reclamo. **Consulta con el abogado cómo contactarlos y registrarlos:** hay plazo legal para responder.
-3. **Cuentas eliminadas después del respaldo:** vuelven a aparecer. Hoy la tienda no guarda en otro lugar quién eliminó la suya; si no se puede leer `tienda_previa`, no hay cómo saberlo. Se elimina de nuevo a quien lo pida.
 4. Enciende y ponte al día con el ERP:
    ```bash
    aspire-tienda run --rm migrar
@@ -183,6 +191,17 @@ Lo que pasó entre el respaldo y la falla ya no está en la base. Si la dañada 
    ```
 
 Los pedidos y sus pagos no se pierden: los guarda el ERP.
+
+**Si la base dañada no se pudo leer:**
+
+- Quien reclamó en ese lapso tiene su constancia, pero Aspire no tiene el reclamo. **Consulta con el abogado cómo contactarlos y registrarlos:** hay plazo legal para responder.
+- Las cuentas eliminadas en ese lapso vuelven a aparecer y no hay cómo saber cuáles son. Se elimina de nuevo a quien lo pida.
+
+**Cuando todo esté bien, borra `tienda_previa`:** tiene datos personales. Comprueba antes que la tienda funciona y que hay un respaldo nuevo.
+
+```bash
+aspire-tienda exec postgres psql -U tienda -d postgres -c 'drop database tienda_previa'
+```
 
 ## 7. Operación
 
@@ -218,7 +237,6 @@ Para cerrar de urgencia: `TIENDA_VISITAS` con solo las IP de Aspire. Para dejar 
 
 ## 9. Lo que falta comprobar en el VPS real
 
-- [ ] Los comandos de 6.1, 6.2 y 6.4 tal como están escritos: la restauración sí está probada, pero en un PostgreSQL limpio aparte. Hacer primero 6.1.
 - [ ] Certificado y DNS de `aspire.com.pe` y `www`.
 - [ ] Caddy ve la IP real de los visitantes, y la tienda también (límites de búsqueda y reclamos).
 - [ ] La tienda llega a la API del ERP por su dirección pública estando en el mismo servidor, y con qué IP la ve Caddy (`TIENDA_IPS`).
@@ -230,6 +248,7 @@ Para cerrar de urgencia: `TIENDA_VISITAS` con solo las IP de Aspire. Para dejar 
 
 ## 10. Pruebas de restauración
 
-| Fecha      | Dónde                                              | Resultado                                                |
-| ---------- | -------------------------------------------------- | -------------------------------------------------------- |
-| 2026-12-29 | Local, PostgreSQL limpio y almacenamiento simulado | Base idéntica (datos, permisos, índices y restricciones) |
+| Fecha      | Dónde                                                  | Resultado                                                                     |
+| ---------- | ------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| 2026-12-29 | Local, PostgreSQL limpio y almacenamiento simulado     | Base idéntica (datos, permisos, índices y restricciones)                      |
+| 2026-12-29 | Local, los pasos de 6.1, 6.2 y 6.4 como están escritos | Se rescató un reclamo posterior al respaldo y se detectó una cuenta eliminada |
