@@ -56,6 +56,12 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 - Con sesión se guardan en la cuenta (tabla `favoritos`, migración `0016`) y se ven en cualquier equipo. Al ingresar, los del navegador pasan a la cuenta y salen de la cookie; lo que no entra (cuenta llena o producto retirado) se queda en el navegador. Se borran con la cuenta.
 - En celular, «Mi cuenta» y «Favoritos» van dentro del menú.
 
+## Fichas al compartir (2026-12-29)
+
+- Al enviar una ficha por WhatsApp o redes salen el nombre, la descripción y la foto del color del enlace; sin foto, el logo. No lleva el precio: la vista previa se queda guardada en el chat y podría quedar desactualizada (`src/seo/ficha.ts`).
+- Para Google, la ficha declara cada talla y color con su precio y disponibilidad. Sin precio del ERP no se declara nada.
+- Al publicar: probar un enlace real en WhatsApp y una ficha en la prueba de resultados enriquecidos de Google.
+
 ## W6: pago con el simulador (2026-12-25, **revisión manual**)
 
 - El ERP fija el monto, verifica la firma, recibe el aviso de la pasarela y confirma el pago (`pago-web.md` del ERP). La tienda pide el formulario, reenvía la respuesta firmada y muestra el estado: **no recibe webhooks ni guarda datos del pago**, solo cuándo se envió (`pago_enviado_en`).
