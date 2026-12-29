@@ -14,12 +14,16 @@ import { buscarSku } from "@/catalogo/catalogo";
 import { catalogoSiHay } from "@/catalogo/si-hay";
 import { enlacesDelMenu } from "@/portada/menu";
 
-// El menú sale de los deportes del catálogo del ERP. Ofertas aún no tiene página y
-// la cuenta llega con la W4: sus enlaces van con prefetch={false} para no pedir páginas 404.
+// El menú sale de los deportes del catálogo del ERP.
 // El menú móvil usa <details> para funcionar sin JavaScript y con teclado.
 
 const BOTON_ICONO =
   "size-11 items-center justify-center rounded-full text-aspire-noche hover:bg-aspire-lavanda focus-visible:outline-2 focus-visible:outline-ring";
+
+const ENLACES_PERSONALES = [
+  { nombre: "Mi cuenta", ruta: "/cuenta" },
+  { nombre: "Favoritos", ruta: "/favoritos" },
+];
 
 export async function Cabecera({ consulta }: { consulta?: string }) {
   const catalogo = await catalogoSiHay();
@@ -46,6 +50,20 @@ export async function Cabecera({ consulta }: { consulta?: string }) {
           >
             <ul className="flex flex-col">
               {enlacesMenu.map((enlace) => (
+                <li key={enlace.ruta}>
+                  <Link
+                    prefetch={false}
+                    href={enlace.ruta}
+                    className="block py-3 text-base font-bold text-aspire-noche hover:text-aspire-indigo"
+                  >
+                    {enlace.nombre}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {/* En celular no caben sus iconos en la fila de arriba. */}
+            <ul className="mt-2 flex flex-col border-t border-border pt-2 sm:hidden">
+              {ENLACES_PERSONALES.map((enlace) => (
                 <li key={enlace.ruta}>
                   <Link
                     prefetch={false}
