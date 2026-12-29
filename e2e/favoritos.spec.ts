@@ -1,8 +1,15 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const FICHA = "/producto/EJ-ZAP-001";
 const corazon = (page: Page) =>
   page.locator("main").getByRole("button", { name: /^Guardar .* en favoritos$/ });
+
+/** Toca un corazón y espera al servidor: se marca al instante, antes de que quede guardado. */
+async function tocar(page: Page, cual: Locator) {
+  const respuesta = page.waitForResponse((r) => r.request().method() === "POST");
+  await cual.click();
+  await (await respuesta).finished();
+}
 
 const conCookie = (page: Page, codigos: string[], baseURL: string) =>
   page
@@ -18,7 +25,7 @@ test.describe("favoritos", () => {
   }) => {
     await page.goto(FICHA);
     const nombre = await page.getByRole("heading", { level: 1 }).innerText();
-    await corazon(page).first().click();
+    await tocar(page, corazon(page).first());
     await expect(corazon(page).first()).toHaveAttribute("aria-pressed", "true");
     await expect
       .poll(async () => (await context.cookies()).find((c) => c.name === "favoritos")?.httpOnly)
@@ -35,7 +42,7 @@ test.describe("favoritos", () => {
 
   test("tocar el corazón de una tarjeta no abre la ficha", async ({ page }) => {
     await page.goto("/productos");
-    await corazon(page).nth(1).click();
+    await tocar(page, corazon(page).nth(1));
     await expect(corazon(page).nth(1)).toHaveAttribute("aria-pressed", "true");
     await expect(page).toHaveURL(/\/productos$/);
     await expect(corazon(page).nth(0)).toHaveAttribute("aria-pressed", "false");
@@ -48,7 +55,7 @@ test.describe("favoritos", () => {
       baseURL!,
     );
     await page.goto(FICHA);
-    await corazon(page).first().click();
+    await tocar(page, corazon(page).first());
     await expect(corazon(page).first()).toHaveAttribute("aria-pressed", "true");
     await page.goto("/favoritos");
     await expect(page.getByText("1 producto guardado")).toBeVisible();
