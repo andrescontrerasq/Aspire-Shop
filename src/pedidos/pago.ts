@@ -3,11 +3,13 @@ import {
   ErrorErp,
   type ClienteCheckout,
   type ErrorDeNegocio,
+  type EstadoPedidoErp,
   type FormularioPago,
   type SolicitudConfirmarPago,
 } from "@/reconciliacion/cliente-erp";
 import {
   marcarPagoAbierto,
+  olvidarPagoEnviado,
   olvidarCanjeSiNoCuadra,
   pedidoPropio,
   registrarCierre,
@@ -17,12 +19,6 @@ import {
 // Pago del pedido web (ERP: pago-web.md, sección 3). El ERP fija el monto, verifica la firma de la
 // pasarela y decide si está pagado; la tienda pide el formulario, reenvía la respuesta firmada y
 // muestra el estado. La respuesta firmada nunca se guarda ni se registra en logs.
-
-/**
- * Lo normal es que el ERP confirme en segundos. Si pasa más, el cobro quedó en revisión: la API no lo
- * dice (docs/pendientes-erp.md) y se deduce por el tiempo.
- */
-const PAGO_EN_REVISION_MS = 45_000;
 
 type Contexto<K extends keyof ClienteCheckout> = {
   db: BaseDeDatos;
@@ -85,6 +81,8 @@ export async function pedirFormularioDePago({
     await olvidarCanjeSiNoCuadra(db, clienteId, numero, resultado.datos.monto);
     return { estado: "listo", formulario: resultado.datos };
   }
+  // Hay un cobro aprobado sin devolver: qué pasó con él lo dice la página del pedido.
+  if (resultado.error.error === "pago_recibido") return { estado: "procesando" };
   const cierre = CIERRE[resultado.error.error];
   if (!cierre) return { estado: "sin_respuesta" };
   await registrarCierre(db, clienteId, numero, cierre);
@@ -123,9 +121,20 @@ export async function confirmarPagoWeb({
   return { estado };
 }
 
+/** Un cobro que no es (o aún no es) la venta del pedido (pago-web.md, sección 12, regla 8). */
+export type EstadoDelPago = NonNullable<EstadoPedidoErp["pago"]>["estado"];
+
 export type EstadoDelPedido =
   /** `recojo`: la tienda donde se recoge. En un recojo, `despachado` es que ya se entregó. */
-  | { estado: "pagado" | "despachado"; comprobante?: string; recojo?: string }
+  | {
+      estado: "pagado" | "despachado";
+      comprobante?: string;
+      recojo?: string;
+      /** Además del pago del pedido hubo otro. */
+      otroPago?: EstadoDelPago;
+    }
+  /** `sigueReservado`: el pedido aún espera el pago y se puede pagar de nuevo. */
+  | { estado: "devuelto"; sigueReservado: boolean }
   /** `pudoPagar`: se abrió el pago, así que pudo haber un cobro del que la tienda no se enteró. */
   | { estado: "vencido"; pudoPagar: boolean }
   | { estado: "cancelado"; conPago: boolean; pudoPagar: boolean; recojo?: string }
@@ -135,6 +144,8 @@ export type EstadoDelPedido =
         | "procesando"
         /** El ERP recibió el pago y no lo confirma: lo mira una persona. */
         | "en_revision"
+        /** Esa persona lo cerró sin devolver el dinero: se arregló con la clienta. */
+        | "atendido"
         | "no_encontrado"
         | "sin_respuesta";
     };
@@ -152,13 +163,24 @@ export async function consultarPedidoWeb({
   if (!actual) return { estado: "sin_respuesta" };
 
   const { estado } = actual;
+  const pago = actual.pago?.estado;
+  if (pago && estado !== "pagado" && estado !== "despachado") {
+    const sigueReservado = estado === "esperando_pago";
+    if (!sigueReservado) await registrarCierre(db, clienteId, numero, estado);
+    // La marca impide cancelar, pagar otra vez y abrir otro pedido: solo mientras haga falta.
+    if (pago === "devuelto" || (pago === "atendido" && !sigueReservado)) {
+      await olvidarPagoEnviado(db, clienteId, numero);
+    } else if (sigueReservado) {
+      await registrarPagoEnviado(db, clienteId, numero, ahora);
+    }
+    return pago === "devuelto" ? { estado: pago, sigueReservado } : { estado: pago };
+  }
   const { pagoEnviadoEn } = pedido;
   const conPago = pagoEnviadoEn !== null;
   const pudoPagar = conPago || pedido.pagoAbiertoEn !== null;
   // Un pago que llegó tarde: el ERP aún puede reservar de nuevo o devolverlo (pago-web.md, regla 6).
   if (pagoEnviadoEn && (estado === "esperando_pago" || estado === "vencido")) {
-    const espera = ahora.getTime() - pagoEnviadoEn.getTime();
-    return { estado: espera > PAGO_EN_REVISION_MS ? "en_revision" : "procesando" };
+    return { estado: "procesando" };
   }
   if (estado === "esperando_pago") return { estado };
   await registrarCierre(db, clienteId, numero, estado);
@@ -169,5 +191,6 @@ export async function consultarPedidoWeb({
     estado,
     ...(actual.comprobante ? { comprobante: actual.comprobante } : {}),
     ...recojo,
+    ...(pago ? { otroPago: pago } : {}),
   };
 }

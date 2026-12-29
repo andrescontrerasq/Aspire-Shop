@@ -16,6 +16,8 @@ export const controlPedido = z.strictObject({
   estado: z.enum(["esperando_pago", "pagado", "despachado", "vencido", "cancelado"]),
   /** En qué termina tras un cobro aprobado. */
   alPagar: z.enum(["esperando_pago", "pagado", "vencido", "cancelado"]),
+  /** Un cobro aparte de la venta: `GET /v1/pedidos/{id}` lo dice y bloquea otro formulario. */
+  pago: z.enum(["procesando", "en_revision", "devuelto", "atendido"]).optional(),
   caidasAlConfirmar: z.number().int(),
   llavePublica: z.string().optional(),
   /** Confirmar el canje reserva los puntos, pero responde 500 esta cantidad de veces. */

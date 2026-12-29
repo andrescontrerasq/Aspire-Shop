@@ -24,7 +24,7 @@ export function ActualizarEstado() {
     <p role="status">
       {intento < ESPERAS_MS.length
         ? "Esto suele tardar unos segundos."
-        : "Está tardando más de lo normal. Tu pago sigue en revisión: vuelve a abrir esta página en unos minutos."}
+        : "Está tardando más de lo normal. No pagues otra vez: vuelve a abrir esta página en unos minutos."}
     </p>
   );
 }

@@ -322,6 +322,18 @@ export async function registrarPagoEnviado(
     );
 }
 
+/** Ese dinero ya no está pendiente (devuelto o atendido): deja de contar como pago en proceso. */
+export async function olvidarPagoEnviado(
+  db: BaseDeDatos,
+  clienteId: string,
+  numero: string,
+): Promise<void> {
+  await db
+    .update(pedidosWeb)
+    .set({ pagoEnviadoEn: null })
+    .where(and(eq(pedidosWeb.clienteId, clienteId), eq(pedidosWeb.numero, numero)));
+}
+
 /**
  * Guarda el estado que dijo el ERP. Un pedido vencido o cancelado puede pasar a pagado (pago tardío);
  * uno pagado solo cambia si el ERP lo despacha o lo cancela.

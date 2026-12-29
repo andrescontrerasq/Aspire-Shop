@@ -62,6 +62,7 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 - `/checkout` paga el pedido reservado y `/checkout/pedido/<número>` muestra el resultado. Con un pago en proceso no se puede cancelar, volver a pagar ni abrir otro pedido (hasta 30 minutos).
 - El pago simulado solo aparece fuera de producción y con la llave pública del simulador del ERP (`PASARELA=simulador`).
 - e2e del pago aparte (`pnpm test:e2e:pago`): `next dev` contra un ERP falso, porque el build de producción rechaza un ERP por http.
+- **Cobro «a revisar» (2026-12-29; `pago-web.md` del ERP, sección 12):** la página del pedido muestra lo que dice el ERP (en proceso, en revisión, devuelto o atendido) y ya no lo deduce por el tiempo. Si la clienta pagó y cerró la página, al volver a `/checkout` ve ese estado y no el botón de pagar. Con el dinero devuelto y la reserva vigente puede pagar de nuevo. **Se publica antes que la API del ERP** que manda el campo `pago` (migración 0062). Falta probarlo contra el ERP real.
 - Probado también contra una copia desechable del ERP real (API, worker y base): rechazado y luego aprobado, cobro doble en dos pestañas (el ERP pide la devolución), reserva vencida, y pago tardío con y sin stock.
 - **Falta para encender el pedido:** formulario real de Izipay (credenciales de prueba, su script y los permisos de la CSP), texto de `/privacidad` sobre pedidos y pagos, y los ubigeos de provincia en el ERP.
 

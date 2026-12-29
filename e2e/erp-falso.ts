@@ -340,6 +340,10 @@ async function responder(req: IncomingMessage): Promise<unknown> {
     return respuestaConfirmarPago.parse(confirmar(numero, pedido, cuerpo));
   }
   if (accion === "/pago") {
+    const cobrado = pedido.pago !== undefined && pedido.pago !== "devuelto";
+    if (cobrado && ["esperando_pago", "vencido"].includes(pedido.estado)) {
+      falla(409, "pago_recibido");
+    }
     if (pedido.estado !== "esperando_pago") falla(409, `pedido_${pedido.estado}`);
     pedido.formularios++;
     return respuestaFormularioPago.parse({
@@ -352,6 +356,7 @@ async function responder(req: IncomingMessage): Promise<unknown> {
     numero,
     estado: pedido.estado,
     ...(pedido.estado === "pagado" ? { comprobante: "B004-00000001" } : {}),
+    ...(pedido.pago ? { pago: { estado: pedido.pago } } : {}),
   });
 }
 
