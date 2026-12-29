@@ -18,7 +18,7 @@ test.describe("portada", () => {
     expect(csp).toContain("frame-ancestors 'none'");
     expect(cabeceras["x-frame-options"]).toBe("DENY");
     expect(cabeceras["x-content-type-options"]).toBe("nosniff");
-    expect(cabeceras["strict-transport-security"]).toContain("max-age=63072000");
+    expect(cabeceras["strict-transport-security"]).toBe("max-age=31536000");
     expect(cabeceras["x-powered-by"]).toBeUndefined();
   });
 
