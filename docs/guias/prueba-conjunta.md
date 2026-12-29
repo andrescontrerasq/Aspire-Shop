@@ -29,6 +29,25 @@ Copia desechable del ERP (`8f1c403`: API, worker y base) y la tienda, en un equi
 
 Al final, los dos sistemas tenían los mismos pedidos, la reconciliación encontró 0 diferencias y ninguna existencia quedó negativa ni reservada de más.
 
+## Cobro en revisión: resultado del 2026-12-29
+
+Copia desechable del ERP (`15c0349`: API, worker y base) y la tienda (`5f97697`). El cobro queda en revisión al llegar un aviso firmado con un monto distinto (S/ 109.90 por un pedido de S/ 110.00); los vencimientos se adelantaron en las bases.
+
+| Caso                                             | Qué ve la clienta                                                                                                     |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Llega el cobro y el ERP aún no lo procesa        | «Estamos procesando tu pago»; al procesarse, «en revisión», sin recargar                                              |
+| Pulsa «Pagar» en una pestaña abierta desde antes | No se abre otro formulario: va al estado de su pago                                                                   |
+| Se devuelve con la reserva viva                  | Puede pagar de nuevo: una sola venta. Mientras ese segundo pago se procesa, no se ofrece otro                         |
+| La reserva vence con el cobro en revisión        | Puede hacer otro pedido, y `/checkout` le recuerda el primer pago                                                     |
+| Se devuelve o se atiende con la reserva vencida  | Lo dice la página del pedido; después de verla, `/checkout` ya no avisa                                               |
+| Se atiende con la reserva viva                   | «Tu pago ya fue atendido»; no se le cobra otra vez                                                                    |
+| Dos cobros: uno atendido y otro devuelto después | **Falla menor del ERP:** invita a pagar y el botón la devuelve a la misma pantalla. No se cobra (`pendientes-erp.md`) |
+
+Al final había tantas ventas como pedidos pagados y ninguna existencia negativa. Las pantallas no mostraron el motivo interno, el monto equivocado ni el número de la devolución.
+
+- El ERP marca los vencimientos una vez por minuto: si el dinero se devuelve justo en ese lapso, la página puede decir «siguen reservados» cuando ya vencieron. Se corrige al volver a verla.
+- Los cobros se resolvieron con la función del ERP, no con los botones de su pantalla.
+
 ## Lo que no cubre
 
 - Izipay y SUNAT reales, el correo real y dos servidores separados por internet.
