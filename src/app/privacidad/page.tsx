@@ -51,6 +51,11 @@ export default function PaginaPrivacidad() {
               elegiste y, si los usas, tu cupón y si prefieres envío o recojo. No lleva datos tuyos.
             </li>
             <li>
+              <strong>Favoritos:</strong> los productos que marcas con el corazón. Sin cuenta, se
+              guardan en una cookie propia de tu navegador; con cuenta, en ella. Al iniciar sesión,
+              los del navegador pasan a tu cuenta.
+            </li>
+            <li>
               <strong>Libro de Reclamaciones:</strong> nombre, documento de identidad, domicilio,
               correo, teléfono (opcional), datos del producto o servicio y el detalle de tu reclamo
               o queja. Si eres menor de edad, también el nombre de tu padre, madre o apoderado.
@@ -107,8 +112,8 @@ export default function PaginaPrivacidad() {
             Usamos tus datos para crear y mantener tu cuenta; para reservar, cobrar, preparar y
             entregar tu pedido; para emitir tu boleta o factura; para escribirte sobre ese pedido
             (pago, despacho, recojo, cancelación o devolución); para atender cambios, devoluciones y
-            reclamos; para mostrarte tus compras y tus puntos si lo pides; para prevenir accesos
-            indebidos, y para cumplir las obligaciones que la ley nos impone.
+            reclamos; para mostrarte tus favoritos, y tus compras y tus puntos si lo pides; para
+            prevenir accesos indebidos, y para cumplir las obligaciones que la ley nos impone.
           </p>
           <p>
             Solo te escribimos para ofrecerte novedades si marcaste esa opción, y puedes retirarla
@@ -169,8 +174,8 @@ export default function PaginaPrivacidad() {
           <ul className="list-disc pl-6">
             <li>
               <strong>Tu cuenta:</strong> mientras la tengas. Si la eliminas desde «Mi cuenta», la
-              tienda web borra tus datos, tus direcciones, tus preferencias y su copia de tus
-              pedidos.
+              tienda web borra tus datos, tus direcciones, tus favoritos, tus preferencias y su
+              copia de tus pedidos.
             </li>
             <li>
               <strong>Boletas, facturas y notas de crédito:</strong> el tiempo que exige la ley, con
@@ -201,8 +206,9 @@ export default function PaginaPrivacidad() {
         <Seccion titulo="Cookies">
           <p>
             Usamos solo cookies necesarias para que la tienda funcione: las del carrito, que duran
-            30 días, y la de tu sesión, que se vence tras 7 días sin uso. No usamos cookies de
-            publicidad ni de seguimiento.
+            30 días; la de tus favoritos, que dura 6 meses desde el último cambio, y la de tu
+            sesión, que se vence tras 7 días sin uso. No usamos cookies de publicidad ni de
+            seguimiento.
           </p>
         </Seccion>
 
