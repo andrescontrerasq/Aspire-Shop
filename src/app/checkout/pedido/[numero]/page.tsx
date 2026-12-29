@@ -7,7 +7,7 @@ import { ENLACE } from "@/componentes/cuenta/piezas";
 import { ActualizarEstado } from "@/componentes/pedido/ActualizarEstado";
 import { requerirSesion } from "@/cuentas/sesion";
 import { baseDeDatos } from "@/db/servidor";
-import { consultarPedidoWeb, type EstadoDelPedido } from "@/pedidos/pago";
+import { consultarPedidoWeb, type EstadoDelPago, type EstadoDelPedido } from "@/pedidos/pago";
 import {
   clienteErpDePedidos,
   exigirPedidosActivos,
@@ -19,6 +19,18 @@ import { direccionDeTienda } from "@/pedidos/tiendas";
 export const metadata: Metadata = {
   title: "Estado de tu pedido",
   robots: { index: false, follow: false },
+};
+
+const PLAZO_DEVOLUCION =
+  "No pudimos confirmar el pedido y devolvimos tu pago. Puede tardar hasta 15 días en verse en tu cuenta o tarjeta.";
+
+const OTRO_PAGO: Record<EstadoDelPago, string> = {
+  procesando: "Recibimos otro pago de este pedido y lo estamos procesando. No pagues otra vez.",
+  en_revision:
+    "Recibimos otro pago de este pedido y lo estamos revisando. No pagues otra vez: te avisaremos por correo.",
+  devuelto:
+    "También devolvimos otro pago de este pedido. Puede tardar hasta 15 días en verse en tu cuenta o tarjeta.",
+  atendido: "El otro pago de este pedido ya fue atendido.",
 };
 
 type Texto = { titulo: string; detalle: string; enlace?: { href: string; texto: string } };
@@ -44,7 +56,21 @@ function textoDe(pedido: EstadoDelPedido): Texto {
       return {
         titulo: "Tu pago está en revisión",
         detalle:
-          "Recibimos tu pago, pero todavía no podemos confirmar el pedido. No pagues otra vez. Vuelve a abrir esta página más tarde o escríbenos con el número de pedido.",
+          "Recibimos tu pago, pero todavía no podemos confirmar el pedido. No pagues otra vez: lo estamos revisando y te avisaremos por correo.",
+      };
+    case "devuelto":
+      return pedido.sigueReservado
+        ? {
+            titulo: "Te devolvimos el dinero",
+            detalle: `${PLAZO_DEVOLUCION} Tus productos siguen reservados: si aún los quieres, puedes pagar de nuevo.`,
+            enlace: { href: "/checkout", texto: "Ir a pagar" },
+          }
+        : { titulo: "Te devolvimos el dinero", detalle: PLAZO_DEVOLUCION, enlace: carrito };
+    case "atendido":
+      return {
+        titulo: "Tu pago ya fue atendido",
+        detalle:
+          "Revisamos tu pago y quedó resuelto. No pagues otra vez este pedido. Si tienes dudas, escríbenos con el número de pedido.",
       };
     case "esperando_pago":
       return {
@@ -143,6 +169,11 @@ async function Contenido({ numero }: { numero: string }) {
         <p>Comprobante {pedido.comprobante}</p>
       ) : null}
       <p>{detalle}</p>
+      {"otroPago" in pedido && pedido.otroPago ? (
+        <p className="rounded-xl border-2 border-aspire-azul bg-white p-4 text-sm">
+          {OTRO_PAGO[pedido.otroPago]}
+        </p>
+      ) : null}
       {pedido.estado === "pagado" && pedido.recojo ? (
         <DondeRecoger localId={pedido.recojo} />
       ) : null}

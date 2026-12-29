@@ -9,7 +9,7 @@ import {
 } from "@/reconciliacion/cliente-erp";
 import { cancelarPedidoWeb } from "./enviar";
 import { confirmarPagoWeb, consultarPedidoWeb, pedirFormularioDePago } from "./pago";
-import { pagoPorAclarar, pedidoVigente, prepararIntento } from "./registro";
+import { marcarPagoAbierto, pagoPorAclarar, pedidoVigente, prepararIntento } from "./registro";
 
 // Integración contra PostgreSQL real. Pago del pedido web (ERP: pago-web.md, secciones 3 a 5). El ERP
 // es un doble: aquí se prueba lo que la tienda recuerda y muestra, nunca decide si algo está pagado.
@@ -26,13 +26,15 @@ const FORMULARIO = { form_token: "tok", llave_publica: "llave", monto: "289.80" 
 
 const caida = () => Promise.reject(new ErrorErp("El ERP no respondió.", null, true));
 const error = (
-  codigo: "pedido_vencido" | "pedido_cancelado" | "pedido_pagado" | "firma_invalida",
+  codigo:
+    "pedido_vencido" | "pedido_cancelado" | "pedido_pagado" | "pago_recibido" | "firma_invalida",
 ) => ({ error: codigo, mensaje: "m" }) satisfies ErrorDeNegocio;
 
 type Doble = {
   formulario?: ErrorDeNegocio | "caida";
   confirmar?: "procesando" | "pagado" | "rechazado" | ErrorDeNegocio | "caida";
   estado?: EstadoPedidoErp["estado"] | "caida";
+  pago?: NonNullable<EstadoPedidoErp["pago"]>["estado"];
 };
 
 function erp(doble: Doble = {}) {
@@ -64,6 +66,7 @@ function erp(doble: Doble = {}) {
         numero,
         estado,
         ...(estado === "pagado" ? { comprobante: "B004-00000001" } : {}),
+        ...(doble.pago ? { pago: { estado: doble.pago } } : {}),
       });
     },
     cancelarPedido: (numero) => {
@@ -147,6 +150,13 @@ describe("pedirFormularioDePago", () => {
     expect(doble.llamadas).toEqual([]);
   });
 
+  it("pago_recibido: hay un cobro que la tienda no conocía; no da otro formulario", async () => {
+    await expect(
+      pedirFormularioDePago(base({ formulario: error("pago_recibido") })),
+    ).resolves.toEqual({ estado: "procesando" });
+    expect((await fila())?.estado).toBe("esperando_pago");
+  });
+
   it("sin respuesta no cambia nada", async () => {
     await expect(pedirFormularioDePago(base({ formulario: "caida" }))).resolves.toEqual({
       estado: "sin_respuesta",
@@ -219,21 +229,140 @@ describe("consultarPedidoWeb", () => {
   );
 
   it.each(["esperando_pago", "vencido"] as const)(
-    "pago tardío: con el pago enviado y el ERP en %s, primero en proceso y luego en revisión",
+    "pago enviado y el ERP en %s, sin decir nada del pago: sigue en proceso, pase el tiempo que pase",
     async (estado) => {
       await confirmar({}, enMinutos(31));
-      const a = (ahora: Date) => consultarPedidoWeb(base({ estado }, ANA, ahora));
-      await expect(a(enMinutos(31.5))).resolves.toEqual({ estado: "procesando" });
-      await expect(a(enMinutos(32))).resolves.toEqual({ estado: "en_revision" });
+      await expect(consultarPedidoWeb(base({ estado }, ANA, enMinutos(90)))).resolves.toEqual({
+        estado: "procesando",
+      });
     },
   );
 
   it("en revisión, pasa a pagado si el ERP lo confirma", async () => {
     await confirmar({}, enMinutos(31));
-    await consultarPedidoWeb(base({ estado: "vencido" }, ANA, enMinutos(40)));
+    await expect(
+      consultarPedidoWeb(base({ estado: "vencido", pago: "en_revision" }, ANA, enMinutos(40))),
+    ).resolves.toEqual({ estado: "en_revision" });
     await expect(
       consultarPedidoWeb(base({ estado: "pagado" }, ANA, enMinutos(41))),
     ).resolves.toMatchObject({ estado: "pagado" });
+  });
+
+  describe("lo que el ERP dice del pago (pago-web.md, sección 12)", () => {
+    it.each(["procesando", "en_revision"] as const)(
+      "RV-22 y RV-23: %s aunque la tienda no haya enviado ningún pago",
+      async (pago) => {
+        for (const estado of ["esperando_pago", "vencido", "cancelado"] as const) {
+          await expect(consultarPedidoWeb(base({ estado, pago }))).resolves.toEqual({
+            estado: pago,
+          });
+        }
+      },
+    );
+
+    it("con la reserva viva, un cobro recién conocido ya no deja cancelar ni pagar otra vez", async () => {
+      await consultarPedidoWeb(base({ pago: "en_revision" }));
+      expect((await fila())?.enviado).toBe(true);
+      const doble = erp();
+      await expect(pedirFormularioDePago({ ...base(), erp: doble.cliente })).resolves.toEqual({
+        estado: "procesando",
+      });
+      expect(doble.llamadas).toEqual([]);
+    });
+
+    it("con la reserva vencida, un cobro viejo en revisión no bloquea un pedido nuevo", async () => {
+      await consultarPedidoWeb(
+        base({ estado: "vencido", pago: "en_revision" }, ANA, enMinutos(31)),
+      );
+      await expect(prepararIntento(db, ANA, {}, enMinutos(32))).resolves.toMatchObject({
+        estado: "por_enviar",
+      });
+    });
+
+    it("en revisión, visto con la reserva viva: al vencer deja de bloquear y se sigue avisando", async () => {
+      await marcarPagoAbierto(db, ANA, NUMERO, enMinutos(27));
+      await consultarPedidoWeb(base({ pago: "en_revision" }, ANA, enMinutos(28)));
+      await expect(prepararIntento(db, ANA, {}, enMinutos(29))).resolves.toMatchObject({
+        estado: "pedido_vigente",
+      });
+      await consultarPedidoWeb(
+        base({ estado: "vencido", pago: "en_revision" }, ANA, enMinutos(31)),
+      );
+      await expect(prepararIntento(db, ANA, {}, enMinutos(32))).resolves.toMatchObject({
+        estado: "por_enviar",
+      });
+      await expect(pagoPorAclarar(db, ANA, enMinutos(32))).resolves.toEqual({
+        numero: NUMERO,
+        enviado: true,
+      });
+    });
+
+    it("con la reserva vencida, un cobro que aún se procesa sí bloquea un pedido nuevo", async () => {
+      await confirmar({}, enMinutos(29));
+      await consultarPedidoWeb(base({ estado: "vencido", pago: "procesando" }, ANA, enMinutos(31)));
+      await expect(prepararIntento(db, ANA, {}, enMinutos(32))).resolves.toMatchObject({
+        estado: "pedido_vigente",
+      });
+    });
+
+    it.each(["devuelto", "atendido"] as const)(
+      "%s con la reserva vencida: ya no se avisa que falta aclarar ese pago",
+      async (pago) => {
+        await marcarPagoAbierto(db, ANA, NUMERO, enMinutos(5));
+        await confirmar({}, enMinutos(6));
+        await consultarPedidoWeb(base({ estado: "vencido", pago }, ANA, enMinutos(31)));
+        await expect(pagoPorAclarar(db, ANA, enMinutos(32))).resolves.toBeNull();
+      },
+    );
+
+    it("RV-24: devuelto con la reserva viva deja pagar otra vez", async () => {
+      await confirmar();
+      await expect(consultarPedidoWeb(base({ pago: "devuelto" }))).resolves.toEqual({
+        estado: "devuelto",
+        sigueReservado: true,
+      });
+      await expect(pedirFormularioDePago(base())).resolves.toMatchObject({ estado: "listo" });
+    });
+
+    it.each(["devuelto", "atendido"] as const)(
+      "RV-24: %s con la reserva vencida ya no bloquea un pedido nuevo",
+      async (pago) => {
+        await confirmar({}, enMinutos(29));
+        await expect(
+          consultarPedidoWeb(base({ estado: "vencido", pago }, ANA, enMinutos(31))),
+        ).resolves.toMatchObject({ estado: pago });
+        await expect(pedidoVigente(db, ANA, enMinutos(32))).resolves.toBeNull();
+        await expect(prepararIntento(db, ANA, {}, enMinutos(32))).resolves.toMatchObject({
+          estado: "por_enviar",
+        });
+      },
+    );
+
+    it("RV-06: atendido con la reserva viva no deja pagar otra vez", async () => {
+      await consultarPedidoWeb(base({ pago: "atendido" }));
+      await expect(pedidoVigente(db, ANA, enMinutos(1))).resolves.toMatchObject({
+        pagoEnProceso: true,
+      });
+    });
+
+    it.each(["procesando", "en_revision", "devuelto", "atendido"] as const)(
+      "RV-07: pagado con otro cobro %s sigue siendo pagado, y lo dice aparte",
+      async (pago) => {
+        await expect(consultarPedidoWeb(base({ estado: "pagado", pago }))).resolves.toEqual({
+          estado: "pagado",
+          comprobante: "B004-00000001",
+          otroPago: pago,
+        });
+        expect((await fila())?.estado).toBe("pagado");
+      },
+    );
+
+    it("no muestra ni cambia el pedido de otra cuenta", async () => {
+      await expect(consultarPedidoWeb(base({ pago: "en_revision" }, LUIS))).resolves.toEqual({
+        estado: "no_encontrado",
+      });
+      expect((await fila())?.enviado).toBe(false);
+    });
   });
 
   it.each(["vencido", "cancelado"] as const)(
