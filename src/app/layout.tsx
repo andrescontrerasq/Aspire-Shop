@@ -25,7 +25,6 @@ export const metadata: Metadata = {
   description:
     "Zapatillas, ropa y equipos para running, fútbol, training y más. Desafía los límites.",
   applicationName: "Aspire",
-  alternates: { canonical: "/" },
   openGraph: { type: "website", locale: "es_PE", siteName: "Aspire" },
   robots: entorno.SITE_INDEXABLE ? undefined : { index: false, follow: false },
 };

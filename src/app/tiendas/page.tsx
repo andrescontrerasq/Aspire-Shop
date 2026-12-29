@@ -7,6 +7,7 @@ import { direccionDeTienda } from "@/pedidos/tiendas";
 export const metadata: Metadata = {
   title: "Nuestras tiendas",
   description: "Dónde encontrar las tiendas de Aspire en Lima.",
+  alternates: { canonical: "/tiendas" },
 };
 
 // Direcciones y horarios son los del ERP, los mismos que se ven al elegir recojo en el checkout.

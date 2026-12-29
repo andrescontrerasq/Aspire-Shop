@@ -12,6 +12,7 @@ import { datosDeLaEmpresa } from "@/legal/empresa";
 export const metadata: Metadata = {
   title: "Política de privacidad",
   description: "Cómo Aspire trata tus datos personales, según la Ley 29733.",
+  alternates: { canonical: "/privacidad" },
 };
 
 export default function PaginaPrivacidad() {

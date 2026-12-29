@@ -9,6 +9,7 @@ import { MarcoPagina } from "@/componentes/MarcoPagina";
 export const metadata: Metadata = {
   title: "Cambios y devoluciones",
   description: "Cómo cambiar o devolver un producto de Aspire.",
+  alternates: { canonical: "/ayuda/cambios" },
 };
 
 export default function PaginaCambios() {
