@@ -1,12 +1,13 @@
 # Pendientes en el ERP (para una sesión del ERP)
 
-**Actualizado:** 2026-12-27. Desde `Aspire-Shop` el ERP es solo de lectura: nada de esto se hace aquí. Es la lista para llevar a una sesión de `Aspire-ERP`.
+**Actualizado:** 2026-12-29. Desde `Aspire-Shop` el ERP es solo de lectura: nada de esto se hace aquí. Es la lista para llevar a una sesión de `Aspire-ERP`.
 
 ## 1. Lo que falta
 
 Ya entregados por el ERP: contrato, eventos, API (disponibilidad, instantánea, fotos, reconciliación, envío, pedidos, pago, «Mis compras», puntos y locales de recojo).
 
 1. **Al publicar:** ERP en el VPS con comprobantes reales y una semana estable.
+2. **Encender `pedido_anonimizado`:** con esta versión de la tienda ya publicada, poner `TIENDA_ACEPTA_PEDIDO_ANONIMIZADO=si` en el worker del ERP. Hasta entonces los avisos quedan retenidos.
 
 ## 2. Aclaraciones o cambios que la tienda necesita en la spec
 
@@ -46,8 +47,16 @@ El worker envía los correos una vez por minuto, así que el código puede tarda
 1. **Retirarse del programa.** Los términos dicen «Puedes retirarte cuando quieras», pero la API no tiene cómo hacerlo desde la web. Agregar la ruta o aclarar en los términos por dónde se pide.
 2. **Estado del canje.** `GET /v1/pedidos/{id}` no dice si el pedido tiene puntos reservados ni el total con el canje. La tienda guarda una copia para mostrarla al recargar; si se pierde una respuesta no puede averiguarlo y suelta los puntos. Bastaría con agregar `canje` y `total_a_pagar` a esa respuesta o a una propia del canje.
 3. **Canje con el pago abierto.** El ERP deja reservar o quitar puntos después de entregar un formulario de pago con el monto anterior; un cobro así quedaría «a revisar». La tienda lo impide de su lado; conviene que el ERP también lo rechace.
-4. **Cobro «a revisar» (importa antes de cobrar dinero real; vale para todo pedido, no solo con puntos).** Con un cobro aprobado que el ERP no puede armar (por ejemplo, puntos ya usados, PP-11), `GET /v1/pedidos/{id}` sigue diciendo `vencido` o `esperando_pago`. La tienda no sabe que hubo un cobro si la clienta cerró la página, y no se entera cuando el `admin` lo resuelve o lo devuelve. Propuesta: que la respuesta diga que hay un pago en revisión y cómo terminó, y un correo a la clienta al quedar en revisión y al resolverse. Visto en una copia del ERP el 2026-12-28 (commit `b3987bd`); no se mandó ningún correo.
+4. **Cobro «a revisar»: hecho en los dos lados, sin publicar (2026-12-29).** El ERP dice en `GET /v1/pedidos/{id}` qué pasó con el pago, no entrega otro formulario mientras haya un cobro sin devolver y le escribe a la clienta (`pago-web.md`, sección 12). La tienda ya lo muestra, y se probaron juntos con una copia del ERP real (`docs/guias/prueba-conjunta.md`). **Orden: primero se publica la tienda y después la API del ERP.** La copia del contrato es la de `fbd5840`: la siguiente trae el evento `pedido_anonimizado`, que la tienda aún no procesa (rechazaría el lote donde venga), así que se sincroniza con ese trabajo. El ERP lo retiene mientras no tenga `TIENDA_ACEPTA_PEDIDO_ANONIMIZADO=si`: no activarlo antes de publicar ese cambio en la tienda.
+   - **Caso raro por decidir, confirmado el 2026-12-29 con el ERP real:** con dos cobros del mismo pedido, uno `atendido` y otro `devuelto` después, el ERP responde `devuelto` (el último) pero niega otro formulario con `pago_recibido`. La tienda invita a pagar, el botón la devuelve a la misma pantalla y queda dando vueltas; no se le cobra. Propuesta: que `atendido` gane a `devuelto` (cambia la regla 8 de la sección 12: lo aprueba Andrés).
 5. **Términos del programa:** siguen como borrador (`borrador-2026-12-15`).
+
+### Factura en la web (2026-12-29, **importa antes de cobrar dinero real**)
+
+Visto en una copia del ERP (`f76a1c4`) con la pasarela simulada:
+
+1. **Recojo con factura: se cobra y no se confirma.** La factura exige la dirección del cliente, pero un recojo no la manda (el contrato no la admite). Si el RUC no tiene una ficha con dirección, el cobro queda «a revisar» con `DIRECCION_REQUERIDA` y el pedido sigue en `esperando_pago`. Propuesta: agregar `direccion_fiscal` a `comprobante` de tipo `factura` en `solicitudPedido`, y rechazar al crear el pedido una factura que no se podrá emitir, no después de cobrar. Mientras tanto la tienda solo ofrece boleta en el recojo; al corregirlo se vuelve a permitir la factura (`src/pedidos/formulario.ts` y `FormularioPedido.tsx`).
+2. **Envío con factura: usa la dirección de entrega** como dirección del cliente en la ficha y la factura. Puede no ser la dirección fiscal del RUC. El mismo campo lo resuelve; confirmarlo con el contador.
 
 ## 3. Configuración compartida entre los dos
 
@@ -55,7 +64,17 @@ El worker envía los correos una vez por minuto, así que el código puede tarda
 - **Dirección del receptor:** `POST <SITE_URL>/api/eventos`. Hasta publicar, solo local.
 - **Token de servicio** de la API (hash en el ERP, `Authorization: Bearer` en la tienda), con rotación de dos tokens.
 - **Límite de búsquedas por IP:** la tienda toma la IP del visitante de `x-forwarded-for`, contando desde la derecha (`PROXIES_CONFIABLES`, 1 con solo Caddy; 2 si hay un CDN delante de Caddy). Caddy debe **sobrescribir** esa cabecera con la IP real que ve (y el CDN, la suya) en vez de conservar la que manda el cliente; si no, el límite se puede esquivar. Revisarlo al desplegar. Los límites se ajustan con `BUSQUEDA_LIMITE_POR_MINUTO` y `BUSQUEDA_LIMITE_GLOBAL_POR_MINUTO`.
-- **Al publicar:** restringir en Caddy la entrada a `/api/eventos` a la IP del ERP, y la API del ERP a la red de la tienda.
+- **Eventos en Caddy:** se aceptan por su firma, no por la IP: el ERP sale del mismo servidor y Caddy podría verlo con una IP interna de Docker.
+
+### Sitio de la tienda en el Caddy del ERP (2026-12-29)
+
+La tienda ya se puede instalar en el mismo VPS ([guía](guias/despliegue.md)), pero Caddy es del ERP y hoy solo conoce el ERP y su API. En una sesión del ERP:
+
+1. Copiar `infra/caddy/tienda.caddy` de aquí como `infra/caddy/sitios/web.caddy` (`tienda.caddy` ya existe allá y es la API).
+2. En el `Caddyfile`, importarlo con otra variable, apagado por defecto: `import sitios/{$SITIO_WEB:apagada}.caddy`.
+3. Pasar a `caddy` en el Compose: `SITIO_WEB`, `TIENDA_HOST` (`aspire.com.pe`) y `TIENDA_VISITAS` (las IP de Aspire; `0.0.0.0/0` al publicar).
+4. No cambiar el nombre de la red `borde_tienda`: la tienda se conecta a ella como `aspire_borde_tienda`.
+5. Agregar a su guía: la tienda se enciende después del ERP, y el servidor pasa a 4 vCPU y 8 GB antes.
 
 ## 4. Decisiones de Andrés que siguen abiertas
 

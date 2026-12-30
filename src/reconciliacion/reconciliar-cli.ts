@@ -1,6 +1,6 @@
 import { leerEntorno } from "@/config/entorno";
 import { crearConexion } from "@/db/cliente";
-import { crearAlmacenDeCarpeta } from "@/fotos/almacen";
+import { crearAlmacenDelEntorno } from "@/fotos/almacen-del-entorno";
 import { descargarFoto } from "@/fotos/cliente-fotos";
 import { sincronizarFotos } from "@/fotos/sincronizar";
 import { crearAvisador } from "@/monitoreo/avisador";
@@ -44,7 +44,7 @@ try {
   try {
     const fotos = await sincronizarFotos({
       db,
-      almacen: crearAlmacenDeCarpeta(entorno.FOTOS_CARPETA ?? "./.datos/fotos"),
+      almacen: crearAlmacenDelEntorno(entorno),
       descargar: (fotoId) =>
         descargarFoto({ url: entorno.ERP_API_URL!, token: entorno.ERP_API_TOKEN! }, fotoId),
     });

@@ -79,13 +79,15 @@ describe("descargarFoto", () => {
   it("rechaza una respuesta demasiado grande, anunciada o no", async () => {
     const grande = new Uint8Array(1024);
     const anunciada = () => Promise.resolve(jpeg(grande, { "Content-Length": "999999999" }));
-    expect(
-      await descargarFoto(opciones(anunciada as unknown as typeof fetch, { maxBytes: 512 }), ID),
-    ).toEqual({ ok: false, motivo: "error" });
+    expect(await descargarFoto(opciones(anunciada, { maxBytes: 512 }), ID)).toEqual({
+      ok: false,
+      motivo: "error",
+    });
     const real = () => Promise.resolve(jpeg(grande));
-    expect(
-      await descargarFoto(opciones(real as unknown as typeof fetch, { maxBytes: 512 }), ID),
-    ).toEqual({ ok: false, motivo: "error" });
+    expect(await descargarFoto(opciones(real, { maxBytes: 512 }), ID)).toEqual({
+      ok: false,
+      motivo: "error",
+    });
   });
 
   it("no acepta un id que no es un uuid", async () => {

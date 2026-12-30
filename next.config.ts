@@ -5,6 +5,8 @@ import type { NextConfig } from "next";
 import { cabecerasFijas } from "./src/seguridad/cabeceras";
 
 const nextConfig: NextConfig = {
+  // Para la imagen de producción (infra/Dockerfile): copia solo lo que el servidor usa.
+  output: process.env.TIENDA_STANDALONE === "1" ? "standalone" : undefined,
   poweredByHeader: false,
   reactStrictMode: true,
   // `next dev` escribiría en consola los argumentos de las acciones, con lo que la persona escribió

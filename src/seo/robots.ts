@@ -6,6 +6,7 @@ import type { MetadataRoute } from "next";
 // /buscar: los resultados de una búsqueda no son páginas para indexar.
 const PRIVADAS = [
   "/carrito",
+  "/favoritos",
   "/cuenta",
   "/checkout",
   "/buscar",

@@ -14,7 +14,7 @@ export type ResultadoAnonimizacion = "borrada" | "inexistente";
 /**
  * Borra la cuenta y todo lo que la tienda guarda de esa persona, en la transacción del evento:
  * - `clientes_web` (nombre, correo) y en cascada sus sesiones (queda fuera de la tienda), su acceso
- *   (contraseña), consentimientos, direcciones y perfil (documento);
+ *   (contraseña), consentimientos, direcciones, favoritos y perfil (documento);
  * - los enlaces de recuperación pendientes (`verificaciones`, por id o por correo);
  * - los contadores de intentos por correo (`limites_auth`, guardan una huella del correo).
  * Si la cuenta no existe (ya se borró, o nunca existió) no hace nada: el evento se acepta igual.

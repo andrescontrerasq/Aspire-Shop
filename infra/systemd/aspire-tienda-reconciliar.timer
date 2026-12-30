@@ -1,0 +1,9 @@
+[Unit]
+Description=Reconciliación de la tienda, cada noche a las 03:00 de Lima
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 America/Lima
+Persistent=true
+
+[Install]
+WantedBy=timers.target

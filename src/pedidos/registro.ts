@@ -323,6 +323,45 @@ export async function registrarPagoEnviado(
 }
 
 /**
+ * Hay un cobro en revisión y la reserva venció: no debe impedir un pedido nuevo, pero la clienta
+ * tiene que seguir viendo que ese pago se recibió. La marca se lleva a cuando ya no bloquea.
+ */
+export async function dejarDeEsperarElPago(
+  db: BaseDeDatos,
+  clienteId: string,
+  numero: string,
+  ahora: Date,
+): Promise<void> {
+  const yaNoBloquea = new Date(ahora.getTime() - PAGO_EN_PROCESO_MS);
+  await db
+    .update(pedidosWeb)
+    .set({ pagoEnviadoEn: yaNoBloquea })
+    .where(
+      and(
+        eq(pedidosWeb.clienteId, clienteId),
+        eq(pedidosWeb.numero, numero),
+        or(isNull(pedidosWeb.pagoEnviadoEn), gt(pedidosWeb.pagoEnviadoEn, yaNoBloquea)),
+      ),
+    );
+}
+
+/**
+ * Ese dinero ya no está pendiente (devuelto o atendido): deja de contar como pago en proceso. Si el
+ * pedido además está cerrado, tampoco queda nada que aclarar.
+ */
+export async function olvidarPagoEnviado(
+  db: BaseDeDatos,
+  clienteId: string,
+  numero: string,
+  cerrado: boolean,
+): Promise<void> {
+  await db
+    .update(pedidosWeb)
+    .set({ pagoEnviadoEn: null, ...(cerrado ? { pagoAbiertoEn: null } : {}) })
+    .where(and(eq(pedidosWeb.clienteId, clienteId), eq(pedidosWeb.numero, numero)));
+}
+
+/**
  * Guarda el estado que dijo el ERP. Un pedido vencido o cancelado puede pasar a pagado (pago tardío);
  * uno pagado solo cambia si el ERP lo despacha o lo cancela.
  */

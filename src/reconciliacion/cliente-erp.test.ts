@@ -398,7 +398,7 @@ describe("pago del pedido web", () => {
     expect(llamadas[0]?.init.body).toBeUndefined();
   });
 
-  it.each(["pedido_vencido", "pedido_cancelado", "pedido_pagado"])(
+  it.each(["pedido_vencido", "pedido_cancelado", "pedido_pagado", "pago_recibido"])(
     "%s al pedir el formulario es un resultado de negocio",
     async (codigo) => {
       const error = { error: codigo, mensaje: "m" };
@@ -429,6 +429,12 @@ describe("pago del pedido web", () => {
     await expect(c.consultarPedido("PW-000001")).resolves.toEqual(estado);
     expect(llamadas[0]?.url).toBe("http://localhost:3200/v1/pedidos/PW-000001");
     expect(llamadas[0]?.init.method).toBe("GET");
+  });
+
+  it("acepta el estado con lo que el ERP dice del cobro", async () => {
+    const estado = { numero: "PW-000001", estado: "vencido", pago: { estado: "en_revision" } };
+    const { c } = cliente([json(estado)]);
+    await expect(c.consultarPedido("PW-000001")).resolves.toEqual(estado);
   });
 
   it("rechaza un estado de otro pedido o fuera del contrato", async () => {

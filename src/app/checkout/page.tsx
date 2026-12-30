@@ -24,11 +24,13 @@ import { obtenerPerfil } from "@/cuentas/perfil";
 import { requerirSesion } from "@/cuentas/sesion";
 import { baseDeDatos } from "@/db/servidor";
 import { cotizarPedido, type EntregaACotizar } from "@/pedidos/cotizar";
+import { consultarPedidoWeb } from "@/pedidos/pago";
 import { pagoPorAclarar, pedidoVigente } from "@/pedidos/registro";
 import { opcionesDeCanje } from "@/puntos/opciones";
 import {
   clienteErpDePedidos,
   exigirPedidosActivos,
+  puedeConsultarEstado,
   puedeCotizar,
   tiendasDeRecojo,
 } from "@/pedidos/servidor";
@@ -57,6 +59,23 @@ async function PagoAnterior() {
   return anterior ? <AvisoPagoPorAclarar {...anterior} /> : null;
 }
 
+/**
+ * Abrió el pago y volvió: la pasarela pudo cobrarle y avisar solo al ERP. Si no responde, se sigue
+ * como antes; el ERP igual no entrega otro formulario.
+ */
+async function yaTieneUnPago(clienteId: string, numero: string): Promise<boolean> {
+  const erp = clienteErpDePedidos({ intentos: 1 });
+  if (!erp || !puedeConsultarEstado(clienteId)) return false;
+  const { estado } = await consultarPedidoWeb({
+    db: baseDeDatos(),
+    erp,
+    clienteId,
+    numero,
+    ahora: new Date(),
+  });
+  return ["procesando", "en_revision", "atendido", "pagado"].includes(estado);
+}
+
 type Pedida = { entrega?: string; direccion?: string; tienda?: string };
 
 async function Contenido({ pedida }: { pedida: Pedida }) {
@@ -64,6 +83,9 @@ async function Contenido({ pedida }: { pedida: Pedida }) {
   const db = baseDeDatos();
   const vigente = await pedidoVigente(db, cliente.id, new Date());
   if (vigente?.pagoEnProceso) redirect(`/checkout/pedido/${vigente.numero}`);
+  if (vigente?.pagoAbierto && (await yaTieneUnPago(cliente.id, vigente.numero))) {
+    redirect(`/checkout/pedido/${vigente.numero}`);
+  }
   if (vigente) {
     return (
       <PedidoReservado

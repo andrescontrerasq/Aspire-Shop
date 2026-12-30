@@ -3,32 +3,16 @@ import { entorno } from "@/config/servidor";
 import { baseDeDatos } from "@/db/servidor";
 import { reportarError } from "@/monitoreo/servidor";
 import type { AlmacenDeFotos } from "./almacen";
-import { crearAlmacenDeCarpeta } from "./almacen";
-import { crearAlmacenDeR2 } from "./almacen-r2";
+import { crearAlmacenDelEntorno } from "./almacen-del-entorno";
 import { descargarFoto } from "./cliente-fotos";
 import { sincronizarFotos, type ResultadoSincronizacion } from "./sincronizar";
 import { crearSincronizador, type Sincronizador } from "./sincronizador";
 
 // Piezas de fotos del proceso del servidor, creadas al primer uso (ADR 0008).
 
-const CARPETA_POR_DEFECTO = "./.datos/fotos";
-
-function crearAlmacen(): AlmacenDeFotos {
-  if (entorno.FOTOS_ALMACEN === "r2") {
-    // La validación del entorno ya exigió estas cuatro variables.
-    return crearAlmacenDeR2({
-      cuentaId: entorno.R2_CUENTA_ID!,
-      bucket: entorno.R2_BUCKET_FOTOS!,
-      accessKeyId: entorno.R2_ACCESS_KEY_ID!,
-      secretAccessKey: entorno.R2_SECRET_ACCESS_KEY!,
-    });
-  }
-  return crearAlmacenDeCarpeta(entorno.FOTOS_CARPETA ?? CARPETA_POR_DEFECTO);
-}
-
 let almacen: AlmacenDeFotos | undefined;
 export function almacenDeFotos(): AlmacenDeFotos {
-  almacen ??= crearAlmacen();
+  almacen ??= crearAlmacenDelEntorno(entorno);
   return almacen;
 }
 

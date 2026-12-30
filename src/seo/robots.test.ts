@@ -10,6 +10,7 @@ describe("construirRobots", () => {
         allow: "/",
         disallow: [
           "/carrito",
+          "/favoritos",
           "/cuenta",
           "/checkout",
           "/buscar",

@@ -1,0 +1,12 @@
+# Cada 6 horas: los reclamos y las cuentas solo existen aquí. A y 45 para no coincidir con el
+# respaldo del ERP (23:30) ni con la reconciliación (03:00).
+[Unit]
+Description=Respaldo de la tienda cada 6 horas
+
+[Timer]
+OnCalendar=*-*-* 00,06,12,18:45:00 America/Lima
+# Si el servidor estaba apagado a esa hora, corre al encender.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

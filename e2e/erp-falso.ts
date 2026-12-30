@@ -107,7 +107,13 @@ function confirmar(numero: string, pedido: Pedido, cuerpo: unknown) {
   if (r.orderStatus === "PAID" && !pedido.transacciones.has(t.uuid)) {
     pedido.transacciones.add(t.uuid);
     // El worker del ERP confirma después, no en la misma respuesta.
-    setTimeout(() => (pedido.estado = pedido.alPagar), 1_000);
+    // Mientras tanto dice «procesando», que gana a un cobro anterior ya devuelto.
+    const anterior = pedido.pago;
+    pedido.pago = "procesando";
+    setTimeout(() => {
+      pedido.estado = pedido.alPagar;
+      pedido.pago = anterior;
+    }, 1_000);
   }
   if (pedido.estado === "pagado") return { estado: "pagado" };
   return { estado: r.orderStatus === "PAID" ? "procesando" : "rechazado" };
@@ -340,6 +346,10 @@ async function responder(req: IncomingMessage): Promise<unknown> {
     return respuestaConfirmarPago.parse(confirmar(numero, pedido, cuerpo));
   }
   if (accion === "/pago") {
+    const cobrado = pedido.pago !== undefined && pedido.pago !== "devuelto";
+    if (cobrado && ["esperando_pago", "vencido"].includes(pedido.estado)) {
+      falla(409, "pago_recibido");
+    }
     if (pedido.estado !== "esperando_pago") falla(409, `pedido_${pedido.estado}`);
     pedido.formularios++;
     return respuestaFormularioPago.parse({
@@ -352,6 +362,7 @@ async function responder(req: IncomingMessage): Promise<unknown> {
     numero,
     estado: pedido.estado,
     ...(pedido.estado === "pagado" ? { comprobante: "B004-00000001" } : {}),
+    ...(pedido.pago ? { pago: { estado: pedido.pago } } : {}),
   });
 }
 

@@ -25,7 +25,8 @@
 - Contacto público opcional por entorno (`WHATSAPP_NUMERO`, `INSTAGRAM_URL`, `FACEBOOK_URL`, `TIKTOK_URL`): el pie muestra WhatsApp, redes y los datos de la empresa (`EMPRESA_*`) solo si están completos; los botones de WhatsApp de la ficha y la portada abren el chat con un mensaje escrito. Sin datos, quedan como marcadores y nada se inventa.
 
 - Evento `cliente_anonimizado` del ERP (2026-12-16, **revisión manual**): cuando el ERP anonimiza a un titular (derecho de cancelación, `clientes.md` sección 14, CA-P5), la tienda borra su cuenta (`entidad_id` = id de la cuenta) con sus sesiones, acceso, consentimientos, direcciones, documento, enlaces de recuperación pendientes y contadores de intentos por correo (`src/cuentas/anonimizar.ts`). Idempotente; una cuenta que no existe se acepta igual. El registro de pedidos (`pedidos_web`) no guarda documento ni dirección y se borra junto con la cuenta.
-- Contrato copiado del ERP (`8f1c403`, en paridad): pedido, cancelación, envío, pago, «Mis compras», ubigeos y locales de recojo.
+- Evento `pedido_anonimizado` del ERP (2026-12-29, **revisión manual**): el titular pide borrar sus datos de un pedido (`clientes.md` 14.8, C30) y la cuenta con la que se compró sigue viva. `pedidos_web` no guarda nombre, documento, correo, teléfono ni dirección; se borra la huella de la solicitud, que sale de esos datos (`src/pedidos/anonimizar.ts`). Idempotente; un pedido que no existe se acepta igual. **Se publica antes de que el ERP lo envíe:** el ERP lo retiene hasta poner `TIENDA_ACEPTA_PEDIDO_ANONIMIZADO=si`, después de publicar esta versión. No se tocan los datos que la dueña guardó en su cuenta ni los reclamos.
+- Contrato copiado del ERP (`15c0349`, en paridad): pedido, cancelación, envío, pago, «Mis compras», ubigeos y locales de recojo.
 - Carrito con ERP (**revisión manual**): cliente de `POST /v1/disponibilidad` y `POST /v1/envio/cotizacion`, cupón (cookie, límite por IP, montos solo del ERP) y envío o recojo con plazo y total estimado. Sin tarifas guardadas aquí. El cupón se probó contra el ERP real el 2026-12-27 (abajo).
 
 ## W5: pedido y reserva (2026-12-25, **revisión manual**)
@@ -46,7 +47,21 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 - El pedido guarda en qué tienda se recoge (`local_recojo_id`). Tras pagar se ve dónde y hasta cuándo recogerlo; al entregarse, «Pedido entregado».
 - `/tiendas` muestra esas mismas direcciones y horarios. Un horario vacío en el ERP sale como «por confirmar».
 - Si la tienda se agota o se desactiva antes de confirmar, se ofrece otra y se conserva lo escrito.
-- Probado el 2026-12-28 contra una copia desechable del ERP real (`761b7ed`: API, worker y base; pasarela simulada): comprar, pagar, correo «listo para recoger» y entrega en TDA1; dos personas por la última unidad; API caída al reservar; recojo vencido a los 7 días con devolución; y tienda desactivada antes de confirmar. Un solo pedido en cada caso. Sin probar con el ERP real: recojo con cupón, con factura y con puntos.
+- Probado el 2026-12-28 contra una copia desechable del ERP real (`761b7ed`: API, worker y base; pasarela simulada): comprar, pagar, correo «listo para recoger» y entrega en TDA1; dos personas por la última unidad; API caída al reservar; recojo vencido a los 7 días con devolución; y tienda desactivada antes de confirmar. Un solo pedido en cada caso. El 2026-12-29 (`f76a1c4`), también con cupón de descuento, y con cupón y puntos juntos: total, cobro, boleta, y devolución si no se recoge (vuelven los puntos; el cupón no, como dice `cupones.md` P14). Un cupón de envío gratis se rechaza con su motivo y sin crear el pedido.
+- **Falla encontrada, antes de cobrar dinero real:** en un recojo con factura el pago se cobra, pero el ERP no puede emitirla y el pedido queda sin confirmar. Mientras tanto la tienda solo ofrece boleta en el recojo. Ver «Factura en la web» en [`pendientes-erp.md`](pendientes-erp.md).
+
+## Favoritos (2026-12-29)
+
+- Un corazón en cada tarjeta y en la ficha guarda el producto (no la talla ni el color); `/favoritos` los muestra, el más reciente primero, con el precio y la etiqueta actuales. Funciona sin JavaScript y sin cuenta. No toca el ERP.
+- Se guardan los códigos en una cookie `HttpOnly` (`src/favoritos/lista.ts`): hasta 50, por 6 meses desde el último cambio. Uno retirado del catálogo no se muestra y cede su lugar si la lista se llena; uno agotado sí, y lo dice.
+- Con sesión se guardan en la cuenta (tabla `favoritos`, migración `0016`) y se ven en cualquier equipo. Al ingresar, los del navegador pasan a la cuenta y salen de la cookie; lo que no entra (cuenta llena o producto retirado) se queda en el navegador. Se borran con la cuenta.
+- En celular, «Mi cuenta» y «Favoritos» van dentro del menú.
+
+## Fichas al compartir (2026-12-29)
+
+- Al enviar una ficha por WhatsApp o redes salen el nombre, la descripción y la foto del color del enlace; sin foto, el logo. No lleva el precio: la vista previa se queda guardada en el chat y podría quedar desactualizada (`src/seo/ficha.ts`).
+- Para Google, la ficha declara cada talla y color con su precio y disponibilidad. Sin precio del ERP no se declara nada.
+- Al publicar: probar un enlace real en WhatsApp y una ficha en la prueba de resultados enriquecidos de Google.
 
 ## W6: pago con el simulador (2026-12-25, **revisión manual**)
 
@@ -54,6 +69,7 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 - `/checkout` paga el pedido reservado y `/checkout/pedido/<número>` muestra el resultado. Con un pago en proceso no se puede cancelar, volver a pagar ni abrir otro pedido (hasta 30 minutos).
 - El pago simulado solo aparece fuera de producción y con la llave pública del simulador del ERP (`PASARELA=simulador`).
 - e2e del pago aparte (`pnpm test:e2e:pago`): `next dev` contra un ERP falso, porque el build de producción rechaza un ERP por http.
+- **Cobro «a revisar» (2026-12-29; `pago-web.md` del ERP, sección 12):** la página del pedido muestra lo que dice el ERP (en proceso, en revisión, devuelto o atendido) y ya no lo deduce por el tiempo. Si la clienta pagó y cerró la página, al volver a `/checkout` ve ese estado y no el botón de pagar. Con el dinero devuelto y la reserva vigente puede pagar de nuevo. **Se publica antes que la API del ERP** que manda el campo `pago` (migración 0062). Probado el 2026-12-29 contra una copia desechable del ERP real (`15c0349`): ver `docs/guias/prueba-conjunta.md`.
 - Probado también contra una copia desechable del ERP real (API, worker y base): rechazado y luego aprobado, cobro doble en dos pestañas (el ERP pide la devolución), reserva vencida, y pago tardío con y sin stock.
 - **Falta para encender el pedido:** formulario real de Izipay (credenciales de prueba, su script y los permisos de la CSP), aprobación legal de `/privacidad`, y los ubigeos de provincia en el ERP.
 
@@ -88,8 +104,8 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 - Si se pierde la respuesta al confirmar el código, la tienda suelta los puntos y pide empezar otra vez.
 - «Dejar de ver mis compras» quita primero los puntos del pedido; si el pago ya se abrió, pide pagarlo o cancelarlo antes.
 - Probado contra una copia desechable del ERP real (API, worker y base), del carrito a la venta: S/ 110.00 que baja a S/ 105.00 con 250 puntos (quedan 250 y gana 95), mínimo, múltiplo, saldo, tope, código errado, quitar, cancelar, otro documento, inscripción por la web, RUC rechazado y desvincular. Sin probar en la tienda: el correo por Resend.
-- **Pago tardío con canje (PT-49), probado el 2026-12-28 contra una copia desechable del ERP real** (simulador de pago, vencimiento adelantado en las bases): con los puntos libres, confirma por S/ 105.00; sin stock, cancela, devuelve y suelta los puntos; con los puntos ya usados, el ERP deja el cobro «a revisar» sin venta, y la API sigue diciendo solo `vencido`.
-- **Lo que ve la clienta con un pago sin confirmar** (vale para cualquier pedido, con o sin puntos): si el pago se envió y el ERP no lo confirma en 45 segundos, «Tu pago está en revisión»; si solo se abrió y el pedido venció, no se afirma que no pagó, se le pide no pagar otra vez, y `/checkout` se lo recuerda durante un día. Un segundo pedido ya reservado se muestra aunque el primero siga en proceso. El aviso también puede salir a quien abrió el pago y no pagó: la tienda no puede distinguirlo.
+- **Pago tardío con canje (PT-49), probado el 2026-12-28 contra una copia desechable del ERP real** (simulador de pago, vencimiento adelantado en las bases): con los puntos libres, confirma por S/ 105.00; sin stock, cancela, devuelve y suelta los puntos; con los puntos ya usados, el ERP deja el cobro «a revisar» sin venta. Desde la migración 0062 la API también dice que está en revisión.
+- **Lo que ve la clienta con un pago sin confirmar** (vale para cualquier pedido, con o sin puntos): si el pago llegó al ERP, se muestra lo que él dice (en proceso, en revisión, devuelto o atendido); si solo se abrió y el pedido venció, no se afirma que no pagó, se le pide no pagar otra vez, y `/checkout` se lo recuerda durante un día. Un segundo pedido ya reservado se muestra aunque el primero siga en proceso. El aviso también puede salir a quien abrió el pago y no pagó: la tienda no puede distinguirlo.
 - **Antes de publicar:** los términos del programa están en borrador en el ERP y esperan la revisión de Andrés o de un abogado.
 
 ## W10: endurecimiento (2026-12-28, **revisión manual**)
@@ -99,11 +115,19 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 - **Monitoreo:** `/api/salud`, avisos de errores a Sentry (apagados hasta tener la cuenta) y registros del servidor sin datos de las consultas. Ver [`guias/monitoreo.md`](guias/monitoreo.md). Pendiente de Andrés: crear la cuenta de Sentry y elegir el vigilante externo.
 - **Prueba conjunta con el ERP real:** caja y web por las mismas unidades, y cada sistema apagado a mitad de una compra: nada se perdió ni se duplicó. Ver [`guias/prueba-conjunta.md`](guias/prueba-conjunta.md). Se repite en el VPS antes de publicar.
 
+## Despliegue (2026-12-29, **revisión manual**)
+
+- **Instalación:** `infra/` trae las imágenes, el Compose de producción (proyecto aparte, mismo VPS que el ERP) y tres usuarios de base: el de la tienda no puede cambiar ni borrar tablas. Ningún servicio publica puertos: se entra por el Caddy del ERP, con el bloque `infra/caddy/tienda.caddy`.
+- `bash infra/probar-despliegue.sh` lo levanta con claves al azar, lo comprueba y lo borra (también en la CI). **Nada se probó en un VPS real.**
+- **Respaldo:** cada 6 horas, cifrado, a un bucket con bloqueo de 35 días. La prueba restaura en una base limpia y compara: idéntica. La reconciliación corre a las 03:00 con un timer.
+- **Guía:** [`guias/despliegue.md`](guias/despliegue.md) y [ADR 0010](adr/0010-despliegue-y-respaldos.md). Falta que el ERP agregue el sitio a su Caddy ([pendientes](pendientes-erp.md)).
+- Corregido: los comandos nocturnos guardaban las fotos en el disco aunque se configurara R2; `robots.txt` quedaba fijo al compilar; y HSTS obligaba a todos los subdominios.
+
 ## Pendientes de la maqueta
 
 - Número de WhatsApp (el botón es un marcador).
 - Fotografía de campaña, de deportes y de productos.
-- Favoritos no existe todavía. `/ayuda/envios`, `/ayuda/cambios`, `/ayuda/tallas` y `/terminos-y-condiciones` existen con datos por confirmar; los términos son un borrador y esperan la revisión legal (antes de cobrar).
+- `/ayuda/envios`, `/ayuda/cambios`, `/ayuda/tallas` y `/terminos-y-condiciones` existen con datos por confirmar; los términos son un borrador y esperan la revisión legal (antes de cobrar).
 
 ## Siguiente
 

@@ -12,6 +12,7 @@ import type { NivelDisponibilidad, ProductoCatalogo } from "@/catalogo/tipos";
 import { aTarjeta } from "@/catalogo/tarjeta";
 import { entorno } from "@/config/servidor";
 import { contactoDeLaTienda, enlaceWhatsApp } from "@/contacto/contacto";
+import { Corazon } from "@/componentes/favoritos/Corazon";
 import { FotoProducto } from "./FotoProducto";
 import { TarjetaProducto } from "@/componentes/portada/TarjetaProducto";
 import { precioDesde } from "@/catalogo/producto";
@@ -92,9 +93,12 @@ export function FichaProducto({
             <p className="text-sm text-noche-4">
               {producto.marca ? `${producto.marca} · ` : ""}Código {producto.codigo}
             </p>
-            <h1 className="font-display text-3xl font-bold text-aspire-azul sm:text-4xl">
-              {producto.nombre}
-            </h1>
+            <div className="flex items-start justify-between gap-4">
+              <h1 className="font-display text-3xl font-bold text-aspire-azul sm:text-4xl">
+                {producto.nombre}
+              </h1>
+              <Corazon codigo={producto.codigo} nombre={producto.nombre} />
+            </div>
             <p
               className={
                 (sku?.precio ?? precioDesde(producto))

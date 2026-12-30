@@ -69,6 +69,15 @@ export const esquemaPedido = z
       });
     }
     if (d.comprobante !== "factura") return;
+    // El ERP cobraría sin poder emitirla: le falta la dirección (docs/pendientes-erp.md).
+    if (d.entrega === "recojo") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["comprobante"],
+        message: "El recojo en tienda solo sale con boleta. Revisa tu pedido y vuelve a enviarlo.",
+      });
+      return;
+    }
     if (d.tipoDocumento !== "ruc") {
       ctx.addIssue({
         code: "custom",

@@ -11,6 +11,7 @@ const RUTAS = [
   "/buscar?q=polo",
   "/buscar?q=zzzz",
   "/carrito",
+  "/favoritos",
   "/libro-de-reclamaciones",
   "/privacidad",
   "/terminos-y-condiciones",

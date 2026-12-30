@@ -1,0 +1,32 @@
+# El sitio de la tienda. Caddy es del ERP: este bloque se prueba aquí y se copia allá
+# (docs/pendientes-erp.md).
+#   TIENDA_HOST      aspire.com.pe
+#   TIENDA_VISITAS   quién entra: las IP de Aspire hasta publicar y 0.0.0.0/0 al abrir
+www.{$TIENDA_HOST} {
+	redir https://{$TIENDA_HOST}{uri} permanent
+}
+
+{$TIENDA_HOST} {
+	# Las direcciones y cabeceras pueden llevar datos personales: no se registran las visitas.
+	log_skip
+	header {
+		-Server
+		-Via
+	}
+	# Los eventos del ERP llegan a 4 MB, que la tienda vuelve a comprobar.
+	request_body {
+		max_size 5MB
+	}
+
+	# El ERP manda sus eventos desde el mismo servidor; se aceptan por su firma, no por la IP.
+	handle /api/eventos {
+		reverse_proxy tienda:3010
+	}
+	@permitida remote_ip {$TIENDA_VISITAS}
+	handle @permitida {
+		reverse_proxy tienda:3010
+	}
+	handle {
+		respond "Próximamente." 403
+	}
+}

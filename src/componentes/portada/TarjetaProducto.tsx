@@ -2,6 +2,7 @@ import Link from "next/link";
 import { hrefProducto, type Seleccion } from "@/catalogo/producto";
 import type { ProductoDestacado } from "@/catalogo/tarjeta";
 import { textoPrecio } from "@/portada/precio";
+import { Corazon } from "@/componentes/favoritos/Corazon";
 import { FotoProducto } from "@/componentes/catalogo/FotoProducto";
 
 const ETIQUETAS = {
@@ -58,6 +59,10 @@ export function TarjetaProducto({
           </>
         ) : null}
       </p>
+      {/* Encima del enlace, que cubre toda la tarjeta. */}
+      <div className="absolute top-2 right-2 z-10">
+        <Corazon codigo={producto.codigo} nombre={producto.nombre} />
+      </div>
     </article>
   );
 }
