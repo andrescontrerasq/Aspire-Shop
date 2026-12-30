@@ -8,7 +8,8 @@ import { datosDeLaEmpresa } from "@/legal/empresa";
 // BORRADOR para revisión manual: describe lo que hacen la tienda y el sistema de gestión con cada dato
 // (cuentas, compras, puntos, pedidos, pagos y recojo) y debe revisarlo un abogado antes de publicar.
 // Al cambiar el texto se cambia también `VERSION_POLITICA_PRIVACIDAD`. Lo que no está decidido sale
-// como «Por confirmar».
+// como «Por confirmar». Los plazos de las copias salen de `docs/guias/despliegue.md` (tienda) y de
+// `docs/despliegue.md` del ERP: bloqueo de 35 y 365 días, y borrado al día siguiente.
 
 export const metadata: Metadata = {
   title: "Política de privacidad",
@@ -197,8 +198,10 @@ export default function PaginaPrivacidad() {
               consumidor. Pasado ese plazo, los eliminamos o anonimizamos.
             </li>
             <li>
-              <strong>Copias de seguridad:</strong> lo borrado puede seguir en ellas hasta que se
-              reemplazan. <PorConfirmar>plazo</PorConfirmar>
+              <strong>Copias de seguridad:</strong> están cifradas, y lo que borramos puede seguir
+              en ellas hasta que se eliminan. Las de la tienda web (tu cuenta y tus reclamos) se
+              eliminan a los 36 días. En nuestro sistema de gestión (tus pedidos, tu ficha y tus
+              comprobantes), las diarias también, y guardamos una copia al mes durante un año.
             </li>
           </ul>
         </Seccion>
