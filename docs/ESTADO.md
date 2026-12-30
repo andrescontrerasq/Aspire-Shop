@@ -38,7 +38,7 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 - Direcciones con el distrito real (lista INEI 2022, `src/ubigeo/`).
 - Pantalla `/checkout`, **apagada** con `PEDIDOS_WEB_ACTIVOS=false` hasta que exista el pago (W6). Despacho y recojo en tienda (abajo).
 - Probado a mano con un ERP simulado (cambio de precio, reserva y cancelación). Factura y cupón probados contra el ERP real el 2026-12-27 (abajo).
-- Antes de encenderla: tener el pago, probar contra el ERP real, revisar el texto de `/privacidad` (no menciona los pedidos) y resolver los ubigeos de provincia en el ERP (`pendientes-erp.md`).
+- Antes de encenderla: tener el pago, probar contra el ERP real, aprobar el texto de `/privacidad` (borrador con pedidos, pagos y recojo; falta la revisión legal) y resolver los ubigeos de provincia en el ERP (`pendientes-erp.md`).
 
 ## Recojo en tienda (2026-12-28, **revisión manual**)
 
@@ -71,7 +71,7 @@ Fusionado en `main` con la CI en verde (#46, #47, #48 y #49):
 - e2e del pago aparte (`pnpm test:e2e:pago`): `next dev` contra un ERP falso, porque el build de producción rechaza un ERP por http.
 - **Cobro «a revisar» (2026-12-29; `pago-web.md` del ERP, sección 12):** la página del pedido muestra lo que dice el ERP (en proceso, en revisión, devuelto o atendido) y ya no lo deduce por el tiempo. Si la clienta pagó y cerró la página, al volver a `/checkout` ve ese estado y no el botón de pagar. Con el dinero devuelto y la reserva vigente puede pagar de nuevo. **Se publica antes que la API del ERP** que manda el campo `pago` (migración 0062). Probado el 2026-12-29 contra una copia desechable del ERP real (`15c0349`): ver `docs/guias/prueba-conjunta.md`.
 - Probado también contra una copia desechable del ERP real (API, worker y base): rechazado y luego aprobado, cobro doble en dos pestañas (el ERP pide la devolución), reserva vencida, y pago tardío con y sin stock.
-- **Falta para encender el pedido:** formulario real de Izipay (credenciales de prueba, su script y los permisos de la CSP), texto de `/privacidad` sobre pedidos y pagos, y los ubigeos de provincia en el ERP.
+- **Falta para encender el pedido:** formulario real de Izipay (credenciales de prueba, su script y los permisos de la CSP), aprobación legal de `/privacidad`, y los ubigeos de provincia en el ERP.
 
 ## Cupón y factura contra el ERP real (2026-12-27)
 
