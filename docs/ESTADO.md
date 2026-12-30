@@ -1,6 +1,6 @@
 # Estado
 
-**Actualizado:** 2026-12-27 · **Etapa:** catálogo, reconciliación, fotos, cuentas (W4), cupón y envío en el carrito, pedido con despacho (W5), pago con el simulador (W6) «Mis compras» (W8) y puntos (W9) hechos en local. El pedido sigue apagado.
+**Actualizado:** 2026-12-30 · **Etapa:** catálogo, reconciliación, fotos, cuentas (W4), cupón, envío y recojo en tienda, pedido (W5), pago con el simulador (W6), «Mis compras» (W8), puntos (W9), endurecimiento (W10), favoritos y la instalación de producción, hechos en local; nada probado en un VPS real. El pedido sigue apagado y nada está publicado.
 
 ## Hecho
 
@@ -18,7 +18,7 @@
 - Páginas legales (borrador, **revisión manual**): `/privacidad` (Ley 29733) y `/libro-de-reclamaciones` con formulario (campos del formato de INDECOPI, consentimiento explícito, validación con Zod, tabla `reclamos` con número correlativo `R-AAAA-NNNNNN` y constancia sin datos personales ni indexación). Límite de 3 envíos por minuto por IP y 30 en total (`RECLAMOS_LIMITE_*`). Los datos de la empresa (`EMPRESA_RAZON_SOCIAL`, `EMPRESA_RUC`, `EMPRESA_DOMICILIO`, `EMPRESA_CORREO`) salen del entorno; si faltan, las páginas lo avisan. Falta: revisión legal del texto, correo con copia del reclamo (espera el correo transaccional) y plazo de respuesta exacto en la constancia.
 - Maqueta de la portada (PR #3): cabecera con menú plegable en móvil, hero, compra por deporte, lo más buscado, banner de WhatsApp y pie con Libro de Reclamaciones. Datos de ejemplo en `src/portada/ejemplo.ts`, sin precios («Precio por confirmar»), marcadores visibles en vez de fotos.
 - Fotos de producto, PR 1 (ADR 0008): la tienda descarga la foto principal con `GET /v1/fotos/{id}` (JPEG, SHA-256 igual al del evento, hasta 8 MB), la guarda en una carpeta (`FOTOS_CARPETA`, por defecto `./.datos/fotos`) detrás de una interfaz y la sincroniza en segundo plano al llegar un evento `producto`, en la reconciliación nocturna y con `pnpm fotos:sincronizar`. Se muestran en la ficha, las tarjetas y el carrito (PR 2, ruta `/fotos/<id>-<hash>.jpg` con caché inmutable; el catálogo solo une las fotos ya descargadas, tabla `fotos_en_tienda`). Sin foto sigue el marcador. El adaptador de bucket R2 (`src/fotos/almacen-r2.ts`, PR 3) está hecho; falta configurarlo al publicar.
-- Cuentas de clientes, W4 (**revisión manual**): ADR 0007; reglas puras en `src/cuentas` (contraseña, documento, teléfono, dirección, registro); núcleo con Better Auth (`src/cuentas/auth.ts`: verificación de correo, recuperación, sesión en servidor, límites por IP y por correo) y correo detrás de una interfaz con simulador (`src/correo`). Tablas de la migración 0006. Pantallas (entrega 3b): `/cuenta/registrarse`, `/cuenta/ingresar`, `/cuenta/olvide-mi-contrasena`, `/cuenta/nueva-contrasena`, `/cuenta/revisa-tu-correo` y un `/cuenta` mínimo con cierre de sesión; consentimientos en la migración 0007; ruta `/api/auth` acotada a los enlaces del correo. Área «Mi cuenta» (entrega 4): `/cuenta/datos` (nombre, documento DNI/RUC y preferencia de contacto), `/cuenta/direcciones` (alta, edición, predeterminada y eliminar; máximo 10), `/cuenta/eliminar` (con contraseña) y prueba de aislamiento entre cuentas en integración y e2e. La política de privacidad ya describe los datos de la cuenta (versión del texto `2026-12-27`; **falta la revisión legal**). `AUTH_SECRETO` y el correo se configuran en `.env` (ver `.env.example`); en producción hace falta Resend, que espera al dominio.
+- Cuentas de clientes, W4 (**revisión manual**): ADR 0007; reglas puras en `src/cuentas` (contraseña, documento, teléfono, dirección, registro); núcleo con Better Auth (`src/cuentas/auth.ts`: verificación de correo, recuperación, sesión en servidor, límites por IP y por correo) y correo detrás de una interfaz con simulador (`src/correo`). Tablas de la migración 0006. Pantallas (entrega 3b): `/cuenta/registrarse`, `/cuenta/ingresar`, `/cuenta/olvide-mi-contrasena`, `/cuenta/nueva-contrasena`, `/cuenta/revisa-tu-correo` y un `/cuenta` mínimo con cierre de sesión; consentimientos en la migración 0007; ruta `/api/auth` acotada a los enlaces del correo. Área «Mi cuenta» (entrega 4): `/cuenta/datos` (nombre, documento DNI/RUC y preferencia de contacto), `/cuenta/direcciones` (alta, edición, predeterminada y eliminar; máximo 10), `/cuenta/eliminar` (con contraseña) y prueba de aislamiento entre cuentas en integración y e2e. La política de privacidad ya describe los datos de la cuenta (versión del texto `2026-12-27`; **falta la revisión legal**). `AUTH_SECRETO` y el correo se configuran en `.env` (ver `.env.example`); en producción hace falta Resend (el dominio ya está comprado).
 - Favicon, icono de Apple e imagen para compartir (`src/app/icon.tsx`, `apple-icon.tsx`, `opengraph-image.tsx`): isotipo y logo blancos oficiales sobre el azul de marca, sin texto añadido. Provisionales hasta tener el logo en SVG.
 - La ficha muestra «También te puede gustar» (hasta 4): mismo deporte primero, mismo público (lo unisex vale para todos), sin repetir el producto. Sin galería ni guía de tallas aún.
 - Accesibilidad: contraste, listas sin `role` que rompa su semántica, encabezados sin saltos y prueba e2e que lo vigila (`e2e/accesibilidad.spec.ts`).
@@ -132,7 +132,10 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 ## Siguiente
 
 1. W6: formulario de Izipay en modo de pruebas, cuando haya credenciales.
-2. Rendimiento: definir el tope del TBT cuando haya varias corridas de la CI (la primera dio 105–121 ms en todas las páginas; en local la búsqueda tardó más, unos 400 ms, y la CI no lo confirma). Ver [`guias/rendimiento.md`](guias/rendimiento.md).
+2. Texto de `/privacidad` sobre pedidos, pagos y recojo: borrador en el PR #73, sin fusionar hasta que lo apruebe Andrés y lo revise un abogado.
+3. Factura en el recojo: espera el cambio del ERP (ver [`pendientes-erp.md`](pendientes-erp.md)).
+4. Despliegue: el ERP agrega el sitio de la tienda a su Caddy; luego, repetir en el VPS la prueba de carga y la prueba conjunta.
+5. Rendimiento: definir el tope del TBT cuando haya varias corridas de la CI (la primera dio 105–121 ms en todas las páginas; en local la búsqueda tardó más, unos 400 ms, y la CI no lo confirma). Ver [`guias/rendimiento.md`](guias/rendimiento.md).
 
 ## Decisiones técnicas tomadas
 
@@ -140,7 +143,7 @@ Contra una copia desechable del ERP (API, worker y base), con productos y cupone
 
 ## Pendientes en el ERP
 
-La lista completa para llevar a una sesión del ERP está en [`pendientes-erp.md`](pendientes-erp.md): entregas que la tienda espera (W1a, W1b, W1c, fotos, W3, W5), aclaraciones a la spec (lote de eventos, género, ofertas, producto nuevo, deporte, URL de la ficha), configuración compartida y decisiones abiertas.
+La lista completa para llevar a una sesión del ERP está en [`pendientes-erp.md`](pendientes-erp.md): lo que falta para publicar, la factura en la web, el sitio en Caddy, aclaraciones a la spec (lote de eventos, género, ofertas, producto nuevo, deporte, URL de la ficha), configuración compartida y decisiones abiertas.
 
 ## Diseño
 
@@ -151,7 +154,9 @@ La lista completa para llevar a una sesión del ERP está en [`pendientes-erp.md
 
 - Credenciales de prueba de Izipay (la pasarela ya está decidida).
 - Correo transaccional con Resend (el dominio `aspire.com.pe` ya está comprado y en Cloudflare).
-- Preguntas de puntos (antes de E7) y pedidos por mensaje (antes de la spec de E5b).
+- Revisión legal de privacidad, términos y condiciones, y términos del programa de puntos.
+- Datos de la empresa (`EMPRESA_*`), número de WhatsApp, fotografías y logo en SVG.
+- Cuenta de Sentry y vigilante externo.
 
 ## Puertas
 
