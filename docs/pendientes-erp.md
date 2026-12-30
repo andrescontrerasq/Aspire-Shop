@@ -7,6 +7,7 @@
 Ya entregados por el ERP: contrato, eventos, API (disponibilidad, instantánea, fotos, reconciliación, envío, pedidos, pago, «Mis compras», puntos y locales de recojo).
 
 1. **Al publicar:** ERP en el VPS con comprobantes reales y una semana estable.
+2. **Encender `pedido_anonimizado`:** con esta versión de la tienda ya publicada, poner `TIENDA_ACEPTA_PEDIDO_ANONIMIZADO=si` en el worker del ERP. Hasta entonces los avisos quedan retenidos.
 
 ## 2. Aclaraciones o cambios que la tienda necesita en la spec
 

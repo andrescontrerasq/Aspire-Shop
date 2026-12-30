@@ -30,7 +30,7 @@ El ERP manda: la tienda no decide precio ni stock; el ERP los confirma y reserva
 
 ## Ya cerrado en la spec
 
-- Tipos de evento: `categoria`, `marca`, `producto`, `precio`, `disponibilidad`, `tarifa_envio`. Cada uno lleva el estado completo.
+- Tipos de evento: `categoria`, `marca`, `producto`, `precio`, `disponibilidad`, `tarifa_envio`, `cliente_anonimizado` y `pedido_anonimizado`. Cada uno lleva el estado completo.
 - Sobre: `id` (uuid), `tipo`, `entidad_id`, `version` (texto, creciente), `ocurrido_en`, `esquema`, `datos`.
 - Firma: HMAC-SHA256, cabecera `Aspire-Firma: t=<unix>,v1=<hex>` sobre `t + "." + cuerpo crudo`; ventana de 5 minutos; dos secretos a la vez para rotar.
 - Tienda: `id` repetido responde `200`; `version` menor o igual a la última de (`tipo`, `entidad_id`) se ignora; esquema inválido responde `422` y se registra.
